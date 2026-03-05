@@ -1,0 +1,35 @@
+# Node
+**/node_modules/
+**/.next/
+**/.next-dev/
+**/.next-build/
+
+# Python
+**/__pycache__/
+**/.pytest_cache/
+**/.venv/
+
+# Go
+**/bin/
+
+# Local runtime env (secrets)
+.env
+.env.*
+!/services/api-gateway-go/configs/config.example.yaml
+!/deploy/config-center/worker.env.example
+/deploy/config-center/worker.env
+/services/api-gateway-go/configs/.env.middleware
+
+# OS
+.DS_Store
+
+# Redis runtime data
+dump.rdb
+appendonlydir/
+
+# Runtime logs
+*.log
+
+# IDE
+.idea/
+.vscode/

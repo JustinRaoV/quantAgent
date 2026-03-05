@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://quantagent.local/contracts/task_message.schema.json",
+  "title": "TaskMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_id",
+    "user_id",
+    "strategy_text",
+    "symbols",
+    "timeframe",
+    "backtest_params",
+    "notify",
+    "trace_id",
+    "created_at"
+  ],
+  "properties": {
+    "task_id": {"type": "string", "minLength": 1},
+    "user_id": {"type": "string", "minLength": 1},
+    "strategy_text": {"type": "string", "minLength": 1},
+    "symbols": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "timeframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "interval"],
+      "properties": {
+        "start": {"type": "string", "format": "date"},
+        "end": {"type": "string", "format": "date"},
+        "interval": {"type": "string", "enum": ["1m", "5m", "15m", "30m", "1h", "1d"]}
+      }
+    },
+    "backtest_params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["initial_cash", "commission_rate", "slippage_bp"],
+      "properties": {
+        "initial_cash": {"type": "number", "minimum": 0},
+        "commission_rate": {"type": "number", "minimum": 0},
+        "slippage_bp": {"type": "integer", "minimum": 0}
+      }
+    },
+    "notify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["progress_channel"],
+      "properties": {
+        "progress_channel": {"type": "string", "minLength": 1}
+      }
+    },
+    "trace_id": {"type": "string", "minLength": 1},
+    "created_at": {"type": "string", "format": "date-time"}
+  }
+}

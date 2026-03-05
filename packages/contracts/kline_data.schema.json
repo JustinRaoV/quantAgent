@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://quantagent.local/contracts/kline_data.schema.json",
+  "title": "KLineData",
+  "type": "object",
+  "description": "Candle data for A-share market. Business invariant high >= low should be validated in service layer.",
+  "additionalProperties": false,
+  "required": ["time", "open", "high", "low", "close", "volume"],
+  "properties": {
+    "time": {
+      "type": "integer",
+      "description": "Unix timestamp in seconds (UTC)",
+      "minimum": 0
+    },
+    "open": {
+      "type": "number",
+      "minimum": 0
+    },
+    "high": {
+      "type": "number",
+      "minimum": 0
+    },
+    "low": {
+      "type": "number",
+      "minimum": 0
+    },
+    "close": {
+      "type": "number",
+      "minimum": 0
+    },
+    "volume": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}
