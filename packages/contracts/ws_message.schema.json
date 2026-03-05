@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://quantagent.local/contracts/ws_message.schema.json",
+  "title": "WSMessage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "topic", "request_id", "task_id", "symbol", "ts", "data"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["market_data.push", "quant_task.progress", "quant_task.result", "system.error"]
+    },
+    "topic": {"type": "string", "minLength": 1},
+    "request_id": {"type": "string"},
+    "task_id": {"type": "string"},
+    "symbol": {"type": "string"},
+    "ts": {"type": "integer", "minimum": 0},
+    "data": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"type": {"const": "market_data.push"}}
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["price", "volume", "kline"],
+            "properties": {
+              "price": {"type": "number"},
+              "volume": {"type": "number"},
+              "kline": {"$ref": "kline_data.schema.json"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"type": {"const": "quant_task.progress"}}
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "progress", "stage", "message"],
+            "properties": {
+              "status": {"type": "string", "enum": ["queued", "running", "done", "failed"]},
+              "progress": {"type": "integer", "minimum": 0, "maximum": 100},
+              "stage": {"type": "string"},
+              "message": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"type": {"const": "system.error"}}
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "message"],
+            "properties": {
+              "code": {"type": "string"},
+              "message": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

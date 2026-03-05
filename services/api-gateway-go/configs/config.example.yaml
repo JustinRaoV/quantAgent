@@ -1,0 +1,28 @@
+http:
+  host: "0.0.0.0"
+  port: 8080
+  read_timeout_seconds: 15
+  write_timeout_seconds: 15
+  idle_timeout_seconds: 60
+  shutdown_timeout_seconds: 10
+
+redis:
+  enabled: false
+  addr: "127.0.0.1:6379"
+  password: ""
+  db: 0
+
+mysql:
+  enabled: false
+  dsn: "quant:quant@tcp(127.0.0.1:3306)/quantagent?charset=utf8mb4&parseTime=True&loc=Local"
+  max_open_conns: 20
+  max_idle_conns: 5
+
+rocketmq:
+  enabled: false
+  endpoint: "127.0.0.1:9876"
+  topic: "quant_task.submit"
+
+ws:
+  broadcast_buffer: 1024
+  send_buffer: 256
