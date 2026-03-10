@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
+	agentProxy "quantagent/services/api-gateway-go/internal/module/agent"
 	authControllerPkg "quantagent/services/api-gateway-go/internal/module/auth/controller"
 	authRepo "quantagent/services/api-gateway-go/internal/module/auth/repository"
 	authServicePkg "quantagent/services/api-gateway-go/internal/module/auth/service"
@@ -101,6 +102,14 @@ func main() {
 	templateService := stServicePkg.NewService(templateRepository)
 	templateController := stControllerPkg.NewHTTPController(templateService)
 
+	// Agent proxy — connects to Python agent microservice
+	agentURL := os.Getenv("AGENT_SERVICE_URL")
+	if agentURL == "" {
+		agentURL = "http://127.0.0.1:8001"
+	}
+	agentCtl := agentProxy.NewProxyController(agentURL)
+	logger.Printf("agent proxy configured → %s", agentURL)
+
 	engine := router.NewEngine(router.Deps{
 		Cfg:         cfg,
 		AuthCtl:     authController,
@@ -108,6 +117,7 @@ func main() {
 		MarketCtl:   marketController,
 		QuantCtl:    quantController,
 		TemplateCtl: templateController,
+		AgentCtl:    agentCtl,
 		Hub:         hub,
 		RedisCache:  redisCache,
 		MySQLDB:     mysqlDB,

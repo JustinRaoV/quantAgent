@@ -10,6 +10,7 @@ const NAV_ITEMS = [
     { href: "/", label: "概览", icon: "📊", exact: true },
     { href: "/market/600519.SH?interval=1d", label: "行情中心", icon: "📈", match: "/market" },
     { href: "/quant/tasks/new", label: "AI 量化", icon: "🤖", match: "/quant/tasks/new" },
+    { href: "/agent", label: "AI Agent", icon: "🧠", match: "/agent" },
     { href: "/quant/tasks", label: "我的回测", icon: "📋", match: "/quant/tasks", exact: false },
     { href: "/quant/templates", label: "策略模板", icon: "📑", match: "/quant/templates" },
     { href: "/settings", label: "配置中心", icon: "⚙️", match: "/settings" },

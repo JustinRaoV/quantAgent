@@ -33,3 +33,4 @@ appendonlydir/
 # IDE
 .idea/
 .vscode/
+.env
