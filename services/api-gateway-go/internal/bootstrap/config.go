@@ -17,11 +17,18 @@ type Config struct {
 	MySQL MySQLConfig
 	Kafka KafkaConfig
 	WS    WSConfig
+	LLM   LLMConfig
 }
 
 type AuthConfig struct {
 	JWTSecret     string
 	AdminPassword string
+}
+
+type LLMConfig struct {
+	Token   string
+	BaseURL string
+	Model   string
 }
 
 type HTTPConfig struct {
@@ -129,6 +136,11 @@ func LoadConfig() Config {
 	}
 	cfg.WS.BroadcastBuffer = getenvInt("WS_BROADCAST_BUFFER", cfg.WS.BroadcastBuffer)
 	cfg.WS.SendBuffer = getenvInt("WS_SEND_BUFFER", cfg.WS.SendBuffer)
+
+	// LLM / Agent config
+	cfg.LLM.Token = getenv("TOKEN", "")
+	cfg.LLM.BaseURL = getenv("URL", "")
+	cfg.LLM.Model = getenv("MODEL", "qwen-plus")
 
 	// Auto-generate JWT secret if not set (for security — never use a hardcoded default)
 	if cfg.Auth.JWTSecret == "" {

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
+	agentProxy "quantagent/services/api-gateway-go/internal/module/agent"
 	authController "quantagent/services/api-gateway-go/internal/module/auth/controller"
 	configController "quantagent/services/api-gateway-go/internal/module/config/controller"
 	mdController "quantagent/services/api-gateway-go/internal/module/market_data/controller"
@@ -31,6 +32,7 @@ type Deps struct {
 	MarketCtl   *mdController.HTTPController
 	QuantCtl    *qtController.HTTPController
 	TemplateCtl *stController.HTTPController // strategy templates
+	AgentCtl    *agentProxy.ProxyController  // agent proxy to Python service
 	Hub         *ws.Hub
 	RedisCache  cache.Client
 	MySQLDB     *sql.DB // may be nil when MySQL is disabled
@@ -95,6 +97,17 @@ func NewEngine(d Deps) *gin.Engine {
 			templates.POST("", d.TemplateCtl.SaveTemplate)
 			templates.GET("", d.TemplateCtl.ListTemplates)
 			templates.DELETE("/:template_id", d.TemplateCtl.DeleteTemplate)
+		}
+
+		// Agent proxy — forwards to Python agent microservice
+		if d.AgentCtl != nil {
+			agentGroup := apiV1.Group("/agent")
+			agentGroup.Use(authMiddleware(d.Cfg.Auth.JWTSecret))
+			{
+				agentGroup.POST("/strategy", d.AgentCtl.Proxy)
+				agentGroup.POST("/analyze", d.AgentCtl.Proxy)
+				agentGroup.POST("/chat", d.AgentCtl.Proxy)
+			}
 		}
 	}
 
