@@ -27,20 +27,17 @@ export async function resolveStrategy(prompt: string, symbol?: string): Promise<
     return res.json();
 }
 
-/* ── Stock Analysis (Multi-Agent Parallel Graph + Debate) ── */
+/* ── Multi-Agent Analysis (7 roles, parallel graph) ── */
 export interface AgentStep {
     agent: string;
-    task: string;
+    label: string;
     output: string;
     latency_ms: number;
 }
 
 export interface AnalysisResult {
     symbol: string;
-    fundamental: string;       // 基本面分析
-    technical: string;         // 技术面分析
-    final_report: string;
-    revision_count: number;    // 主持人要求修改次数
+    reports: Record<string, string>;  // agent_name → report content
     agents: AgentStep[];
 }
 
