@@ -365,10 +365,10 @@ function AnalysisTab() {
 
             {loading && (
                 <div style={{ padding: 20, background: "var(--bg-card)", borderRadius: 12, border: "1px solid var(--border-primary)", textAlign: "center" }}>
-                    <div style={{ fontSize: 32, marginBottom: 12, animation: "pulse 2s infinite" }}>🤖</div>
-                    <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 8 }}>多 Agent 分析流水线运行中</div>
+                    <div style={{ fontSize: 32, marginBottom: 12 }}>⚔️</div>
+                    <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 8 }}>多 Agent 辩论分析中</div>
                     <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                        研究员 Agent → 技术分析师 Agent → 首席分析师 Agent
+                        看多分析师 ⚔️ 看空分析师 → 主持人裁决 → 迭代辩论 → 综合研判
                     </div>
                 </div>
             )}
@@ -380,25 +380,33 @@ function AnalysisTab() {
                         padding: 16, background: "var(--bg-secondary)", borderRadius: 12,
                         border: "1px solid var(--border-primary)",
                     }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", marginBottom: 8 }}>⚡ Agent 执行追踪</div>
-                        <div style={{ display: "flex", gap: 8 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>⚡ Agent 执行追踪</span>
+                            <span style={{ fontSize: 12, color: "var(--accent-cyan)", fontWeight: 600 }}>
+                                辩论轮数: {result.debate_rounds}
+                            </span>
+                        </div>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                             {result.agents.map((a, i) => (
                                 <div key={i} style={{
-                                    flex: 1, padding: "8px 12px", borderRadius: 8, background: "var(--bg-card)",
-                                    border: "1px solid var(--border-primary)", fontSize: 12,
+                                    padding: "6px 10px", borderRadius: 8, background: "var(--bg-card)",
+                                    border: "1px solid var(--border-primary)", fontSize: 11,
                                 }}>
-                                    <div style={{ fontWeight: 600, color: "var(--accent-cyan)" }}>{a.agent}</div>
-                                    <div style={{ color: "var(--text-muted)", marginTop: 2 }}>{a.task}</div>
-                                    <div style={{ color: "var(--text-muted)", marginTop: 2 }}>{a.latency_ms}ms</div>
+                                    <span style={{ fontWeight: 600, color: "var(--accent-cyan)" }}>{a.agent}</span>
+                                    <span style={{ color: "var(--text-muted)", marginLeft: 4 }}>{a.latency_ms}ms</span>
                                 </div>
                             ))}
                         </div>
                     </div>
 
-                    {/* Reports */}
-                    <ReportSection title="📚 研究员报告 (基本面)" content={result.research_report} />
-                    <ReportSection title="📈 技术分析师报告" content={result.technical_report} />
-                    <ReportSection title="⭐ 首席分析师综合研判" content={result.final_report} accent />
+                    {/* Bull vs Bear debate */}
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                        <ReportSection title="📈 看多分析" content={result.bull_analysis} />
+                        <ReportSection title="📉 看空分析" content={result.bear_analysis} />
+                    </div>
+
+                    {/* Final synthesis */}
+                    <ReportSection title="⭐ 综合研判 (多空博弈后)" content={result.final_report} accent />
                 </div>
             )}
         </div>

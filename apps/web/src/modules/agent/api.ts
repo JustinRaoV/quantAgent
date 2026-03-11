@@ -2,12 +2,12 @@ import { API_BASE, getToken } from "@/lib/fetch";
 
 function authHeaders(): Record<string, string> {
     const token = getToken();
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    return headers;
+    const h: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) h["Authorization"] = `Bearer ${token}`;
+    return h;
 }
 
-/* ---- Strategy Agent ---- */
+/* ── Strategy Agent ── */
 export interface StrategyResult {
     preset_id: string;
     strategy_name: string;
@@ -18,18 +18,16 @@ export interface StrategyResult {
     auto_execute: boolean;
 }
 
-export async function resolveStrategy(userPrompt: string, symbol?: string): Promise<StrategyResult> {
+export async function resolveStrategy(prompt: string, symbol?: string): Promise<StrategyResult> {
     const res = await fetch(`${API_BASE}/api/v1/agent/strategy`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ user_prompt: userPrompt, symbol: symbol || "", interval: "1d" }),
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({ user_prompt: prompt, symbol: symbol || "", interval: "1d" }),
     });
     if (!res.ok) throw new Error(`Strategy agent error: ${res.status}`);
-    const data = await res.json();
-    return data.data ?? data;
+    return res.json();
 }
 
-/* ---- Stock Analysis Agent ---- */
+/* ── Stock Analysis (Multi-Agent Debate) ── */
 export interface AgentStep {
     agent: string;
     task: string;
@@ -39,47 +37,32 @@ export interface AgentStep {
 
 export interface AnalysisResult {
     symbol: string;
-    research_report: string;
-    technical_report: string;
+    bull_analysis: string;
+    bear_analysis: string;
     final_report: string;
+    debate_rounds: number;
     agents: AgentStep[];
 }
 
 export async function analyzeStock(symbol: string, question?: string): Promise<AnalysisResult> {
     const res = await fetch(`${API_BASE}/api/v1/agent/analyze`, {
-        method: "POST",
-        headers: authHeaders(),
+        method: "POST", headers: authHeaders(),
         body: JSON.stringify({ symbol, question: question || "" }),
     });
-    if (!res.ok) throw new Error(`Analysis agent error: ${res.status}`);
-    const data = await res.json();
-    return data.data ?? data;
+    if (!res.ok) throw new Error(`Analysis error: ${res.status}`);
+    return res.json();
 }
 
-/* ---- Chat Agent ---- */
-export interface ChatMessage {
-    role: "user" | "assistant" | "system";
-    content: string;
-}
-
-export interface ChatAction {
-    type: string;
-    label: string;
-    data: Record<string, string>;
-}
-
-export interface ChatResult {
-    reply: string;
-    actions?: ChatAction[];
-}
+/* ── Chat ── */
+export interface ChatMessage { role: "user" | "assistant"; content: string; }
+export interface ChatResult { reply: string; actions?: { type: string; label: string; data: Record<string, string> }[]; }
 
 export async function agentChat(messages: ChatMessage[]): Promise<ChatResult> {
     const res = await fetch(`${API_BASE}/api/v1/agent/chat`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ messages, mode: "chat" }),
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({ messages }),
     });
-    if (!res.ok) throw new Error(`Chat agent error: ${res.status}`);
+    if (!res.ok) throw new Error(`Chat error: ${res.status}`);
     const data = await res.json();
     return data.data ?? data;
 }

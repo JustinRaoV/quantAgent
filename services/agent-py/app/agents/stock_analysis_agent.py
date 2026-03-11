@@ -1,233 +1,189 @@
 """
-Stock Analysis Agent — Multi-Agent Pipeline via LangGraph.
+Multi-Agent Stock Analysis — LangGraph with Iterative Debate.
 
-Architecture:
-  researcher_node → analyst_node → reporter_node
+Architecture (with iteration):
+  1. Bull Analyst: writes bullish analysis
+  2. Bear Analyst: writes bearish counter-analysis  
+  3. Moderator: decides if debate needs another round or is converged
+  4. If not converged → loop back to step 1 (max 2 rounds)
+  5. Final Synthesizer: produces actionable report
 
-Each node is a specialized LLM agent. The LangGraph StateGraph orchestrates
-the sequential pipeline, passing accumulated state between agents.
+This creates a real multi-agent debate where agents challenge
+each other's views before reaching a consensus.
 """
 
-import time
-from typing import TypedDict, Annotated
-
+import os, time
+from typing import TypedDict
+from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import StateGraph, START, END
 
-from app.llm_client import get_llm
 
-
-# ────────────────────── State Schema ──────────────────────
-
-class AnalysisState(TypedDict):
-    """Shared state flowing through the multi-agent graph."""
+class DebateState(TypedDict):
     symbol: str
     question: str
-    research_report: str
-    technical_report: str
+    bull_analysis: str
+    bear_analysis: str
+    debate_round: int
+    converged: bool
     final_report: str
-    agents: list  # list of AgentStep dicts
+    steps: list  # agent execution trace
 
 
-# ────────────────────── Agent Prompts ──────────────────────
-
-RESEARCHER_PROMPT = """你是QuantAgent的资深研究员。你的专长是A股市场的基本面研究。
-
-请对给定股票进行以下维度的分析：
-1. **公司概况**: 所属行业、主营业务、市场地位、竞争优势
-2. **财务分析**: 盈利能力(ROE/净利率)、成长性(收入增速)、估值水平(PE/PB)
-3. **行业趋势**: 行业发展阶段、政策支持/风险、行业空间
-4. **风险因素**: 经营风险、行业风险、政策风险、估值风险
-
-要求:
-- 数据引用要尽可能具体
-- 结论清晰，有明确的看多/看空/中性判断
-- 500字以内"""
-
-ANALYST_PROMPT = """你是QuantAgent的资深技术分析师。你的专长是A股技术面分析。
-
-请对给定股票进行以下维度的分析：
-1. **趋势判断**: 日线/周线级别的趋势方向，是否处于上升/下降/横盘通道
-2. **关键价位**: 近期支撑位和压力位的估计
-3. **技术指标**: 
-   - 均线系统状态(多头/空头排列)
-   - MACD位置与趋势
-   - RSI超买超卖状况
-   - 布林带位置
-4. **量价关系**: 成交量配合度
-5. **操作建议**: 短期(1-2周)和中期(1-3月)的具体操作建议
-
-要求:
-- 结合A股市场特点(T+1、涨跌停板等)
-- 给出具体的操作建议而非模糊表述
-- 500字以内"""
-
-REPORTER_PROMPT = """你是QuantAgent的首席投研分析师。你需要综合两位同事的分析报告，给出最终投研结论。
-
-你会收到:
-- 研究员的基本面分析报告
-- 技术分析师的技术面分析报告
-
-请给出:
-
-## 📊 综合分析
-(综合两份报告的核心发现，指出基本面和技术面是否共振)
-
-## ⭐ 投资评级
-(明确给出: 强烈推荐 / 推荐 / 中性 / 谨慎 / 回避，并说明理由)
-
-## 🤖 量化策略建议
-(基于分析结果，推荐使用系统的哪个预设策略进行回测:
-- ma_crossover: 双均线交叉 — 适合趋势明确的标的
-- rsi_reversal: RSI反转 — 适合震荡行情
-- macd_signal: MACD金叉死叉 — 适合中期趋势交易
-- bollinger_band: 布林带回归 — 适合区间震荡
-- volume_breakout: 放量突破 — 适合强势突破行情
-- triple_ma: 三均线系统 — 适合稳健趋势跟踪
-推荐具体的参数设置)
-
-## ⚠️ 风险提示
-(核心风险点，量化建议的止损位)
-
-要求: 800字以内。专业、简洁、可操作。"""
-
-
-# ────────────────────── Agent Nodes ──────────────────────
-
-async def researcher_node(state: AnalysisState) -> AnalysisState:
-    """Fundamental analysis agent."""
-    llm = get_llm()
-    t = time.time()
-
-    user_msg = f"股票代码: {state['symbol']}"
-    if state.get("question"):
-        user_msg += f"\n用户特别关注: {state['question']}"
-
-    messages = [
-        SystemMessage(content=RESEARCHER_PROMPT),
-        HumanMessage(content=user_msg),
-    ]
-    response = await llm.ainvoke(messages)
-    latency = int((time.time() - t) * 1000)
-
-    state["research_report"] = response.content
-    state["agents"].append({
-        "agent": "researcher",
-        "task": "基本面与行业分析",
-        "output": response.content[:100] + "...",
-        "latency_ms": latency,
-    })
-    return state
-
-
-async def analyst_node(state: AnalysisState) -> AnalysisState:
-    """Technical analysis agent."""
-    llm = get_llm()
-    t = time.time()
-
-    user_msg = f"股票代码: {state['symbol']}"
-    if state.get("question"):
-        user_msg += f"\n用户特别关注: {state['question']}"
-
-    messages = [
-        SystemMessage(content=ANALYST_PROMPT),
-        HumanMessage(content=user_msg),
-    ]
-    response = await llm.ainvoke(messages)
-    latency = int((time.time() - t) * 1000)
-
-    state["technical_report"] = response.content
-    state["agents"].append({
-        "agent": "technical_analyst",
-        "task": "技术面分析",
-        "output": response.content[:100] + "...",
-        "latency_ms": latency,
-    })
-    return state
-
-
-async def reporter_node(state: AnalysisState) -> AnalysisState:
-    """Chief analyst agent — synthesizes all reports."""
-    llm = get_llm()
-    t = time.time()
-
-    synthesis_input = (
-        f"股票: {state['symbol']}\n\n"
-        f"## 研究员基本面报告\n{state['research_report']}\n\n"
-        f"## 技术分析师报告\n{state['technical_report']}"
+def _llm():
+    return ChatOpenAI(
+        api_key=os.getenv("TOKEN"), base_url=os.getenv("URL"),
+        model=os.getenv("MODEL", "qwen3-coder-plus"), temperature=0.4,
     )
 
-    messages = [
-        SystemMessage(content=REPORTER_PROMPT),
-        HumanMessage(content=synthesis_input),
-    ]
-    response = await llm.ainvoke(messages)
-    latency = int((time.time() - t) * 1000)
 
-    state["final_report"] = response.content
-    state["agents"].append({
-        "agent": "reporter",
-        "task": "综合研判与投资建议",
-        "output": response.content[:100] + "...",
-        "latency_ms": latency,
-    })
+BULL_PROMPT = """你是一位看多分析师。对给定股票给出看多分析。
+{context}
+要求: 300字以内，列出2-3个核心看多理由。如果有前一轮看空分析师的观点，你需要针对性反驳。"""
+
+BEAR_PROMPT = """你是一位看空分析师。对给定股票给出看空分析。
+{context}
+要求: 300字以内，列出2-3个核心风险/看空理由。你需要针对性挑战看多分析师的观点。"""
+
+MODERATOR_PROMPT = """你是辩论主持人。判断以下多空分析是否已经充分覆盖了关键观点。
+
+看多观点:
+{bull}
+
+看空观点:
+{bear}
+
+如果双方已充分讨论（各自回应了对方的核心论点），回复"CONVERGED"。
+如果还有重要遗漏需要继续辩论，回复"CONTINUE"并说明需要补充什么。
+只回复一个词: CONVERGED 或 CONTINUE"""
+
+SYNTHESIS_PROMPT = """基于以下多空辩论，给出最终投研结论。
+
+## 看多分析
+{bull}
+
+## 看空分析  
+{bear}
+
+请输出:
+## 综合评级
+(强烈推荐/推荐/中性/谨慎/回避)
+
+## 核心逻辑
+(综合多空观点，50字)
+
+## 量化建议
+(推荐一个回测策略: ma_crossover/rsi_reversal/macd_signal/bollinger_band/volume_breakout/triple_ma，说明理由)
+
+## 风险提示
+(最重要的1-2个风险)
+
+300字以内。"""
+
+
+async def bull_node(state: DebateState) -> DebateState:
+    t = time.time()
+    ctx = f"股票: {state['symbol']}"
+    if state["debate_round"] > 0:
+        ctx += f"\n\n上一轮看空观点(你需要反驳):\n{state['bear_analysis']}"
+
+    llm = _llm()
+    resp = await llm.ainvoke([
+        SystemMessage(content=BULL_PROMPT.format(context=ctx)),
+        HumanMessage(content=f"分析 {state['symbol']}" + (f" {state['question']}" if state.get("question") else "")),
+    ])
+    state["bull_analysis"] = resp.content
+    state["steps"].append({"agent": f"bull_analyst_r{state['debate_round']}", "task": "看多分析",
+                           "output": resp.content[:80] + "...", "latency_ms": int((time.time() - t) * 1000)})
     return state
 
 
-# ────────────────────── Graph Construction ──────────────────────
+async def bear_node(state: DebateState) -> DebateState:
+    t = time.time()
+    ctx = f"股票: {state['symbol']}\n\n看多分析师观点(你需要挑战):\n{state['bull_analysis']}"
 
-def build_analysis_graph() -> StateGraph:
-    """Build the multi-agent analysis pipeline graph."""
-    graph = StateGraph(AnalysisState)
-
-    # Add nodes
-    graph.add_node("researcher", researcher_node)
-    graph.add_node("analyst", analyst_node)
-    graph.add_node("reporter", reporter_node)
-
-    # Define edges: researcher → analyst → reporter
-    graph.add_edge(START, "researcher")
-    graph.add_edge("researcher", "analyst")
-    graph.add_edge("analyst", "reporter")
-    graph.add_edge("reporter", END)
-
-    return graph.compile()
+    llm = _llm()
+    resp = await llm.ainvoke([
+        SystemMessage(content=BEAR_PROMPT.format(context=ctx)),
+        HumanMessage(content=f"分析 {state['symbol']}" + (f" {state['question']}" if state.get("question") else "")),
+    ])
+    state["bear_analysis"] = resp.content
+    state["steps"].append({"agent": f"bear_analyst_r{state['debate_round']}", "task": "看空分析",
+                           "output": resp.content[:80] + "...", "latency_ms": int((time.time() - t) * 1000)})
+    return state
 
 
-# Singleton compiled graph
-_analysis_graph = None
+async def moderator_node(state: DebateState) -> DebateState:
+    t = time.time()
+    llm = _llm()
+    resp = await llm.ainvoke([
+        SystemMessage(content=MODERATOR_PROMPT.format(bull=state["bull_analysis"], bear=state["bear_analysis"])),
+        HumanMessage(content="判断辩论是否充分"),
+    ])
+
+    decision = resp.content.strip().upper()
+    state["converged"] = "CONVERGED" in decision or state["debate_round"] >= 1  # max 2 rounds
+    state["debate_round"] += 1
+    state["steps"].append({"agent": "moderator", "task": f"辩论裁判 (round {state['debate_round']})",
+                           "output": decision[:80], "latency_ms": int((time.time() - t) * 1000)})
+    return state
 
 
-def get_analysis_graph():
-    global _analysis_graph
-    if _analysis_graph is None:
-        _analysis_graph = build_analysis_graph()
-    return _analysis_graph
+async def synthesizer_node(state: DebateState) -> DebateState:
+    t = time.time()
+    llm = _llm()
+    resp = await llm.ainvoke([
+        SystemMessage(content=SYNTHESIS_PROMPT.format(bull=state["bull_analysis"], bear=state["bear_analysis"])),
+        HumanMessage(content=f"综合分析 {state['symbol']}"),
+    ])
+    state["final_report"] = resp.content
+    state["steps"].append({"agent": "synthesizer", "task": "综合研判",
+                           "output": resp.content[:80] + "...", "latency_ms": int((time.time() - t) * 1000)})
+    return state
 
 
-# ────────────────────── Public API ──────────────────────
+def should_continue(state: DebateState) -> str:
+    """Route: if debate converged → synthesize, else → another round."""
+    return "synthesizer" if state["converged"] else "bull"
+
+
+def build_graph():
+    g = StateGraph(DebateState)
+    g.add_node("bull", bull_node)
+    g.add_node("bear", bear_node)
+    g.add_node("moderator", moderator_node)
+    g.add_node("synthesizer", synthesizer_node)
+
+    g.add_edge(START, "bull")
+    g.add_edge("bull", "bear")
+    g.add_edge("bear", "moderator")
+    g.add_conditional_edges("moderator", should_continue, {"bull": "bull", "synthesizer": "synthesizer"})
+    g.add_edge("synthesizer", END)
+    return g.compile()
+
+
+_graph = None
+
+def get_graph():
+    global _graph
+    if _graph is None:
+        _graph = build_graph()
+    return _graph
+
 
 async def analyze_stock(symbol: str, question: str = "") -> dict:
-    """
-    Run multi-agent stock analysis and return the combined result.
-    """
-    graph = get_analysis_graph()
-
-    initial_state: AnalysisState = {
-        "symbol": symbol,
-        "question": question,
-        "research_report": "",
-        "technical_report": "",
-        "final_report": "",
-        "agents": [],
-    }
-
-    result = await graph.ainvoke(initial_state)
-
+    graph = get_graph()
+    result = await graph.ainvoke({
+        "symbol": symbol, "question": question,
+        "bull_analysis": "", "bear_analysis": "",
+        "debate_round": 0, "converged": False,
+        "final_report": "", "steps": [],
+    })
     return {
         "symbol": result["symbol"],
-        "research_report": result["research_report"],
-        "technical_report": result["technical_report"],
+        "bull_analysis": result["bull_analysis"],
+        "bear_analysis": result["bear_analysis"],
         "final_report": result["final_report"],
-        "agents": result["agents"],
+        "debate_rounds": result["debate_round"],
+        "agents": result["steps"],
     }
