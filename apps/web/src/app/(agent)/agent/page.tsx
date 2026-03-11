@@ -286,6 +286,12 @@ function StrategyTab() {
 
 // ─────────────────── Analysis Tab ───────────────────
 
+const REPORT_LABELS: Record<string, string> = {
+    financial: "📊 财报分析师", news: "📰 新闻研究员", technical: "📈 技术分析师",
+    bull: "🟢 乐观分析师", bear: "🔴 悲观分析师",
+    risk_officer: "🛡️ 首席风险官", portfolio_manager: "💼 投资经理",
+};
+
 function AnalysisTab() {
     const [symbol, setSymbol] = useState("600519.SH");
     const [question, setQuestion] = useState("");
@@ -353,7 +359,7 @@ function AnalysisTab() {
                         fontWeight: 600, cursor: loading ? "not-allowed" : "pointer", fontSize: 14,
                     }}
                 >
-                    {loading ? "🤖 三位 Agent 分析中 (约需 30 秒)..." : "📊 开始分析"}
+                    {loading ? "🤖 7 位 Agent 并行分析中..." : "📊 开始分析"}
                 </button>
             </div>
 
@@ -366,47 +372,45 @@ function AnalysisTab() {
             {loading && (
                 <div style={{ padding: 20, background: "var(--bg-card)", borderRadius: 12, border: "1px solid var(--border-primary)", textAlign: "center" }}>
                     <div style={{ fontSize: 32, marginBottom: 12 }}>🔬</div>
-                    <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 8 }}>多 Agent 并行分析中</div>
+                    <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 8 }}>7 Agent 并行图分析中</div>
                     <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                        基本面研究员 ⟂ 技术面分析师 (并行) → 主持人裁决 → 综合研判
+                        📊财报 ⟂ 📰新闻 ⟂ 📈技术 → 🟢乐观 ⟂ 🔴悲观 → 🛡️风控 → 💼决策
                     </div>
                 </div>
             )}
 
             {result && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    {/* Agent pipeline trace */}
-                    <div style={{
-                        padding: 16, background: "var(--bg-secondary)", borderRadius: 12,
-                        border: "1px solid var(--border-primary)",
-                    }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>⚡ Agent 执行追踪 (并行图)</span>
-                            <span style={{ fontSize: 12, color: "var(--accent-cyan)", fontWeight: 600 }}>
-                                修订轮数: {result.revision_count}
-                            </span>
-                        </div>
+                    {/* Agent trace */}
+                    <div style={{ padding: 12, background: "var(--bg-secondary)", borderRadius: 12, border: "1px solid var(--border-primary)" }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)", marginBottom: 8 }}>⚡ Agent 执行追踪</div>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                             {result.agents.map((a, i) => (
-                                <div key={i} style={{
-                                    padding: "6px 10px", borderRadius: 8, background: "var(--bg-card)",
-                                    border: "1px solid var(--border-primary)", fontSize: 11,
-                                }}>
-                                    <span style={{ fontWeight: 600, color: "var(--accent-cyan)" }}>{a.agent}</span>
+                                <div key={i} style={{ padding: "4px 8px", borderRadius: 6, background: "var(--bg-card)", border: "1px solid var(--border-primary)", fontSize: 11 }}>
+                                    <span style={{ fontWeight: 600 }}>{a.label}</span>
                                     <span style={{ color: "var(--text-muted)", marginLeft: 4 }}>{(a.latency_ms / 1000).toFixed(1)}s</span>
                                 </div>
                             ))}
                         </div>
                     </div>
 
-                    {/* Fundamental + Technical (parallel agents) */}
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                        <ReportSection title="📚 基本面研究" content={result.fundamental} />
-                        <ReportSection title="📈 技术面分析" content={result.technical} />
+                    {/* Phase 1: Research (3-col) */}
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+                        {["financial", "news", "technical"].map((k) => result.reports[k] && (
+                            <ReportSection key={k} title={REPORT_LABELS[k] || k} content={result.reports[k]} />
+                        ))}
                     </div>
 
-                    {/* Final synthesis */}
-                    <ReportSection title="⭐ 综合研判" content={result.final_report} accent />
+                    {/* Phase 2: Debate (2-col) */}
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                        {["bull", "bear"].map((k) => result.reports[k] && (
+                            <ReportSection key={k} title={REPORT_LABELS[k] || k} content={result.reports[k]} />
+                        ))}
+                    </div>
+
+                    {/* Phase 3: Risk + Decision */}
+                    {result.reports.risk_officer && <ReportSection title="🛡️ 首席风险官" content={result.reports.risk_officer} />}
+                    {result.reports.portfolio_manager && <ReportSection title="💼 投资经理 (最终决策)" content={result.reports.portfolio_manager} accent />}
                 </div>
             )}
         </div>
