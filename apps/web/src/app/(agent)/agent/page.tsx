@@ -365,10 +365,10 @@ function AnalysisTab() {
 
             {loading && (
                 <div style={{ padding: 20, background: "var(--bg-card)", borderRadius: 12, border: "1px solid var(--border-primary)", textAlign: "center" }}>
-                    <div style={{ fontSize: 32, marginBottom: 12 }}>⚔️</div>
-                    <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 8 }}>多 Agent 辩论分析中</div>
+                    <div style={{ fontSize: 32, marginBottom: 12 }}>🔬</div>
+                    <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 8 }}>多 Agent 并行分析中</div>
                     <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                        看多分析师 ⚔️ 看空分析师 → 主持人裁决 → 迭代辩论 → 综合研判
+                        基本面研究员 ⟂ 技术面分析师 (并行) → 主持人裁决 → 综合研判
                     </div>
                 </div>
             )}
@@ -381,9 +381,9 @@ function AnalysisTab() {
                         border: "1px solid var(--border-primary)",
                     }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>⚡ Agent 执行追踪</span>
+                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-muted)" }}>⚡ Agent 执行追踪 (并行图)</span>
                             <span style={{ fontSize: 12, color: "var(--accent-cyan)", fontWeight: 600 }}>
-                                辩论轮数: {result.debate_rounds}
+                                修订轮数: {result.revision_count}
                             </span>
                         </div>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -393,20 +393,20 @@ function AnalysisTab() {
                                     border: "1px solid var(--border-primary)", fontSize: 11,
                                 }}>
                                     <span style={{ fontWeight: 600, color: "var(--accent-cyan)" }}>{a.agent}</span>
-                                    <span style={{ color: "var(--text-muted)", marginLeft: 4 }}>{a.latency_ms}ms</span>
+                                    <span style={{ color: "var(--text-muted)", marginLeft: 4 }}>{(a.latency_ms / 1000).toFixed(1)}s</span>
                                 </div>
                             ))}
                         </div>
                     </div>
 
-                    {/* Bull vs Bear debate */}
+                    {/* Fundamental + Technical (parallel agents) */}
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                        <ReportSection title="📈 看多分析" content={result.bull_analysis} />
-                        <ReportSection title="📉 看空分析" content={result.bear_analysis} />
+                        <ReportSection title="📚 基本面研究" content={result.fundamental} />
+                        <ReportSection title="📈 技术面分析" content={result.technical} />
                     </div>
 
                     {/* Final synthesis */}
-                    <ReportSection title="⭐ 综合研判 (多空博弈后)" content={result.final_report} accent />
+                    <ReportSection title="⭐ 综合研判" content={result.final_report} accent />
                 </div>
             )}
         </div>
