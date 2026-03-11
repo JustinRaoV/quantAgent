@@ -27,7 +27,7 @@ export async function resolveStrategy(prompt: string, symbol?: string): Promise<
     return res.json();
 }
 
-/* ── Stock Analysis (Multi-Agent Debate) ── */
+/* ── Stock Analysis (Multi-Agent Parallel Graph + Debate) ── */
 export interface AgentStep {
     agent: string;
     task: string;
@@ -37,10 +37,10 @@ export interface AgentStep {
 
 export interface AnalysisResult {
     symbol: string;
-    bull_analysis: string;
-    bear_analysis: string;
+    fundamental: string;       // 基本面分析
+    technical: string;         // 技术面分析
     final_report: string;
-    debate_rounds: number;
+    revision_count: number;    // 主持人要求修改次数
     agents: AgentStep[];
 }
 
