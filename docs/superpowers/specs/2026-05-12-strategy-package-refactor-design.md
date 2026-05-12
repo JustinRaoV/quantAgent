@@ -2,7 +2,8 @@
 
 **Date:** 2026-05-12
 **Scope:** `services/api-gateway-go/internal/module/quant_task/service/strategy/` + adjacent preset registry in `service/`
-**Status:** Approved (sections §1–§3); pending implementation plan
+**Status:** Approved (sections §1–§3 + post-review revision); pending implementation plan
+**Revision:** Post-self-review fixes — Meta gained ParamSpec (with label/min/max for frontend) + Category; Strategy interface gained `MinBars()` and lost `Meta()` (made redundant by `MetaOf`); migration step validations clarified.
 
 ## Motivation
 
@@ -21,7 +22,7 @@ Five edits across four files for one strategy. The strategy package also has **z
 - Make adding a strategy a one-file + one `init()` change.
 - Eliminate stringly-typed parameters; validate at factory time.
 - Cover indicators and each strategy with table-driven tests, including golden tests for backtest results to prevent silent semantic regressions.
-- Keep the public HTTP API (`POST /quant_task/tasks`, `GET /preset_strategies`) byte-identical.
+- Keep the public HTTP API (`POST /quant_task/tasks`, `GET /preset_strategies`) backward-compatible. Backtest results match within numerical tolerances spelled out in Acceptance Criteria. The `GET /preset_strategies` JSON shape is preserved for `ma_crossover`; the other 5 strategies will newly expose their `Parameters` field (see Risks).
 
 ## Non-goals
 
@@ -38,7 +39,7 @@ Five edits across four files for one strategy. The strategy package also has **z
 ```
 internal/module/quant_task/service/strategy/
 ├── doc.go              # Package doc (replaces dispatcher.go top comment)
-├── strategy.go         # Strategy interface, Meta, Factory, sentinel errors,
+├── strategy.go         # Strategy interface, Meta, ParamSpec, Factory, sentinel errors,
 │                       # decodeParams helper, RunBacktest top-level entry
 ├── registry.go         # Register / Get / List + thread-safe map
 ├── engine.go           # Engine struct + Run method (loop owned here)
@@ -67,18 +68,32 @@ internal/module/quant_task/service/strategy/
 ```go
 package strategy
 
+// ParamSpec describes one strategy parameter for both validation and frontend display.
+// JSON field names mirror the existing dto.PresetStrategy.Parameters shape so that
+// GET /preset_strategies stays wire-compatible.
+type ParamSpec struct {
+    Default any    `json:"value"`         // Default applied when client omits the param
+    Label   string `json:"label"`         // Human-readable label for the frontend form
+    Min     any    `json:"min,omitempty"` // Optional inclusive bound (int or float)
+    Max     any    `json:"max,omitempty"` // Optional inclusive bound
+}
+
 type Meta struct {
-    ID            string         // "ma_crossover" — must match the preset_id used by clients
-    DisplayName   string         // "双均线交叉" — shown in UI and used by AI resolver
-    Description   string         // One-sentence summary; surfaced to AI prompt builder
-    MinBars       int            // Minimum candles before OnCandle is called (replaces ad-hoc i > 26 checks)
-    DefaultParams map[string]any // Defaults shown in the frontend form and used when client omits params
+    ID          string               // "ma_crossover" — must match the preset_id used by clients
+    DisplayName string               // "双均线交叉 (MA5/MA20)" — shown in UI; used as result.StrategyName
+    Description string               // One-sentence summary; surfaced to AI prompt builder
+    Category    string               // "趋势跟踪" / "震荡反转" / "突破策略" — frontend grouping
+    Params      map[string]ParamSpec // Frontend form schema. Empty/nil if the strategy has no params.
 }
 
 // Strategy is a signal generator. The factory returns a fresh instance per
 // backtest; the same instance is reused across every candle within one run.
+//
+// MinBars is a method (not a Meta field) because it depends on the bound
+// parameters — a MA crossover with long_ma=200 needs 200 warmup bars,
+// with long_ma=20 needs only 20.
 type Strategy interface {
-    Meta() Meta
+    MinBars() int
     OnCandle(i int, candles []KLineData, e *Engine)
 }
 
@@ -86,6 +101,8 @@ type Strategy interface {
 // start of each backtest run. Errors here become ErrInvalidParams.
 type Factory func(rawParams map[string]any) (Strategy, error)
 ```
+
+**Note**: The Strategy interface intentionally does NOT include a `Meta()` method. The strategy ID is already known to `RunBacktest` (it's the `presetID` argument); duplicating it inside each strategy struct would put the literal in two places per file and cost a registry-locked map lookup per run. `RunBacktest` calls `MetaOf(presetID)` once to fetch DisplayName for `Finalize`.
 
 ### State Ownership Rules
 
@@ -105,10 +122,11 @@ type Factory func(rawParams map[string]any) (Strategy, error)
 controller.CreateTask
    → service.runSingleBacktest        (orchestrator.go — unchanged, except call site)
    → strategy.RunBacktest(presetID, candles, backtestParams, strategyParams)
-       1. Validate preset (ErrUnknownStrategy)
-       2. factory(strategyParams)      (ErrInvalidParams)
-       3. NewEngine + Engine.Run(strat)
-       4. Engine.Finalize → TaskResultResponse
+       1. meta := MetaOf(presetID)
+       2. Validate preset via Get(presetID) (ErrUnknownStrategy)
+       3. factory(strategyParams)            (ErrInvalidParams)
+       4. NewEngine + Engine.Run(strat)
+       5. runState.Finalize(taskID, meta.DisplayName) → TaskResultResponse
 ```
 
 ### Engine.Run
@@ -117,7 +135,7 @@ Engine gains one method; existing `NewEngine`, `Buy`, `Sell`, `CheckTPSL`, `Reco
 
 ```go
 func (e *Engine) Run(s Strategy) *runState {
-    minBars := s.Meta().MinBars
+    minBars := s.MinBars()  // dynamic — depends on the strategy's bound params
     for i := range e.candles {
         if e.CheckTPSL(i) {
             e.RecordEquity(i)
@@ -131,12 +149,12 @@ func (e *Engine) Run(s Strategy) *runState {
     return &runState{engine: e}
 }
 
-func (rs *runState) Finalize(taskID, name string) taskDTO.TaskResultResponse {
-    return rs.engine.Finalize(taskID, name)
+func (rs *runState) Finalize(taskID, displayName string) taskDTO.TaskResultResponse {
+    return rs.engine.Finalize(taskID, displayName)
 }
 ```
 
-`*runState` provides a hook point for future post-processing (warm-up, multi-asset rollup) without breaking the chained call shape `engine.Run(strat).Finalize(taskID, name)`.
+`*runState` provides a hook point for future post-processing (warm-up, multi-asset rollup) without breaking the chained call shape `engine.Run(strat).Finalize(taskID, displayName)`.
 
 ### Registry
 
@@ -176,10 +194,8 @@ func Get(id string) (Factory, error) {
     return f, nil
 }
 
-// MetaOf returns the registered Meta for an ID. Used by strategy implementations
-// in their Meta() method to avoid duplicating the literal Meta in two places.
-// Returns zero Meta if not registered (only happens if Meta() is called before init,
-// which is a programmer error).
+// MetaOf returns the registered Meta for an ID. Called by RunBacktest to fetch
+// DisplayName for Engine.Finalize. Returns zero Meta if not registered.
 func MetaOf(id string) Meta {
     regMu.RLock()
     defer regMu.RUnlock()
@@ -243,11 +259,14 @@ import (
 
 func init() {
     Register(Meta{
-        ID:            "ma_crossover",
-        DisplayName:   "双均线交叉",
-        Description:   "MA short crosses above/below MA long → buy/sell.",
-        MinBars:       20,
-        DefaultParams: map[string]any{"short_ma": 5, "long_ma": 20},
+        ID:          "ma_crossover",
+        DisplayName: "双均线交叉 (MA5/MA20)",
+        Description: "5日均线上穿20日均线时买入，下穿时卖出。经典趋势跟随策略。",
+        Category:    "趋势跟踪",
+        Params: map[string]ParamSpec{
+            "short_ma": {Default: 5,  Label: "短周期均线", Min: 2, Max: 120},
+            "long_ma":  {Default: 20, Label: "长周期均线", Min: 5, Max: 250},
+        },
     }, NewMACrossover)
 }
 
@@ -257,8 +276,8 @@ type MACrossoverParams struct {
 }
 
 type MACrossover struct {
-    p                MACrossoverParams
-    shortMA, longMA  []float64
+    p               MACrossoverParams
+    shortMA, longMA []float64
 }
 
 func NewMACrossover(raw map[string]any) (Strategy, error) {
@@ -266,16 +285,18 @@ func NewMACrossover(raw map[string]any) (Strategy, error) {
     if err := decodeParams(raw, &p); err != nil {
         return nil, fmt.Errorf("%w: %v", ErrInvalidParams, err)
     }
-    if p.ShortMA < 1 || p.ShortMA > 200 {
-        return nil, fmt.Errorf("%w: short_ma must be in [1,200], got %d", ErrInvalidParams, p.ShortMA)
+    if p.ShortMA < 2 || p.ShortMA > 120 {
+        return nil, fmt.Errorf("%w: short_ma must be in [2,120], got %d", ErrInvalidParams, p.ShortMA)
     }
-    if p.LongMA <= p.ShortMA || p.LongMA > 500 {
-        return nil, fmt.Errorf("%w: long_ma must be in (short_ma, 500], got %d", ErrInvalidParams, p.LongMA)
+    if p.LongMA <= p.ShortMA || p.LongMA > 250 {
+        return nil, fmt.Errorf("%w: long_ma must be in (short_ma, 250], got %d", ErrInvalidParams, p.LongMA)
     }
     return &MACrossover{p: p}, nil
 }
 
-func (s *MACrossover) Meta() Meta { return MetaOf("ma_crossover") }
+// MinBars is dynamic: only as many bars as the longest MA window needs.
+// (LongMA-1 because SMA emits a non-NaN value at index LongMA-1.)
+func (s *MACrossover) MinBars() int { return s.p.LongMA }
 
 func (s *MACrossover) OnCandle(i int, candles []marketDTO.KLineData, e *Engine) {
     if s.shortMA == nil {
@@ -294,17 +315,51 @@ func (s *MACrossover) OnCandle(i int, candles []marketDTO.KLineData, e *Engine) 
 }
 ```
 
+**Note**: `Meta.Params` only carries the schema (defaults + bounds for the frontend form). The factory enforces the same bounds at runtime, returning `ErrInvalidParams` for out-of-range values. Keeping the bounds in both places is intentional duplication: the schema is for the frontend; the factory check is authoritative because clients can bypass the frontend.
+
 ### Presets Migration
 
-Today: strategy metadata is split across `service/presets.go` (display name, defaults), `strategy/dispatcher.go` (the switch), `strategy/<x>.go` (parameter parsing), and `service/ai_strategy.go` (hard-coded LLM prompt list). Adding a strategy means touching all four.
+Today: strategy metadata is split across `service/presets.go` (display name, category, parameter schema), `strategy/dispatcher.go` (the switch), `strategy/<x>.go` (parameter parsing), and `service/ai_strategy.go` (hard-coded `presetList` constant + hard-coded `validPresets` slice). Adding a strategy means touching all four.
 
 After: `Meta` is the single source of truth. Each strategy registers its own metadata in `init()`.
 
-- `service/presets.go` → deleted.
-- `service.go::ListPresets` becomes a one-liner: `return strategy.List()` mapped to `dto.PresetStrategy`.
-- `ai_strategy.go::ResolvePreset` rebuilds its prompt from `strategy.List()` instead of a hard-coded string. New strategies become AI-resolvable automatically.
+- `service/presets.go` → deleted (`presetStrategies` array, `listPresets`, `resolvePresetName` all gone).
+- `service.go::ListPresetStrategies` becomes:
+  ```go
+  func (s *service) ListPresetStrategies() dto.ListPresetsResponse {
+      metas := strategy.List()
+      items := make([]dto.PresetStrategy, len(metas))
+      for i, m := range metas {
+          items[i] = dto.PresetStrategy{
+              ID: m.ID, Name: m.DisplayName, Description: m.Description,
+              Category: m.Category, Parameters: paramSpecsToWire(m.Params),
+          }
+      }
+      return dto.ListPresetsResponse{Items: items}
+  }
+  ```
+  `paramSpecsToWire` converts `map[string]ParamSpec` to `map[string]any` matching the existing JSON shape — `ParamSpec`'s `json` tags (`value`/`label`/`min`/`max`) are designed to render identically.
+- `ai_strategy.go`: replace the hard-coded `presetList` constant and `validPresets` slice with values derived from `strategy.List()` at resolver construction time:
+  ```go
+  func newAIStrategyResolver(cfg configReader) *aiStrategyResolver {
+      metas := strategy.List()
+      ids := make([]string, len(metas))
+      var promptLines []string
+      for i, m := range metas {
+          ids[i] = m.ID
+          promptLines = append(promptLines, fmt.Sprintf("- %-15s : %s", m.ID, m.Description))
+      }
+      return &aiStrategyResolver{
+          cfg: cfg,
+          httpClient: &http.Client{Timeout: 12 * time.Second},
+          validIDs: ids,
+          presetList: strings.Join(promptLines, "\n"),
+      }
+  }
+  ```
+  New strategies become AI-resolvable automatically — no prompt editing required.
 
-`dto.PresetStrategy` may need a small adjustment if its current shape doesn't map cleanly from `Meta`. The HTTP wire format for `GET /preset_strategies` stays identical.
+The HTTP wire format for `GET /preset_strategies` stays identical (verified by JSON diff in step 6).
 
 ## Testing Strategy
 
@@ -327,13 +382,13 @@ Each step is an independent commit, builds and tests green, and is independently
 
 | # | Step | Files Touched | Validation |
 |---|---|---|---|
-| 1 | Add `strategy.go` (interface, Meta, Factory, errors, decodeParams), `registry.go`, `doc.go`. Don't wire into anything. | New files only | `go build ./...` |
-| 2 | Add `indicators_test.go` and `registry_test.go`. | New tests only | `go test ./internal/module/quant_task/service/strategy/...` |
-| 3 | Add `Engine.Run` method and `RunBacktest` top-level function. **Coexist with old dispatcher.** | `engine.go` (+ method), `strategy.go` (+ function) | Manual: run a backtest via old path and via new path, compare results |
-| 4 | Add v2 strategy files (e.g. `ma_cross_v2.go`) implementing the new interface, plus `<strategy>_test.go` with golden fixtures. Old files untouched. | New files only | New tests pass; old dispatcher still routes to old files |
-| 5 | Switch the single caller (`service/backtest.go::runBacktest`, called from `orchestrator.go`) to invoke `strategy.RunBacktest` directly. Delete `dispatcher.go` (no longer reached) and the v1 strategy files (now dead code). Rename v2 files to v1 names. | `service/backtest.go`, `orchestrator.go` (call site), delete `dispatcher.go` + 6 v1 files, rename 6 v2 files | All tests pass; integration test (POST `/quant_task/tasks` for each preset) returns expected shape |
-| 6 | Migrate presets: fold `service/presets.go` content into per-strategy `Meta`. Update `service.go::ListPresets` to map from `strategy.List()`. Update `ai_strategy.go` to build its LLM prompt's strategy list from `strategy.List()` instead of a hard-coded string. | `service.go`, `ai_strategy.go`, delete `presets.go` | `GET /preset_strategies` returns same shape; `/agent/strategy` still resolves NL → preset_id correctly |
-| 7 | Cleanup: delete `service/backtest.go` (now a 1-line wrapper around `strategy.RunBacktest` with no remaining callers). Update package doc. | Cleanup | Full test suite + manual end-to-end on every preset |
+| 1 | Add `strategy.go` (interface, Meta, ParamSpec, Factory, errors, decodeParams, RunBacktest stub), `registry.go` (Register/Get/MetaOf/List), `doc.go`. Don't wire into anything. | New files only | `go build ./...` clean |
+| 2 | Add `indicators_test.go` (math correctness for SMA/EMA/RSI/MACD/CalcSharpe) and `registry_test.go` (dup-Register panics, Get on unknown returns ErrUnknownStrategy, List sort stable). | New tests only | `go test ./internal/module/quant_task/service/strategy/...` passes |
+| 3 | Add `Engine.Run(strat) *runState` method + `runState.Finalize` + complete the `RunBacktest` body (lookup → factory → engine.Run → finalize). Old `dispatcher.RunBacktest` unchanged. | `engine.go` (add method), `strategy.go` (complete RunBacktest) | `go build ./...` clean. (No runtime path test possible yet — registry is empty until step 4.) |
+| 4 | Add v2 strategy files (e.g. `ma_cross_v2.go`) implementing the new interface (`MinBars()` + `OnCandle`) and registering Meta in `init()`. Add `<strategy>_test.go` with golden fixtures in `testdata/`. Old v1 files (`ma_cross.go` etc.) and `dispatcher.go` untouched. | New files only | `go test ./...strategy/...` passes (all v2 strategies tested via `strategy.RunBacktest` direct calls). Old HTTP path still goes through `dispatcher.go` unaffected. |
+| 5 | Switch the single caller (`service/backtest.go::runBacktest`, called from `orchestrator.go`) to invoke `strategy.RunBacktest` directly. Delete `dispatcher.go` (no longer reached) and the v1 strategy files (now dead code). Rename v2 files to v1 names. | `service/backtest.go`, `orchestrator.go` (call sites — there are 3: one in runSingleBacktest, one in runScreener, one in runBatchBacktest), delete `dispatcher.go` + 6 v1 files, rename 6 v2 files | All tests pass; integration test: POST `/api/v1/quant_task/tasks` for each preset returns the expected result shape |
+| 6 | Migrate presets: fold `service/presets.go` content into per-strategy `Meta` (Category, Params with ParamSpec). Rewrite `service.go::ListPresetStrategies` to map `strategy.List()` to `[]dto.PresetStrategy` (the wire format stays identical because ParamSpec's JSON tags mirror the existing `Parameters` field shape). Rewrite `ai_strategy.go::presetList` constant + `validPresets` slice to be built from `strategy.List()` at resolver construction. | `service.go` (rewrite `ListPresetStrategies`), `ai_strategy.go` (presetList + validPresets both derived from registry), delete `presets.go` | `GET /preset_strategies` JSON output diffs cleanly against pre-refactor output (use `jq` for whitespace-insensitive compare). `/agent/strategy` still resolves NL → preset_id correctly. |
+| 7 | Cleanup: delete `service/backtest.go` (now a 1-line wrapper around `strategy.RunBacktest` with no remaining callers — `orchestrator.go` calls `strategy.RunBacktest` directly after step 5). Update package doc. | Delete `backtest.go`, update `doc.go` | Full test suite passes; manual end-to-end: create one task via UI for each preset, verify result render. |
 
 **Rollback**: any step can be `git revert`-ed independently without affecting later steps' files.
 
@@ -354,13 +409,17 @@ No other new dependencies.
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| Refactor changes economic results silently | Medium | Golden tests with byte-level comparison; manual end-to-end diff on each preset |
+| Refactor changes economic results silently | Medium | Golden tests against fixtures; tolerance-based diff (±0.01 prices, ±0.001 metrics) on each preset; CI fails on regression |
 | `mapstructure` rejects existing client payloads | Low | `WeaklyTypedInput: true` + `ErrorUnused: false` accept current loose JSON; integration tests cover known shapes |
 | `init()`-based registration breaks if package is imported lazily | Low | Strategy package is imported by `service` package at startup; verified by `service.NewService` constructor path |
 | Engine.Run signature insufficient for future multi-asset | Medium | `*runState` return is a hook point; revisit when actually needed |
+| 5 strategies (rsi/macd/bollinger/volume_breakout/triple_ma) gain `Parameters` field they previously didn't expose; old frontend may not handle them | Low | Existing frontend code already parses `Parameters` for `ma_crossover` — adding it to the others reuses the same render path. If issues emerge, frontend ticket is small (one form component change), not a blocker for this refactor. |
 
 ## Open Questions Resolved
 
 1. **Golden test data location**: JSON fixtures in `testdata/` (chosen over hardcoded arrays for readability).
 2. **`mapstructure/v2` dependency**: accepted.
 3. **Migration granularity**: 7 incremental commits (chosen over single large commit for review/revert safety).
+4. **Strategy.Meta() method**: removed from interface. The strategy ID is known to `RunBacktest` (it's the `presetID` argument); making each strategy duplicate it would put the literal in two places per file and cost a registry-locked map lookup per run. `RunBacktest` calls `MetaOf(presetID)` once.
+5. **MinBars location**: `MinBars()` is a method on Strategy (not a Meta field) so it can depend on bound parameters — a MA crossover with `long_ma=200` reports 200, with `long_ma=20` reports 20. This avoids the conservative-max waste that a static field would force.
+6. **ParamSpec carries label/min/max for the frontend**: the existing `dto.PresetStrategy.Parameters` shape includes `value/label/min/max` per param. ParamSpec's JSON tags mirror this so the wire format stays identical. The factory still validates bounds independently — clients can bypass the frontend.
