@@ -10,6 +10,9 @@ import (
 	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
+// MinCandles is the minimum number of candles required for any back-test.
+const MinCandles = 40
+
 // DefaultPresetID is used when the caller passes an empty preset ID.
 const DefaultPresetID = "ma_crossover"
 

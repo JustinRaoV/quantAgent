@@ -13,6 +13,7 @@ import (
 
 	marketDTO "quantagent/services/api-gateway-go/internal/module/market_data/dto"
 	"quantagent/services/api-gateway-go/internal/module/quant_task/dto"
+	"quantagent/services/api-gateway-go/internal/module/quant_task/service/strategy"
 	"quantagent/services/api-gateway-go/internal/pkg/ws"
 )
 
@@ -73,7 +74,7 @@ func (s *service) runSingleBacktest(ctx context.Context, taskID string, req dto.
 	}
 
 	presetID := coalescePreset(req.PresetID)
-	result, err := runBacktest(taskID, candles, req.BacktestParam, req.Params, presetID)
+	result, err := strategy.RunBacktest(taskID, candles, req.BacktestParam, req.Params, presetID)
 	if err != nil {
 		s.markFailed(ctx, taskID, fmt.Sprintf("backtest failed: %v", err))
 		return
@@ -124,7 +125,7 @@ func (s *service) runScreener(ctx context.Context, taskID string, req dto.Create
 			if err != nil || len(candles) < minBacktestCandles {
 				return
 			}
-			result, err := runBacktest(taskID, candles, req.BacktestParam, req.Params, presetID)
+			result, err := strategy.RunBacktest(taskID, candles, req.BacktestParam, req.Params, presetID)
 			if err != nil {
 				return
 			}
@@ -205,7 +206,7 @@ func (s *service) runBatchBacktest(ctx context.Context, taskID string, req dto.C
 			if loadErr != nil {
 				return
 			}
-			res, backtestErr := runBacktest(taskID, candles, req.BacktestParam, req.Params, presetID)
+			res, backtestErr := strategy.RunBacktest(taskID, candles, req.BacktestParam, req.Params, presetID)
 			if backtestErr != nil {
 				return
 			}
