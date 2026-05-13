@@ -14,5 +14,5 @@ import (
 // runBacktest delegates to the strategy dispatcher.
 // Kept package-private to preserve the existing call site in orchestrator.go.
 func runBacktest(taskID string, candles []marketDTO.KLineData, params dto.BacktestParams, taskParams map[string]interface{}, presetID string) (dto.TaskResultResponse, error) {
-	return strategy.RunBacktest(taskID, candles, params, taskParams, presetID)
+	return strategy.RunBacktestLegacy(taskID, candles, params, taskParams, presetID)
 }

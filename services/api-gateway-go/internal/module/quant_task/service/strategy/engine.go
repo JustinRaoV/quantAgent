@@ -261,3 +261,21 @@ func (e *Engine) Finalize(taskID, strategyName string) taskDTO.TaskResultRespons
 		Trades:         e.trades,
 	}
 }
+
+// runState is the chained-call return type of Engine.Run.
+// (The real implementation lands in Task 3; this is a stub to satisfy the type system.)
+type runState struct {
+	engine *Engine
+}
+
+// Run is a Task-1 STUB — the real implementation is added in Task 3 of the refactor plan.
+// Returns immediately without executing the candle loop.
+func (e *Engine) Run(s Strategy) *runState {
+	_ = s
+	return &runState{engine: e}
+}
+
+// Finalize wraps Engine.Finalize so callers can chain engine.Run(s).Finalize(...).
+func (rs *runState) Finalize(taskID, displayName string) taskDTO.TaskResultResponse {
+	return rs.engine.Finalize(taskID, displayName)
+}

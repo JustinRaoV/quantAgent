@@ -24,9 +24,9 @@ import (
 // MinCandles is the minimum number of candles required for any back-test.
 const MinCandles = 40
 
-// RunBacktest dispatches to the appropriate strategy based on presetID.
+// RunBacktestLegacy dispatches to the appropriate strategy based on presetID.
 // Returns an error when candles are too few or the strategy panics.
-func RunBacktest(taskID string, candles []marketDTO.KLineData, params taskDTO.BacktestParams, taskParams map[string]interface{}, presetID string) (taskDTO.TaskResultResponse, error) {
+func RunBacktestLegacy(taskID string, candles []marketDTO.KLineData, params taskDTO.BacktestParams, taskParams map[string]interface{}, presetID string) (taskDTO.TaskResultResponse, error) {
 	if len(candles) < MinCandles {
 		return taskDTO.TaskResultResponse{}, fmt.Errorf("insufficient candles: got %d, need >= %d", len(candles), MinCandles)
 	}
