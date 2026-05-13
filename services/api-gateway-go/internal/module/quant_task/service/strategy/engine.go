@@ -1,5 +1,3 @@
-// Package strategy provides the back-testing engine and individual strategy
-// implementations used by the quant_task service.
 package strategy
 
 import (

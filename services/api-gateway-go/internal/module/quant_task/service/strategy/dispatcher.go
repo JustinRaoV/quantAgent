@@ -1,17 +1,5 @@
-// Package strategy provides the back-testing engine and individual strategy
-// implementations for the QuantAgent quant_task module.
-//
-// Directory layout:
-//
-//	engine.go          — Engine struct, Buy/Sell/CheckTPSL/RecordEquity/Finalize
-//	indicators.go      — Pure functions: SMA, EMA, CalcRSI, CalcMACD, CalcSharpe, Round
-//	dispatcher.go      — RunBacktest: routes presetID to the right strategy
-//	ma_cross.go        — Dual moving-average crossover (MA5/MA20)
-//	rsi.go             — RSI oversold/overbought reversal
-//	macd.go            — MACD golden-cross / death-cross
-//	bollinger.go       — Bollinger Band mean-reversion
-//	volume_breakout.go — Volume-confirmed 20-day high breakout
-//	triple_ma.go       — Three-MA bullish alignment (MA5/MA10/MA30)
+// dispatcher.go — legacy switch-based strategy router.
+// Will be deleted in Task 11 of the refactor (see docs/superpowers/plans/2026-05-12-strategy-package-refactor.md).
 package strategy
 
 import (

@@ -50,8 +50,11 @@ type Strategy interface {
 	OnCandle(i int, candles []marketDTO.KLineData, e *Engine)
 }
 
-// Factory parses, validates, and constructs a Strategy.
-// Errors here become ErrInvalidParams in RunBacktest.
+// Factory parses, validates, and constructs a Strategy. Each Factory
+// implementation is responsible for wrapping its own validation errors
+// with ErrInvalidParams (using fmt.Errorf("%w: ...", ErrInvalidParams, ...))
+// so callers can use errors.Is(err, ErrInvalidParams) to detect bad params.
+// RunBacktest does NOT wrap factory errors itself.
 type Factory func(rawParams map[string]any) (Strategy, error)
 
 // decodeParams populates dst from raw using mapstructure with weak typing
