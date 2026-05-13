@@ -23,6 +23,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"quantagent/services/api-gateway-go/internal/module/quant_task/service/strategy"
 )
 
 // configReader is the minimal interface we need from the config module.
@@ -31,49 +33,47 @@ type configReader interface {
 }
 
 // aiStrategyResolver holds a lazy reference to the config store.
+//
+// validIDs and presetList are derived from strategy.List() at construction time
+// so newly-registered strategies become AI-resolvable automatically — no prompt
+// editing required.
 type aiStrategyResolver struct {
 	cfg        configReader
 	httpClient *http.Client
+	validIDs   map[string]struct{}
+	presetList string // pre-rendered list of "- <id> : <description>" lines
 }
 
 // newAIStrategyResolver creates a resolver.  cfg may be nil; calls will then
 // always return the default preset without attempting an LLM round-trip.
 func newAIStrategyResolver(cfg configReader) *aiStrategyResolver {
+	metas := strategy.List()
+	validIDs := make(map[string]struct{}, len(metas))
+	lines := make([]string, 0, len(metas))
+	for _, m := range metas {
+		validIDs[m.ID] = struct{}{}
+		lines = append(lines, fmt.Sprintf("- %-15s : %s", m.ID, m.Description))
+	}
 	return &aiStrategyResolver{
-		cfg: cfg,
-		httpClient: &http.Client{
-			Timeout: 12 * time.Second,
-		},
+		cfg:        cfg,
+		httpClient: &http.Client{Timeout: 12 * time.Second},
+		validIDs:   validIDs,
+		presetList: strings.Join(lines, "\n"),
 	}
 }
 
-// validPresets is the canonical list of built-in strategy IDs.
-var validPresets = []string{
-	"ma_crossover",
-	"rsi_reversal",
-	"macd_signal",
-	"bollinger_band",
-	"volume_breakout",
-	"triple_ma",
-}
-
-const presetList = `
-- ma_crossover    : 双均线交叉（MA5上穿MA20买入，下穿卖出）
-- rsi_reversal    : RSI超买超卖反转（RSI<30买入，>70卖出）
-- macd_signal     : MACD金叉买入、死叉卖出
-- bollinger_band  : 布林带均值回归（触及下轨买入，上轨卖出）
-- volume_breakout : 放量突破20日新高（量>均量2倍且创高买入）
-- triple_ma       : 三均线多头排列（MA5>MA10>MA30买入）`
-
-const systemPrompt = `你是一个A股量化策略专家。
+// buildSystemPrompt renders the system prompt with the registry-derived preset list.
+func (r *aiStrategyResolver) buildSystemPrompt() string {
+	return `你是一个A股量化策略专家。
 用户会给你描述一段交易策略，请将其映射到以下六个预设策略ID之一，并以 JSON 格式回答。
 可用的预设策略（ID: 描述）：
-` + presetList + `
+` + r.presetList + `
 
 请直接返回 JSON，格式固定为：
 {"preset_id": "<ID>", "reason": "<简短理由，中文>"}
 
 只能选择上述 ID 之一，不能额外生成新 ID。`
+}
 
 // arkChatRequest matches the OpenAI-compatible request body used by Doubao / ARK.
 type arkChatRequest struct {
@@ -129,7 +129,7 @@ func (r *aiStrategyResolver) callARK(ctx context.Context, apiKey, baseURL, model
 	reqBody := arkChatRequest{
 		Model: model,
 		Messages: []arkChatMessage{
-			{Role: "system", Content: systemPrompt},
+			{Role: "system", Content: r.buildSystemPrompt()},
 			{Role: "user", Content: "请将以下策略描述映射到一个预设策略 ID:\n\n" + userRule},
 		},
 	}
@@ -182,11 +182,9 @@ func (r *aiStrategyResolver) callARK(ctx context.Context, apiKey, baseURL, model
 		return "", "", fmt.Errorf("parse model output: %w (%s)", err, content)
 	}
 
-	// Validate the returned ID against our allow-list.
-	for _, v := range validPresets {
-		if parsed.PresetID == v {
-			return parsed.PresetID, parsed.Reason, nil
-		}
+	// Validate the returned ID against our allow-list (derived from registry).
+	if _, ok := r.validIDs[parsed.PresetID]; ok {
+		return parsed.PresetID, parsed.Reason, nil
 	}
 	return "ma_crossover", "模型返回未知策略ID，fallback到双均线", nil
 }
