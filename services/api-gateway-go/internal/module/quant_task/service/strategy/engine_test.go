@@ -1,6 +1,7 @@
 package strategy
 
 import (
+	"math"
 	"testing"
 
 	marketDTO "quantagent/services/api-gateway-go/internal/module/market_data/dto"
@@ -76,20 +77,26 @@ func TestEngineSell_AllowedOnLimitDownAtEndOfData(t *testing.T) {
 }
 
 func TestEngineCheckTPSL_TakeProfitTriggers(t *testing.T) {
-	candles := makeEngineTestCandles() // 100 → 125 ramp at index 25..49
+	candles := makeEngineTestCandles()                                    // 100 → 125 ramp at index 25..49
 	bp := taskDTO.BacktestParams{InitialCash: 100_000, TakeProfitPct: 10} // sell at +10%
 	e := NewEngine(candles, bp)
 	e.Buy(20, "open at 100")
-	// Walk forward; CheckTPSL should fire when price reaches 110.
-	triggered := false
+	// Walk forward; capture WHERE CheckTPSL fires.
+	// With buy at 100 and TP 10%, threshold is 110. The ramp hits 110 at i=34.
+	triggerIdx := -1
 	for i := 21; i < len(candles); i++ {
 		if e.CheckTPSL(i) {
-			triggered = true
+			triggerIdx = i
 			break
 		}
 	}
-	if !triggered {
-		t.Error("expected take-profit to trigger as price ramps from 100 to 125")
+	if triggerIdx == -1 {
+		t.Fatal("expected take-profit to trigger as price ramps from 100 to 125")
+	}
+	// Allow ±2 bars of slack for entry-price rounding/slippage.
+	if triggerIdx < 32 || triggerIdx > 36 {
+		t.Errorf("TP triggered at index %d (price ≈ %v), expected near 34 (price 110)",
+			triggerIdx, candles[triggerIdx].Close)
 	}
 }
 
@@ -103,15 +110,22 @@ func TestEngineCheckTPSL_StopLossTriggers(t *testing.T) {
 	bp := taskDTO.BacktestParams{InitialCash: 100_000, StopLossPct: 5}
 	e := NewEngine(candles, bp)
 	e.Buy(24, "open at 100")
-	triggered := false
+	// With buy at 100 and SL 5%, threshold is 95. Series is 98, 96, 94 at i=25,26,27.
+	// SL should trigger at i=26 (96 still > 95) is NOT below, so at i=27 (94 ≤ 95).
+	triggerIdx := -1
 	for i := 25; i < 30; i++ {
 		if e.CheckTPSL(i) {
-			triggered = true
+			triggerIdx = i
 			break
 		}
 	}
-	if !triggered {
-		t.Error("expected stop-loss to trigger as price drops from 100 to 90")
+	if triggerIdx == -1 {
+		t.Fatal("expected stop-loss to trigger as price drops from 100 to 90")
+	}
+	// Expect trigger at i=27 (94, first close ≤ 95). Allow ±1 for slippage rounding.
+	if triggerIdx < 26 || triggerIdx > 28 {
+		t.Errorf("SL triggered at index %d (price ≈ %v), expected near 27 (price 94)",
+			triggerIdx, candles[triggerIdx].Close)
 	}
 }
 
@@ -141,8 +155,8 @@ func TestEngineMaxPositionPct_LimitsNotional(t *testing.T) {
 	if len(e.trades) != 1 {
 		t.Fatal("expected one buy trade")
 	}
-	// With maxPosPct=50, only 50,000 of cash should be deployed (minus fees).
-	if e.cash > 50_000+10 {
-		t.Errorf("expected cash ≈ 50,000 after capped buy, got %v", e.cash)
+	// With CommissionRate=0, exactly 50,000 of cash is deployed; remainder must equal 50,000.
+	if math.Abs(e.cash-50_000) > 1e-6 {
+		t.Errorf("expected cash == 50,000 after capped buy, got %v", e.cash)
 	}
 }

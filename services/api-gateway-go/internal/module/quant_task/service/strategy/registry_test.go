@@ -2,6 +2,7 @@ package strategy
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"sort"
 	"strings"
@@ -104,22 +105,35 @@ func TestListReturnsSortedCopy(t *testing.T) {
 func TestRegistryConcurrentReadsSafe(t *testing.T) {
 	defer resetRegistry(t)()
 
-	Register(Meta{ID: "concurrent"}, dummyStrategy)
+	Register(Meta{ID: "concurrent_seed"}, dummyStrategy)
 
 	var wg sync.WaitGroup
+
+	// Writer goroutine: keeps registering new IDs while readers are running.
+	// This forces the read locks in Get/MetaOf/List to actually contend with
+	// the write lock in Register. Without RWMutex, Go would panic with
+	// "concurrent map read and map write".
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for j := 0; j < 100; j++ {
+			Register(Meta{ID: fmt.Sprintf("writer-%d", j)}, dummyStrategy)
+		}
+	}()
+
+	// Reader goroutines.
 	for i := 0; i < 10; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			for j := 0; j < 100; j++ {
-				_, _ = Get("concurrent")
-				_ = MetaOf("concurrent")
+				_, _ = Get("concurrent_seed")
+				_ = MetaOf("concurrent_seed")
 				_ = List()
 			}
 		}()
 	}
 	wg.Wait()
-	// If RWMutex isn't held correctly, -race would catch it.
 }
 
 // Quick sanity: idsLocked is also sorted (tested indirectly via the unknown error test above).

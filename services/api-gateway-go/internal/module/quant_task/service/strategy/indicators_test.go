@@ -151,7 +151,7 @@ func TestRound(t *testing.T) {
 		want  float64
 	}{
 		{1.234567, 2, 1.23},
-		{1.235, 2, 1.24}, // banker's rounding edge
+		{1.235, 2, 1.24}, // half-away-from-zero (note: 1.235 is not exact in float64)
 		{0.0, 4, 0.0},
 		{-1.235, 2, -1.24},
 	}
