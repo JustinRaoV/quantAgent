@@ -27,6 +27,19 @@ This phase removes SaaS overhead and builds the foundation that an AI-driven sel
 5. Land an AI historical backtest harness that masks the LLM's training-cutoff knowledge so we can measure the agent's edge before risking real money.
 6. Replace JWT multi-user auth with a single-user environment-token gate so the work-bench is not exposed if accidentally on a LAN.
 
+## Pre-Phase spike (~3 days, must precede the 5-week build)
+
+Before committing to the full Phase 1 plan, run a 3-day spike that proves the assumptions this spec depends on. If any spike fails we revise this spec rather than build on quicksand.
+
+| Spike | Validates | Pass criterion |
+|---|---|---|
+| akshare full bootstrap on 1 sector (e.g. 食品饮料 ~80 symbols × 5 years) | Data source viability + rate limits | < 30 minutes; > 95% coverage; no IP block |
+| akshare news for 10 watch-list tickers, last 60 days | News quality (not 90% boilerplate) | Spot-check 50 random items: > 60% are material; rest is non-noise |
+| LLM cost budget on 10-ticker mini-pipeline run | Model tiering math is right | Per-ticker cost matches §"LLM model tiering" estimate within 20% |
+| End-to-end on 1 historical date (e.g. 2023-06-15) with Pydantic schemas | Schema validation works under real LLM output | All 50 schema validations pass after at most 1 retry-with-feedback per agent |
+
+Spike output: a one-page memo. Pass → continue with Phase 1. Fail → revise this spec before Day 4.
+
 ## Non-goals (this phase)
 
 - Cross-sectional portfolio backtest engine — Phase 2.
@@ -54,6 +67,30 @@ Concretely, this means:
 
 This is not "AI as filter" or "AI as advisor". This is "AI as the analyst team you don't have", with deterministic rails to keep it from doing physically-impossible things (overcapitalization, blocked stocks, etc.).
 
+## LLM model tiering & cost budget
+
+Different agents have different reasoning demands. Using the same model for everything is wasteful.
+
+| Agent | Job | Recommended model | Per-call cost (est.) | Calls / day live |
+|---|---|---|---|---|
+| Fundamental | Read structured financials, output score + thesis | Haiku 4.5 | ¥0.005 | 50 |
+| Technical | Compute regime + key levels from indicator inputs | Haiku 4.5 | ¥0.005 | 50 |
+| News | Read 5-20 headlines, classify sentiment + events | Haiku 4.5 | ¥0.005 | 50 |
+| Industry | Synthesize macro + sector context | Haiku 4.5 | ¥0.005 | 50 |
+| Bull (debate) | Build adversarial thesis | Sonnet 4.6 | ¥0.025 | 50 (×3 rounds: 150) |
+| Bear (debate) | Build counter-thesis | Sonnet 4.6 | ¥0.025 | (counted in Bull's 150) |
+| Risk Officer | Combine hard rules + qualitative judgment | Sonnet 4.6 | ¥0.025 | 50 |
+| Portfolio Manager | Final allocator across all candidates with portfolio constraints | Opus 4.7 | ¥0.10 | 1 (portfolio-level) |
+| Memory | DB read only — no LLM call | n/a | ¥0 | n/a |
+
+**Daily live cost** (conservative): 200 Haiku × ¥0.005 + 150 Sonnet × ¥0.025 + 50 Sonnet × ¥0.025 + 1 Opus × ¥0.10 = **¥6.10/day → ~¥185/month**.
+
+**Backtest cost (one full 60-month sweep)**: ¥6.10 × 60 = **~¥370 per sweep**.
+
+**Phase 1 LLM budget cap**: ¥3,000 (covers ~5 backtest sweeps + 1 month of live experimentation). Track via `llm/budget.py` which records every call's cost and refuses to start new pipelines if monthly cap is exceeded.
+
+Model choice is **configurable per agent** via env vars (`AGENT_FUNDAMENTAL_MODEL=haiku`, etc.) so the user can override based on observed quality vs cost on real workloads.
+
 ## Architecture
 
 ```
@@ -61,14 +98,14 @@ This is not "AI as filter" or "AI as advisor". This is "AI as the analyst team y
 │                         Daily Pipeline (scheduled run)                       │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-    ┌───────────────────┐    ┌──────────────────┐    ┌───────────────────┐
-    │  Data Curator     │    │ Universe         │    │ Memory Agent      │
-    │  (post-close sync)│───▶│ Selector         │───▶│ (past calls,      │
-    │  akshare→DuckDB   │    │ (factor prefilter│    │  realized P&L)    │
-    │  OHLCV, fin, news │    │  ~50 candidates) │    │                   │
-    └───────────────────┘    └──────────┬───────┘    └─────────┬─────────┘
-                                        │                      │
-                                        ▼                      ▼
+    ┌───────────────────┐    ┌──────────────────┐
+    │  Data Curator     │    │ Universe         │
+    │  (post-close sync)│───▶│ Selector         │
+    │  akshare→DuckDB   │    │ (factor prefilter│
+    │  OHLCV, fin, news │    │  ~50 candidates) │
+    └───────────────────┘    └──────────┬───────┘
+                                        │
+                                        ▼
               ┌─────────────────────────────────────────────────────────┐
               │           Per-Stock Multi-Analyst (parallel)            │
               │                                                         │
@@ -101,6 +138,12 @@ This is not "AI as filter" or "AI as advisor". This is "AI as the analyst team y
               │   Output: pass | size_cap | veto + reason               │
               └─────────────────────────┬───────────────────────────────┘
                                         ▼
+                              ┌──────────────────┐
+                              │ Memory Agent     │ (DB read, no LLM)
+                              │ past calls + P&L │
+                              └──────────┬───────┘
+                                         │
+                                         ▼
               ┌─────────────────────────────────────────────────────────┐
               │  Portfolio Manager (final allocator)                    │
               │   Inputs: all analyst outputs, debate result,           │
@@ -148,19 +191,91 @@ This is not "AI as filter" or "AI as advisor". This is "AI as the analyst team y
 | `services/agent-py/` | Replace agent body. Keep FastAPI shell, dotenv loading, Pydantic deps. |
 | `apps/web/` | Keep but slim. Single-user dashboard: data status, decision log, current positions, latest agent reasoning trace. |
 
-### New components
+### Target directory layout (post-Phase 1)
 
-| Path | Responsibility |
-|---|---|
-| `cmd/data-sync/` (Python script, not service) | Daily akshare sync; writes to local DuckDB |
-| `internal/data/` (Go package) | DuckDB read interface used by Go backtest engine |
-| `services/agent-py/app/agents/pipeline.py` (replaces `stock_analysis_agent.py`) | New AI-first multi-analyst LangGraph pipeline |
-| `services/agent-py/app/agents/schemas.py` | Pydantic schemas for every agent's input/output |
-| `services/agent-py/app/agents/audit.py` | Writes decisions to audit DB |
-| `services/agent-py/app/agents/memory.py` | Reads past decisions + outcomes for the Memory Agent |
-| `services/agent-py/app/agents/backtest.py` | AI historical backtest harness with cutoff masking |
-| `services/agent-py/app/agents/universe.py` | Factor pre-filter (deterministic, before AI) |
-| `services/api-gateway-go/internal/middleware/single_user.go` | Replaces JWT auth — env token bearer |
+The current Go layout is a SaaS-style controller/service/repository per module. For self-trading we want **one folder per concept**, not one folder per layer. Same for Python: one file per agent, not one mega-file.
+
+**Go side (`services/api-gateway-go/`)** — one directory per concept:
+
+```
+services/api-gateway-go/
+├── cmd/
+│   ├── gateway/                 # single-user HTTP server (slimmed)
+│   └── quant/                   # NEW: CLI for backtest/signals (replaces orchestrator goroutine fan-out)
+├── internal/
+│   ├── strategy/                # promoted from quant_task/service/strategy/
+│   ├── backtest/                # NEW: orchestrates strategy + data, replaces orchestrator.go single+screener+batch
+│   ├── data/                    # NEW: DuckDB reader (Go-side analytics pipeline)
+│   ├── market_data/             # keep, slim to provider + kline_normalize only (no controller/service/dto layer)
+│   ├── api/                     # NEW: gin handlers, replaces all the .../controller/ files
+│   ├── audit/                   # NEW: writes Go-side backtest decisions to the same audit DB Python uses
+│   ├── middleware/              # NEW: single-user bearer auth, request id, structured logger
+│   └── bootstrap/               # config loading; slimmed (no kafka, no redis required)
+└── go.mod / go.sum
+```
+
+Deleted entirely: `internal/module/{auth,strategy_template,agent}/`, `internal/pkg/{jwt,mq,ws}/`, `internal/module/config/` (env vars are enough), `internal/module/quant_task/{controller,repository,dto}/`, `internal/module/market_data/{controller,service,dto}/`.
+
+**Python side (`services/agent-py/app/`)** — one file per agent:
+
+```
+services/agent-py/app/
+├── agents/                      # ONE FILE PER AGENT (high cohesion)
+│   ├── fundamental.py           # FundamentalAnalyst class + prompt + schema mapping
+│   ├── technical.py
+│   ├── news.py
+│   ├── industry.py
+│   ├── debate.py                # Bull/Bear sequential, encapsulated
+│   ├── risk.py                  # hard rules + AI judgment
+│   ├── pm.py                    # Portfolio Manager
+│   ├── memory.py                # DB-read agent (no LLM)
+│   └── universe.py              # deterministic factor prefilter (no LLM)
+├── pipeline/
+│   ├── orchestrator.py          # composes agents into LangGraph DAG (NOT a god file — only graph wiring)
+│   └── state.py                 # TypedDict for pipeline state
+├── schemas/
+│   ├── reports.py               # FundamentalReport, NewsReport, etc.
+│   ├── decisions.py             # PMDecision, RiskDecision, DebateOutcome
+│   └── memory.py                # MemoryContext, PastCall
+├── data/
+│   ├── reader.py                # DuckDB read interface
+│   ├── sync.py                  # akshare ingestion (called by cmd/data-sync/main.py)
+│   └── cutoff.py                # backtest cutoff prompt-prefix helpers
+├── backtest/
+│   ├── runner.py                # historical sweep
+│   └── prompts.py               # cutoff-masking system-prompt prefix
+├── audit/
+│   └── writer.py                # decisions table writer (used by both pipeline and backtest)
+├── llm/
+│   ├── client.py                # OpenAI-compatible wrapper, model selection per agent
+│   └── budget.py                # cost tracking, monthly cap enforcement
+└── main.py                      # FastAPI shell — exposes /pipeline/run, /backtest/run, /healthz
+```
+
+**Cohesion rule**: each file owns its prompt, schema mapping, and invocation logic. The `orchestrator.py` only wires nodes; it doesn't contain analyst logic. If you want to know how the Fundamental Analyst works, you read `agents/fundamental.py` and nothing else.
+
+**Coupling rule**: agents talk to each other only through the schemas in `schemas/`. The orchestrator passes typed state objects; agents never call each other directly. This means each agent is testable in isolation with mocked LLM client + mocked DB reader.
+
+**`cmd/data-sync/`** is a Python entrypoint at the repo root (not under `services/agent-py/`):
+
+```
+cmd/data-sync/
+└── main.py                      # CLI: --mode {full,incremental,universe,news}
+                                 # imports from services/agent-py/app/data/sync.py
+```
+
+Run as `python -m cmd.data-sync.main --mode incremental`.
+
+### Migration approach
+
+Don't do this restructure as one big-bang move. Stage it:
+
+1. Land deletions first (the safest move; tests catch breakage immediately)
+2. Promote `quant_task/service/strategy/` → `internal/strategy/` (single git mv)
+3. Add new `internal/{data,backtest,api,audit,middleware}/` packages incrementally as each is built
+4. Move existing handlers from `quant_task/controller/` and `market_data/controller/` into `internal/api/` only after old layers are unused
+
+Each step is a separate commit; revertible.
 
 ## Data layer
 
@@ -242,7 +357,11 @@ CREATE TABLE decisions (
   human_action   TEXT,                 -- nullable; the human's actual override
   executed_at    TIMESTAMP,            -- nullable; when human + broker actually filled
   realized_pnl_30d DOUBLE,             -- joined later by an evaluation job
-  realized_pnl_90d DOUBLE
+  realized_pnl_90d DOUBLE,
+  benchmark_pnl_30d DOUBLE,            -- 沪深300 same window, for true alpha
+  benchmark_pnl_90d DOUBLE,
+  prompt_version TEXT NOT NULL,        -- e.g., 'v3-2026-06-12' — changes invalidate cross-version P&L comparisons
+  llm_models JSON                      -- which model each agent used; affects cost + reproducibility
 );
 CREATE INDEX decisions_cycle ON decisions(cycle_id);
 CREATE INDEX decisions_symbol_ts ON decisions(symbol, decision_ts);
@@ -544,6 +663,9 @@ This is appropriate for self-trading because the threat model is:
 | Agent's 30-day P&L correlation looks like noise after 6 months of decisions | High | This is the actual question. If the agent has no edge, we'll know — and the response is to redesign prompts, change data inputs, or accept this isn't profitable. The whole audit DB exists to reveal this fact early, not hide it. |
 | Cutoff masking doesn't fully prevent leakage | Medium | Validate with a sanity check: agent's pre-cutoff vs post-cutoff hit rate. If gap is large, model is leaking; replace prompts that name dates / events |
 | Strategy package interface doesn't extend cleanly to portfolio-level (Phase 2 problem) | Low | Phase 2 redesigns explicitly; Phase 1 leaves single-asset Engine intact |
+| Prompt iteration invalidates historical agent_outputs comparability | High (we will iterate prompts) | Every agent has a `prompt_version` constant. The `decisions.prompt_version` field freezes which version made the call. Cross-version P&L comparisons are explicitly NOT computed automatically. A prompt change means starting a new evaluation cohort. |
+| Verifying actual LLM cutoff dates | Low | Before backtest, run a probe: ask the model "what happened on date X" for several X values; identify the latest date the model gives confident detail on. Use that minus 60-day buffer as the backtest end date. |
+| User shares an AI-generated signal publicly (e.g., on Weibo / 雪球) | Low (depends on user) | Personal use only. **Sharing AI-generated investment recommendations publicly likely qualifies as 投资顾问业务** under 《证券投资顾问业务暂行规定》 and requires a license. The pipeline output is intended for the operator's own account only. This is a process discipline, not an enforced gate. |
 
 ## What's deferred
 
