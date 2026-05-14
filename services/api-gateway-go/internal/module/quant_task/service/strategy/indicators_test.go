@@ -144,6 +144,29 @@ func TestCalcSharpe(t *testing.T) {
 	}
 }
 
+func TestCalcKDJ(t *testing.T) {
+	// All-flat series: high == low → RSV = 50, K = D = 50, J = 50.
+	candles := make([]marketDTO.KLineData, 20)
+	for i := range candles {
+		candles[i] = marketDTO.KLineData{Close: 100, High: 100, Low: 100}
+	}
+	k, d, j := CalcKDJ(candles, 9, 3, 3)
+	for i := 8; i < len(candles); i++ {
+		if math.Abs(k[i]-50) > 1e-6 || math.Abs(d[i]-50) > 1e-6 || math.Abs(j[i]-50) > 1e-6 {
+			t.Errorf("flat series [%d]: k=%v d=%v j=%v, want all 50", i, k[i], d[i], j[i])
+		}
+	}
+
+	// Insufficient data: should not panic.
+	short := make([]marketDTO.KLineData, 3)
+	k2, _, _ := CalcKDJ(short, 9, 3, 3)
+	for i := range k2 {
+		if !math.IsNaN(k2[i]) {
+			t.Errorf("short series [%d]: got %v, want NaN", i, k2[i])
+		}
+	}
+}
+
 func TestRound(t *testing.T) {
 	tests := []struct {
 		v     float64
