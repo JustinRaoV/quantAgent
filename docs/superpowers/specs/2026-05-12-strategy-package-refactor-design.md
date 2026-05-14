@@ -212,7 +212,7 @@ func idsLocked() []string { /* sorted keys of factories */ }
 
 ### Params Decoding
 
-Use `github.com/mitchellh/mapstructure/v2` to decode `map[string]any` into typed structs. Handles JSON's `float64 → int` quirk and tag-based field mapping.
+Use `github.com/go-viper/mapstructure/v2` to decode `map[string]any` into typed structs. Handles JSON's `float64 → int` quirk and tag-based field mapping.
 
 ```go
 func decodeParams(raw map[string]any, dst any) error {
@@ -401,7 +401,7 @@ Each step is an independent commit, builds and tests green, and is independently
 
 ## New Dependencies
 
-- `github.com/mitchellh/mapstructure/v2` — params decoding. Standard Go ecosystem package, MIT license.
+- `github.com/go-viper/mapstructure/v2` — params decoding. Standard Go ecosystem package, MIT license.
 
 No other new dependencies.
 

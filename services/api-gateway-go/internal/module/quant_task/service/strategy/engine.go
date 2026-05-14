@@ -1,5 +1,3 @@
-// Package strategy provides the back-testing engine and individual strategy
-// implementations used by the quant_task service.
 package strategy
 
 import (
@@ -260,4 +258,32 @@ func (e *Engine) Finalize(taskID, strategyName string) taskDTO.TaskResultRespons
 		BenchmarkCurve: e.benchmarkCurve,
 		Trades:         e.trades,
 	}
+}
+
+// runState is the chained-call return type of Engine.Run.
+type runState struct {
+	engine *Engine
+}
+
+// Run executes the strategy over all candles. It owns the main loop, the TPSL
+// guard, the MinBars warm-up skip, and the per-candle equity recording. The
+// strategy's only responsibility is to call e.Buy / e.Sell from OnCandle.
+func (e *Engine) Run(s Strategy) *runState {
+	minBars := s.MinBars()
+	for i := range e.candles {
+		if e.CheckTPSL(i) {
+			e.RecordEquity(i)
+			continue
+		}
+		if i >= minBars {
+			s.OnCandle(i, e.candles, e)
+		}
+		e.RecordEquity(i)
+	}
+	return &runState{engine: e}
+}
+
+// Finalize wraps Engine.Finalize so callers can chain engine.Run(s).Finalize(...).
+func (rs *runState) Finalize(taskID, displayName string) taskDTO.TaskResultResponse {
+	return rs.engine.Finalize(taskID, displayName)
 }

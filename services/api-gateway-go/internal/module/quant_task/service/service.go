@@ -4,8 +4,6 @@
 //
 //	service.go      — Service interface, struct, constructor, and public API methods
 //	orchestrator.go — Async lifecycle methods (runLifecycle, runSingleBacktest, runScreener, …)
-//	backtest.go     — Thin shim that delegates to the strategy/ sub-package
-//	presets.go      — Static preset-strategy catalogue
 //	strategy/       — Back-testing engine and individual strategy implementations
 package service
 
@@ -18,6 +16,7 @@ import (
 
 	"quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 	"quantagent/services/api-gateway-go/internal/module/quant_task/repository"
+	"quantagent/services/api-gateway-go/internal/module/quant_task/service/strategy"
 	"quantagent/services/api-gateway-go/internal/pkg/mq"
 	"quantagent/services/api-gateway-go/internal/pkg/ws"
 
@@ -53,9 +52,6 @@ type service struct {
 	stageSleep       time.Duration
 	locationShanghai *time.Location
 }
-
-// minBacktestCandles is the minimum candle count needed for any back-test run.
-const minBacktestCandles = 40
 
 // NewService constructs a ready-to-use Service.
 // cfgStore may be nil; if so, the AI strategy resolver falls back to the default preset.
@@ -134,7 +130,43 @@ func (s *service) GetTaskResult(ctx context.Context, taskID string) (dto.TaskRes
 
 // ListPresetStrategies returns the static catalogue of built-in strategies.
 func (s *service) ListPresetStrategies() dto.ListPresetsResponse {
-	return dto.ListPresetsResponse{Items: listPresets()}
+	metas := strategy.List()
+	items := make([]dto.PresetStrategy, len(metas))
+	for i, m := range metas {
+		items[i] = dto.PresetStrategy{
+			ID:          m.ID,
+			Name:        m.DisplayName,
+			Description: m.Description,
+			Category:    m.Category,
+			Parameters:  paramSpecsToWire(m.Params),
+		}
+	}
+	return dto.ListPresetsResponse{Items: items}
+}
+
+// paramSpecsToWire converts the registry's typed param specs into the loose
+// map shape the existing dto.PresetStrategy.Parameters field expects.
+// ParamSpec's json tags (value/label/min/max) are designed to round-trip
+// to identical wire format.
+func paramSpecsToWire(specs map[string]strategy.ParamSpec) map[string]interface{} {
+	if len(specs) == 0 {
+		return nil
+	}
+	out := make(map[string]interface{}, len(specs))
+	for name, spec := range specs {
+		entry := map[string]interface{}{
+			"value": spec.Default,
+			"label": spec.Label,
+		}
+		if spec.Min != nil {
+			entry["min"] = spec.Min
+		}
+		if spec.Max != nil {
+			entry["max"] = spec.Max
+		}
+		out[name] = entry
+	}
+	return out
 }
 
 // ListTasks returns recent tasks for the given user, newest first.

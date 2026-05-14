@@ -6,7 +6,7 @@
 
 **Architecture:** A `Strategy` interface with `MinBars()` and `OnCandle()` methods, registered into a package-private map via `init()` calls. A single `Engine.Run(strategy)` method owns the main loop. Per-strategy parameters are decoded into typed Go structs via `mapstructure/v2`. Strategy metadata (display name, category, frontend form schema) lives in `Meta`/`ParamSpec` — single source of truth for the registry, the `GET /preset_strategies` endpoint, and the AI strategy resolver.
 
-**Tech Stack:** Go 1.24, standard `testing` package, `github.com/mitchellh/mapstructure/v2` for params decoding, table-driven + golden-fixture tests.
+**Tech Stack:** Go 1.24, standard `testing` package, `github.com/go-viper/mapstructure/v2` for params decoding, table-driven + golden-fixture tests.
 
 **Spec:** [`docs/superpowers/specs/2026-05-12-strategy-package-refactor-design.md`](../specs/2026-05-12-strategy-package-refactor-design.md) (commit `b61a310`).
 
@@ -48,7 +48,7 @@
 
 | File | Action | Notes |
 |---|---|---|
-| `go.mod`, `go.sum` | Modify (Task 1) | Add `github.com/mitchellh/mapstructure/v2` |
+| `go.mod`, `go.sum` | Modify (Task 1) | Add `github.com/go-viper/mapstructure/v2` |
 
 ---
 
@@ -68,12 +68,25 @@
 - Create: `services/api-gateway-go/internal/module/quant_task/service/strategy/strategy.go`
 - Create: `services/api-gateway-go/internal/module/quant_task/service/strategy/registry.go`
 - Modify: `services/api-gateway-go/go.mod`, `services/api-gateway-go/go.sum`
+- Modify: `services/api-gateway-go/internal/module/quant_task/service/strategy/dispatcher.go` (rename `RunBacktest` → `RunBacktestLegacy` to free the name; see Step 1.0)
+- Modify: `services/api-gateway-go/internal/module/quant_task/service/backtest.go` (follow the rename — single call site)
+- Modify: `services/api-gateway-go/internal/module/quant_task/service/strategy/engine.go` (append Engine.Run stub + runState; see Step 1.5)
+
+- [ ] **Step 1.0 (PREREQUISITE): Rename `dispatcher.RunBacktest` to free the name**
+
+The current `dispatcher.go` already declares `func RunBacktest(...)` and `const MinCandles = 40` at package scope. The new `strategy.go` (Step 1.3) declares its own `RunBacktest` with different semantics. To let both coexist during the migration:
+
+1. In `services/api-gateway-go/internal/module/quant_task/service/strategy/dispatcher.go`, rename `func RunBacktest(...)` to `func RunBacktestLegacy(...)`. Keep its body unchanged.
+2. Leave `const MinCandles = 40` in dispatcher.go where it is. The new `strategy.go` will reference it without redeclaring (same package scope).
+3. In `services/api-gateway-go/internal/module/quant_task/service/backtest.go`, change `strategy.RunBacktest(...)` to `strategy.RunBacktestLegacy(...)`.
+
+Both renames undo themselves naturally in Task 11 when `dispatcher.go` is deleted (the legacy name disappears with the file; new `strategy.RunBacktest` already exists; backtest.go's call site is rewritten then anyway). Task 11 also moves the `MinCandles` constant from dispatcher.go into strategy.go before deletion.
 
 - [ ] **Step 1.1: Add mapstructure dependency**
 
 ```bash
 cd services/api-gateway-go
-go get github.com/mitchellh/mapstructure/v2@latest
+go get github.com/go-viper/mapstructure/v2@latest
 ```
 
 Expected: go.mod gets a new `require` line; go.sum updates.
@@ -109,14 +122,15 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/mitchellh/mapstructure/v2"
+	"github.com/go-viper/mapstructure/v2"
 
 	marketDTO "quantagent/services/api-gateway-go/internal/module/market_data/dto"
 	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
-// MinCandles is the minimum number of candles required for any back-test.
-const MinCandles = 40
+// MinCandles is currently declared in dispatcher.go (legacy). Task 11 moves
+// it here before deleting dispatcher.go. Until then strategy.go references
+// the existing one without redeclaring.
 
 // DefaultPresetID is used when the caller passes an empty preset ID.
 const DefaultPresetID = "ma_crossover"
@@ -2497,6 +2511,8 @@ EOF
 - Delete: 6 v1 files (`ma_cross.go`, `rsi.go`, `macd.go`, `bollinger.go`, `volume_breakout.go`, `triple_ma.go`)
 - Rename: 6 v2 files (`*_v2.go` → original name; `*_v2_test.go` → `*_test.go`)
 - Delete: `services/api-gateway-go/internal/module/quant_task/service/strategy/golden_capture_test.go`
+
+**Note on `MinCandles` constant:** `const MinCandles = 40` currently lives in `dispatcher.go` (per Task 1's coexistence strategy — the new `strategy.go` references it without redeclaring). When `dispatcher.go` is deleted in Step 11.3, copy this single line into `strategy.go` (place it near `DefaultPresetID`) IN THE SAME COMMIT, so the package keeps compiling.
 
 - [ ] **Step 11.1: Switch the 3 orchestrator.go call sites**
 
