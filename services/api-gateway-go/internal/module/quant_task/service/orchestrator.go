@@ -73,7 +73,7 @@ func (s *service) runSingleBacktest(ctx context.Context, taskID string, req dto.
 		time.Sleep(s.stageSleep)
 	}
 
-	presetID := coalescePreset(req.PresetID)
+	presetID := req.PresetID // strategy.RunBacktest coerces empty to DefaultPresetID
 	result, err := strategy.RunBacktest(taskID, candles, req.BacktestParam, req.Params, presetID)
 	if err != nil {
 		s.markFailed(ctx, taskID, fmt.Sprintf("backtest failed: %v", err))
@@ -108,7 +108,7 @@ func (s *service) runScreener(ctx context.Context, taskID string, req dto.Create
 		time.Sleep(s.stageSleep)
 	}
 
-	presetID := coalescePreset(req.PresetID)
+	presetID := req.PresetID // strategy.RunBacktest coerces empty to DefaultPresetID
 	matchesCh := make(chan dto.ScreenerMatch, len(targets))
 	sem := make(chan struct{}, 50)
 
@@ -122,7 +122,7 @@ func (s *service) runScreener(ctx context.Context, taskID string, req dto.Create
 				Start:    req.Timeframe.Start,
 				End:      req.Timeframe.End,
 			})
-			if err != nil || len(candles) < minBacktestCandles {
+			if err != nil || len(candles) < strategy.MinCandles {
 				return
 			}
 			result, err := strategy.RunBacktest(taskID, candles, req.BacktestParam, req.Params, presetID)
@@ -190,7 +190,7 @@ func (s *service) runBatchBacktest(ctx context.Context, taskID string, req dto.C
 
 	s.updateStatus(ctx, taskID, 30, "prepare_batch", fmt.Sprintf("batch backtest targets=%d", len(targets)))
 
-	presetID := coalescePreset(req.PresetID)
+	presetID := req.PresetID // strategy.RunBacktest coerces empty to DefaultPresetID
 	sem := make(chan struct{}, 8)
 	resultsCh := make(chan dto.BatchResult, len(targets))
 	var wg sync.WaitGroup
@@ -311,13 +311,13 @@ func (s *service) loadCandlesForBacktest(ctx context.Context, symbol string, tim
 	if err != nil {
 		return nil, "", fmt.Errorf("market data load failed: %w", err)
 	}
-	if len(candles) >= minBacktestCandles {
+	if len(candles) >= strategy.MinCandles {
 		return candles, "", nil
 	}
 
 	hasBounds := strings.TrimSpace(timeframe.Start) != "" || strings.TrimSpace(timeframe.End) != ""
 	if !hasBounds {
-		return nil, "", fmt.Errorf("insufficient market data: got %d candles, need >=%d", len(candles), minBacktestCandles)
+		return nil, "", fmt.Errorf("insufficient market data: got %d candles, need >=%d", len(candles), strategy.MinCandles)
 	}
 
 	fallback, fallbackErr := s.marketData.ListKLines(ctx, marketDTO.GetKLinesRequest{
@@ -327,9 +327,9 @@ func (s *service) loadCandlesForBacktest(ctx context.Context, symbol string, tim
 	if fallbackErr != nil {
 		return nil, "", fmt.Errorf("market data fallback load failed: %w", fallbackErr)
 	}
-	if len(fallback) < minBacktestCandles {
+	if len(fallback) < strategy.MinCandles {
 		return nil, "", fmt.Errorf("insufficient market data: range=%d, fallback=%d, need >=%d",
-			len(candles), len(fallback), minBacktestCandles)
+			len(candles), len(fallback), strategy.MinCandles)
 	}
 	return fallback, "selected range too short — using latest available window", nil
 }
@@ -368,12 +368,4 @@ func (s *service) resolveBatchTargets(ctx context.Context, symbols []string) ([]
 		out = append(out, marketDTO.StockSymbol{Symbol: n, Name: n})
 	}
 	return out, nil
-}
-
-// coalescePreset returns a sensible default when presetID is empty.
-func coalescePreset(id string) string {
-	if id == "" {
-		return "ma_crossover"
-	}
-	return id
 }

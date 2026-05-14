@@ -4,7 +4,6 @@
 //
 //	service.go      — Service interface, struct, constructor, and public API methods
 //	orchestrator.go — Async lifecycle methods (runLifecycle, runSingleBacktest, runScreener, …)
-//	backtest.go     — Thin shim that delegates to the strategy/ sub-package
 //	strategy/       — Back-testing engine and individual strategy implementations
 package service
 
@@ -53,9 +52,6 @@ type service struct {
 	stageSleep       time.Duration
 	locationShanghai *time.Location
 }
-
-// minBacktestCandles is the minimum candle count needed for any back-test run.
-const minBacktestCandles = 40
 
 // NewService constructs a ready-to-use Service.
 // cfgStore may be nil; if so, the AI strategy resolver falls back to the default preset.

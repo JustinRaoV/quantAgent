@@ -7,8 +7,8 @@ package service
 // of the built-in preset strategy IDs registered in the strategy package.
 //
 // Design decisions:
-//   - Falls back to "ma_crossover" when the API key is missing or the call
-//     fails, so the back-test can still proceed.
+//   - Falls back to strategy.DefaultPresetID when the API key is missing or
+//     the call fails, so the back-test can still proceed.
 //   - Uses a single, deterministic system prompt with a strict JSON output
 //     format so the response is machine-readable without a heavy parser.
 //   - Intentionally kept as a standalone file with no extra dependencies so
@@ -98,15 +98,15 @@ type arkChatResponse struct {
 }
 
 // ResolvePreset maps a natural-language rule to a preset strategy ID.
-// Returns "ma_crossover" and a user-visible message on any failure.
+// Returns strategy.DefaultPresetID and a user-visible message on any failure.
 func (r *aiStrategyResolver) ResolvePreset(ctx context.Context, naturalLangRule string) (presetID string, displayMsg string) {
 	if r.cfg == nil || strings.TrimSpace(naturalLangRule) == "" {
-		return "ma_crossover", "未配置AI策略解析，使用默认策略: 双均线交叉"
+		return strategy.DefaultPresetID, "未配置AI策略解析，使用默认策略: 双均线交叉"
 	}
 
 	apiKey, err := r.cfg.GetConfig(ctx, "ARK_API_KEY")
 	if err != nil || strings.TrimSpace(apiKey) == "" {
-		return "ma_crossover", "未配置ARK API Key，使用默认策略: 双均线交叉"
+		return strategy.DefaultPresetID, "未配置ARK API Key，使用默认策略: 双均线交叉"
 	}
 
 	baseURL, _ := r.cfg.GetConfig(ctx, "ARK_BASE_URL")
@@ -120,7 +120,7 @@ func (r *aiStrategyResolver) ResolvePreset(ctx context.Context, naturalLangRule 
 
 	preset, reason, err := r.callARK(ctx, apiKey, baseURL, model, naturalLangRule)
 	if err != nil {
-		return "ma_crossover", fmt.Sprintf("AI解析失败（%s），使用默认策略: 双均线交叉", err.Error())
+		return strategy.DefaultPresetID, fmt.Sprintf("AI解析失败（%s），使用默认策略: 双均线交叉", err.Error())
 	}
 	return preset, fmt.Sprintf("AI解析策略: %s — %s", preset, reason)
 }
@@ -186,5 +186,5 @@ func (r *aiStrategyResolver) callARK(ctx context.Context, apiKey, baseURL, model
 	if _, ok := r.validIDs[parsed.PresetID]; ok {
 		return parsed.PresetID, parsed.Reason, nil
 	}
-	return "ma_crossover", "模型返回未知策略ID，fallback到双均线", nil
+	return strategy.DefaultPresetID, "模型返回未知策略ID，fallback到双均线", nil
 }
