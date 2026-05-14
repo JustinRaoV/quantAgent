@@ -4,7 +4,7 @@ package service
 //
 // Reads the ARK (Doubao) credentials from the config store and sends the
 // user's free-text rule to the chat API, asking the model to map it to one
-// of the six built-in preset strategy IDs.
+// of the built-in preset strategy IDs registered in the strategy package.
 //
 // Design decisions:
 //   - Falls back to "ma_crossover" when the API key is missing or the call
@@ -65,7 +65,7 @@ func newAIStrategyResolver(cfg configReader) *aiStrategyResolver {
 // buildSystemPrompt renders the system prompt with the registry-derived preset list.
 func (r *aiStrategyResolver) buildSystemPrompt() string {
 	return `你是一个A股量化策略专家。
-用户会给你描述一段交易策略，请将其映射到以下六个预设策略ID之一，并以 JSON 格式回答。
+用户会给你描述一段交易策略，请将其映射到以下预设策略ID之一，并以 JSON 格式回答。
 可用的预设策略（ID: 描述）：
 ` + r.presetList + `
 
