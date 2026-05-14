@@ -99,7 +99,141 @@ func (p *eastMoneyProvider) FetchKLines(ctx context.Context, req dto.GetKLinesRe
 	return []dto.KLineData{}, nil
 }
 
+// FetchSymbols returns the A-share universe. Tries Sina first because the
+// Eastmoney 82.push2 cluster is intermittently blocked at the network layer
+// (TLS-then-EOF pattern) from some egress IPs. Eastmoney is kept as a fallback.
 func (p *eastMoneyProvider) FetchSymbols(ctx context.Context) ([]dto.StockSymbol, error) {
+	if symbols, err := p.fetchSymbolsFromSina(ctx); err == nil && len(symbols) > 0 {
+		return symbols, nil
+	}
+	return p.fetchSymbolsFromEastMoney(ctx)
+}
+
+// fetchSymbolsFromSina paginates Sina's hs_a node (~5000 symbols) and maps
+// rows to dto.StockSymbol. Sina returns a flat array; we filter by
+// isTradableAShare and dedup by canonical symbol.
+func (p *eastMoneyProvider) fetchSymbolsFromSina(ctx context.Context) ([]dto.StockSymbol, error) {
+	const pageSize = 100
+	const maxPages = 80
+
+	symbols := make([]dto.StockSymbol, 0, 6000)
+	seen := make(map[string]struct{}, 6000)
+
+	for page := 1; page <= maxPages; page++ {
+		query := url.Values{}
+		query.Set("node", "hs_a")
+		query.Set("num", strconv.Itoa(pageSize))
+		query.Set("page", strconv.Itoa(page))
+		endpoint := "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?" + query.Encode()
+
+		httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+		if err != nil {
+			return nil, err
+		}
+		httpReq.Header.Set("User-Agent", "QuantAgent/0.1 (+https://quantagent.local)")
+
+		resp, err := p.client.Do(httpReq)
+		if err != nil {
+			return nil, err
+		}
+		body, readErr := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if readErr != nil {
+			return nil, readErr
+		}
+		if resp.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("sina symbols status code=%d", resp.StatusCode)
+		}
+
+		text := strings.TrimSpace(string(body))
+		if text == "" || text == "null" || text == "[]" {
+			break
+		}
+
+		var rows []struct {
+			Symbol        string      `json:"symbol"`
+			Code          string      `json:"code"`
+			Name          string      `json:"name"`
+			Trade         string      `json:"trade"`
+			ChangePercent interface{} `json:"changepercent"`
+			MarketCap     interface{} `json:"mktcap"` // unit: 万元
+		}
+		if err := json.Unmarshal(body, &rows); err != nil {
+			return nil, fmt.Errorf("sina symbols parse: %w", err)
+		}
+		if len(rows) == 0 {
+			break
+		}
+
+		for _, row := range rows {
+			code, market, ok := sinaSymbolToCanonical(row.Symbol)
+			if !ok {
+				continue
+			}
+			name := strings.TrimSpace(row.Name)
+			latestPrice, _ := strconv.ParseFloat(strings.TrimSpace(row.Trade), 64)
+			if !isTradableAShare(code, market, name, latestPrice) {
+				continue
+			}
+			canonical := code + "." + market
+			if _, dup := seen[canonical]; dup {
+				continue
+			}
+			seen[canonical] = struct{}{}
+			// Sina's mktcap is in 万元; multiply by 1e4 to match Eastmoney's 元.
+			marketCapYuan := toFloat64(row.MarketCap) * 1e4
+			symbols = append(symbols, dto.StockSymbol{
+				Symbol:        canonical,
+				Name:          name,
+				Market:        market,
+				Industry:      "", // Sina hs_a node doesn't expose industry; left empty.
+				LatestPrice:   latestPrice,
+				ChangePercent: toFloat64(row.ChangePercent),
+				MarketCap:     marketCapYuan,
+			})
+		}
+
+		// Sina returns fewer than pageSize when at end-of-list.
+		if len(rows) < pageSize {
+			break
+		}
+	}
+
+	sort.Slice(symbols, func(i, j int) bool { return symbols[i].Symbol < symbols[j].Symbol })
+
+	if len(symbols) == 0 {
+		return nil, errors.New("empty symbol universe fetched from sina")
+	}
+	return symbols, nil
+}
+
+// sinaSymbolToCanonical converts e.g. "sh600519" / "sz000001" / "bj920992"
+// to ("600519", "SH"). Returns ok=false on malformed input.
+func sinaSymbolToCanonical(sym string) (code, market string, ok bool) {
+	sym = strings.ToLower(strings.TrimSpace(sym))
+	if len(sym) != 8 {
+		return "", "", false
+	}
+	switch sym[:2] {
+	case "sh":
+		market = "SH"
+	case "sz":
+		market = "SZ"
+	case "bj":
+		market = "BJ"
+	default:
+		return "", "", false
+	}
+	code = sym[2:]
+	for _, ch := range code {
+		if ch < '0' || ch > '9' {
+			return "", "", false
+		}
+	}
+	return code, market, true
+}
+
+func (p *eastMoneyProvider) fetchSymbolsFromEastMoney(ctx context.Context) ([]dto.StockSymbol, error) {
 	endpoint := "https://82.push2.eastmoney.com/api/qt/clist/get"
 
 	const pageSize = 5000

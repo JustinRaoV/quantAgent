@@ -14,7 +14,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"net/http"
 	"sort"
 	"strings"
 	"sync"
@@ -56,7 +55,7 @@ const minHealthyUniverseSize = 4500
 func NewRepository(redisCache cache.Client, db *sql.DB) Repository {
 	return &repository{
 		cache:    redisCache,
-		provider: NewEastMoneyProvider(http.DefaultClient, ""),
+		provider: NewEastMoneyProvider(newProviderHTTPClient(), ""),
 		db:       db,
 	}
 }
@@ -64,7 +63,7 @@ func NewRepository(redisCache cache.Client, db *sql.DB) Repository {
 // NewRepositoryWithProvider creates a repository with an explicit provider (useful in tests).
 func NewRepositoryWithProvider(redisCache cache.Client, provider Provider, db *sql.DB) Repository {
 	if provider == nil {
-		provider = NewEastMoneyProvider(http.DefaultClient, "")
+		provider = NewEastMoneyProvider(newProviderHTTPClient(), "")
 	}
 	return &repository{cache: redisCache, provider: provider, db: db}
 }
