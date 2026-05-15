@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
+	"quantagent/services/api-gateway-go/internal/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -26,11 +27,18 @@ func NewEngine(d Deps) *gin.Engine {
 		requestLoggerMiddleware(),
 	)
 
-	// --------------- Health probes ---------------
+	// --------------- Health probes (open) ---------------
 	engine.GET("/healthz", d.healthzHandler)
 	engine.GET("/readyz", d.readyzHandler)
 
-	// API routes will be (re)introduced in subsequent phase tasks.
+	// --------------- Authenticated API group ---------------
+	// Every `/api/v1/*` route is gated by the single-user bearer token
+	// configured via QUANT_TOKEN. No `/api/v1/*` routes exist yet — they
+	// will be (re)introduced by subsequent phase tasks and will inherit
+	// this auth middleware automatically.
+	apiV1 := engine.Group("/api/v1")
+	apiV1.Use(middleware.SingleUser(d.Cfg.Token))
+	// Future tasks register handlers on apiV1; they inherit the auth middleware.
 
 	return engine
 }

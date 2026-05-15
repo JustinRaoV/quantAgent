@@ -10,6 +10,11 @@ import (
 // Config is the top-level runtime configuration for the API gateway.
 type Config struct {
 	HTTP HTTPConfig
+	// Token is the single-user bearer token required on `/api/v1/*`.
+	// Sourced from QUANT_TOKEN. Empty string means "reject all" — the
+	// SingleUser middleware refuses to authenticate anything when the
+	// operator has not explicitly configured a token.
+	Token string
 }
 
 type HTTPConfig struct {
@@ -47,6 +52,7 @@ func LoadConfig() Config {
 	cfg.HTTP.Host = getenv("HTTP_HOST", cfg.HTTP.Host)
 	cfg.HTTP.Port = getenvInt("HTTP_PORT", cfg.HTTP.Port)
 	cfg.HTTP.CORSOrigins = getenv("CORS_ORIGINS", "*")
+	cfg.Token = os.Getenv("QUANT_TOKEN")
 
 	return cfg
 }
