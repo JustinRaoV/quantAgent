@@ -5,19 +5,13 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
-	agentProxy "quantagent/services/api-gateway-go/internal/module/agent"
-	authController "quantagent/services/api-gateway-go/internal/module/auth/controller"
-	configController "quantagent/services/api-gateway-go/internal/module/config/controller"
 	mdController "quantagent/services/api-gateway-go/internal/module/market_data/controller"
 	qtController "quantagent/services/api-gateway-go/internal/module/quant_task/controller"
-	stController "quantagent/services/api-gateway-go/internal/module/strategy_template/controller"
 	"quantagent/services/api-gateway-go/internal/pkg/cache"
-	"quantagent/services/api-gateway-go/internal/pkg/jwt"
 	"quantagent/services/api-gateway-go/internal/pkg/ws"
 
 	"github.com/gin-gonic/gin"
@@ -26,16 +20,12 @@ import (
 // Deps groups all dependencies needed by the router.
 // This avoids long parameter lists and makes the router easy to extend.
 type Deps struct {
-	Cfg         bootstrap.Config
-	AuthCtl     *authController.HTTPController
-	ConfigCtl   *configController.HTTPController
-	MarketCtl   *mdController.HTTPController
-	QuantCtl    *qtController.HTTPController
-	TemplateCtl *stController.HTTPController // strategy templates
-	AgentCtl    *agentProxy.ProxyController  // agent proxy to Python service
-	Hub         *ws.Hub
-	RedisCache  cache.Client
-	MySQLDB     *sql.DB // may be nil when MySQL is disabled
+	Cfg        bootstrap.Config
+	MarketCtl  *mdController.HTTPController
+	QuantCtl   *qtController.HTTPController
+	Hub        *ws.Hub
+	RedisCache cache.Client
+	MySQLDB    *sql.DB // may be nil when MySQL is disabled
 }
 
 func NewEngine(d Deps) *gin.Engine {
@@ -52,26 +42,12 @@ func NewEngine(d Deps) *gin.Engine {
 	engine.GET("/healthz", d.healthzHandler)
 	engine.GET("/readyz", d.readyzHandler)
 
-	// --------------- Public routes ---------------
+	// --------------- API routes ---------------
+	// NOTE: routes are currently UNAUTHENTICATED — single-user bearer-token
+	// middleware is reintroduced in Task 1.6.
 	apiV1 := engine.Group("/api/v1")
 	{
-		auth := apiV1.Group("/auth")
-		auth.Use(rateLimitMiddleware(0.5, 10)) // 10 burst, 0.5/sec refill (brute force protection)
-		{
-			auth.POST("/login", d.AuthCtl.Login)
-			auth.POST("/register", d.AuthCtl.Register)
-		}
-
-		// --------------- Authenticated routes ---------------
-		config := apiV1.Group("/config")
-		config.Use(authMiddleware(d.Cfg.Auth.JWTSecret))
-		{
-			config.GET("", d.ConfigCtl.GetAllConfigs)
-			config.POST("", d.ConfigCtl.SetConfigs)
-		}
-
 		market := apiV1.Group("/market_data")
-		market.Use(authMiddleware(d.Cfg.Auth.JWTSecret))
 		{
 			market.GET("/overview", d.MarketCtl.GetOverview)
 			market.GET("/klines", d.MarketCtl.GetKLines)
@@ -80,7 +56,6 @@ func NewEngine(d Deps) *gin.Engine {
 		}
 
 		quant := apiV1.Group("/quant_task")
-		quant.Use(authMiddleware(d.Cfg.Auth.JWTSecret))
 		{
 			quant.GET("/preset_strategies", d.QuantCtl.ListPresets)
 			quant.POST("/tasks", d.QuantCtl.CreateTask)
@@ -89,25 +64,6 @@ func NewEngine(d Deps) *gin.Engine {
 			quant.GET("/tasks/:task_id", d.QuantCtl.GetTaskStatus)
 			quant.DELETE("/tasks/:task_id", d.QuantCtl.DeleteTask)
 			quant.GET("/tasks/:task_id/result", d.QuantCtl.GetTaskResult)
-		}
-
-		templates := apiV1.Group("/strategy_templates")
-		templates.Use(authMiddleware(d.Cfg.Auth.JWTSecret))
-		{
-			templates.POST("", d.TemplateCtl.SaveTemplate)
-			templates.GET("", d.TemplateCtl.ListTemplates)
-			templates.DELETE("/:template_id", d.TemplateCtl.DeleteTemplate)
-		}
-
-		// Agent proxy — forwards to Python agent microservice
-		if d.AgentCtl != nil {
-			agentGroup := apiV1.Group("/agent")
-			agentGroup.Use(authMiddleware(d.Cfg.Auth.JWTSecret))
-			{
-				agentGroup.POST("/strategy", d.AgentCtl.Proxy)
-				agentGroup.POST("/analyze", d.AgentCtl.Proxy)
-				agentGroup.POST("/chat", d.AgentCtl.Proxy)
-			}
 		}
 	}
 
@@ -203,27 +159,6 @@ func requestIDMiddleware() gin.HandlerFunc {
 	}
 }
 
-func authMiddleware(jwtSecret string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		authHeader := c.GetHeader("Authorization")
-		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-			return
-		}
-
-		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
-		claims, err := jwt.ParseToken(tokenStr, jwtSecret)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
-			return
-		}
-
-		c.Set("user_id", claims.UserID)
-		c.Set("user_role", claims.Role)
-		c.Next()
-	}
-}
-
 func corsMiddleware(allowedOrigins string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", allowedOrigins)
@@ -239,6 +174,9 @@ func corsMiddleware(allowedOrigins string) gin.HandlerFunc {
 
 // rateLimitMiddleware returns a per-IP token-bucket rate limiter.
 // Each IP gets `burst` tokens that refill at `rate` per second.
+//
+// Currently unused after the auth route group was removed in Task 1.2;
+// kept for the single-user middleware reintroduced in Task 1.6.
 func rateLimitMiddleware(ratePerSec float64, burst int) gin.HandlerFunc {
 	type bucket struct {
 		tokens    float64

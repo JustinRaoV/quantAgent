@@ -11,22 +11,12 @@ import (
 	"time"
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
-	agentProxy "quantagent/services/api-gateway-go/internal/module/agent"
-	authControllerPkg "quantagent/services/api-gateway-go/internal/module/auth/controller"
-	authRepo "quantagent/services/api-gateway-go/internal/module/auth/repository"
-	authServicePkg "quantagent/services/api-gateway-go/internal/module/auth/service"
-	configControllerPkg "quantagent/services/api-gateway-go/internal/module/config/controller"
-	configRepo "quantagent/services/api-gateway-go/internal/module/config/repository"
-	configServicePkg "quantagent/services/api-gateway-go/internal/module/config/service"
 	mdController "quantagent/services/api-gateway-go/internal/module/market_data/controller"
 	mdRepo "quantagent/services/api-gateway-go/internal/module/market_data/repository"
 	mdService "quantagent/services/api-gateway-go/internal/module/market_data/service"
 	qtController "quantagent/services/api-gateway-go/internal/module/quant_task/controller"
 	qtRepo "quantagent/services/api-gateway-go/internal/module/quant_task/repository"
 	qtService "quantagent/services/api-gateway-go/internal/module/quant_task/service"
-	stControllerPkg "quantagent/services/api-gateway-go/internal/module/strategy_template/controller"
-	stRepo "quantagent/services/api-gateway-go/internal/module/strategy_template/repository"
-	stServicePkg "quantagent/services/api-gateway-go/internal/module/strategy_template/service"
 	"quantagent/services/api-gateway-go/internal/router"
 )
 
@@ -86,41 +76,13 @@ func main() {
 	quantService := qtService.NewService(quantRepository, kafkaRuntime.Producer, marketRepository, hub)
 	quantController := qtController.NewHTTPController(quantService, hub)
 
-	authRepository := authRepo.NewRepository(mysqlDB)
-	authService := authServicePkg.NewService(authRepository, cfg.Auth.JWTSecret)
-	if err := authService.InitDefaultAdmin(ctx, cfg.Auth.AdminPassword); err != nil {
-		logger.Printf("init default admin failed (may already exist): %v", err)
-	}
-	authController := authControllerPkg.NewHTTPController(authService)
-
-	configRepository := configRepo.NewRepository(mysqlDB)
-	configService := configServicePkg.NewService(configRepository)
-	_ = configService.InitSchema(ctx) // Ensure schema exists
-	configController := configControllerPkg.NewHTTPController(configService)
-
-	templateRepository := stRepo.NewRepository(mysqlDB)
-	templateService := stServicePkg.NewService(templateRepository)
-	templateController := stControllerPkg.NewHTTPController(templateService)
-
-	// Agent proxy — connects to Python agent microservice
-	agentURL := os.Getenv("AGENT_SERVICE_URL")
-	if agentURL == "" {
-		agentURL = "http://127.0.0.1:8001"
-	}
-	agentCtl := agentProxy.NewProxyController(agentURL)
-	logger.Printf("agent proxy configured → %s", agentURL)
-
 	engine := router.NewEngine(router.Deps{
-		Cfg:         cfg,
-		AuthCtl:     authController,
-		ConfigCtl:   configController,
-		MarketCtl:   marketController,
-		QuantCtl:    quantController,
-		TemplateCtl: templateController,
-		AgentCtl:    agentCtl,
-		Hub:         hub,
-		RedisCache:  redisCache,
-		MySQLDB:     mysqlDB,
+		Cfg:        cfg,
+		MarketCtl:  marketController,
+		QuantCtl:   quantController,
+		Hub:        hub,
+		RedisCache: redisCache,
+		MySQLDB:    mysqlDB,
 	})
 	server := bootstrap.NewHTTPServer(cfg.HTTP, engine, logger)
 
