@@ -4,6 +4,7 @@ package data
 
 import (
 	"database/sql"
+	"fmt"
 	"time"
 
 	_ "github.com/marcboeker/go-duckdb/v2"
@@ -23,7 +24,7 @@ type Reader struct {
 func Open(path string) (*Reader, error) {
 	db, err := sql.Open("duckdb", path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("data: open %q: %w", path, err)
 	}
 	return &Reader{db: db}, nil
 }
@@ -50,7 +51,7 @@ func (r *Reader) GetQuotes(symbol, start, end string) ([]marketDTO.KLineData, er
 		symbol, start, end,
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("data: query quotes for %s: %w", symbol, err)
 	}
 	defer rows.Close()
 
@@ -61,13 +62,13 @@ func (r *Reader) GetQuotes(symbol, start, end string) ([]marketDTO.KLineData, er
 			d time.Time
 		)
 		if err := rows.Scan(&d, &k.Open, &k.High, &k.Low, &k.Close, &k.Volume); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("data: scan quote row: %w", err)
 		}
 		k.Time = d.Unix()
 		out = append(out, k)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("data: iterate quote rows: %w", err)
 	}
 	return out, nil
 }
