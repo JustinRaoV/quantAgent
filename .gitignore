@@ -34,3 +34,8 @@ appendonlydir/
 .idea/
 .vscode/
 .env
+
+# DuckDB historical dataset (large binary; managed out-of-band)
+/data/*.duckdb
+/data/*.duckdb.wal
+/data/*.parquet
