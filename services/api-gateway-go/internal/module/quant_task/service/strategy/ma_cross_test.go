@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	marketDTO "quantagent/services/api-gateway-go/internal/module/market_data/dto"
-	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
 // loadFixtureCandles reads testdata/fixture_candles.json shared by all golden tests.
@@ -27,13 +26,13 @@ func loadFixtureCandles(t *testing.T) []marketDTO.KLineData {
 }
 
 // loadGolden reads testdata/golden_<name>.json into a TaskResultResponse.
-func loadGolden(t *testing.T, name string) taskDTO.TaskResultResponse {
+func loadGolden(t *testing.T, name string) TaskResultResponse {
 	t.Helper()
 	bytes, err := os.ReadFile(filepath.Join("testdata", "golden_"+name+".json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got taskDTO.TaskResultResponse
+	var got TaskResultResponse
 	if err := json.Unmarshal(bytes, &got); err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +41,7 @@ func loadGolden(t *testing.T, name string) taskDTO.TaskResultResponse {
 
 // assertResultMatchesGolden compares a v2 result against the captured v1 golden,
 // applying the tolerances spelled out in the spec's Acceptance Criteria.
-func assertResultMatchesGolden(t *testing.T, got, want taskDTO.TaskResultResponse) {
+func assertResultMatchesGolden(t *testing.T, got, want TaskResultResponse) {
 	t.Helper()
 
 	if len(got.Trades) != len(want.Trades) {
@@ -130,7 +129,7 @@ func TestMACrossoverGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bp := taskDTO.BacktestParams{InitialCash: 1_000_000, CommissionRate: 0.0003, SlippageBP: 5}
+	bp := BacktestParams{InitialCash: 1_000_000, CommissionRate: 0.0003, SlippageBP: 5}
 	engine := NewEngine(candles, bp)
 	got := engine.Run(strat).Finalize("golden", "双均线交叉 (MA5/MA20)")
 

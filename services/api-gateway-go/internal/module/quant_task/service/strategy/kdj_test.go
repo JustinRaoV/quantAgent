@@ -3,8 +3,6 @@ package strategy
 import (
 	"errors"
 	"testing"
-
-	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
 func TestNewKDJ_BadParams(t *testing.T) {
@@ -43,7 +41,7 @@ func TestKDJ_RunBacktestEndToEnd(t *testing.T) {
 	// Runs through strategy.RunBacktest — proves the new strategy works through
 	// the real entry point with no dispatcher edits required.
 	candles := loadFixtureCandles(t)
-	bp := taskDTO.BacktestParams{InitialCash: 1_000_000, CommissionRate: 0.0003, SlippageBP: 5}
+	bp := BacktestParams{InitialCash: 1_000_000, CommissionRate: 0.0003, SlippageBP: 5}
 	result, err := RunBacktest("kdj-test", candles, bp, nil, "kdj")
 	if err != nil {
 		t.Fatalf("RunBacktest: %v", err)

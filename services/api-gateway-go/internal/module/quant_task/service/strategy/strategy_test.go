@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	marketDTO "quantagent/services/api-gateway-go/internal/module/market_data/dto"
-	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
 // noopStrategy is a test-only Strategy: it never trades. Used to drive
@@ -32,7 +31,7 @@ func TestRunBacktest_ErrInsufficientCandles(t *testing.T) {
 	Register(Meta{ID: "noop"}, newNoopStrategy)
 
 	short := []marketDTO.KLineData{{Close: 100}}
-	_, err := RunBacktest("t", short, taskDTO.BacktestParams{InitialCash: 1000}, nil, "noop")
+	_, err := RunBacktest("t", short, BacktestParams{InitialCash: 1000}, nil, "noop")
 	if !errors.Is(err, ErrInsufficientCandles) {
 		t.Errorf("got %v, want ErrInsufficientCandles", err)
 	}
@@ -41,7 +40,7 @@ func TestRunBacktest_ErrInsufficientCandles(t *testing.T) {
 func TestRunBacktest_ErrUnknownStrategy(t *testing.T) {
 	defer resetRegistry(t)()
 
-	_, err := RunBacktest("t", makeMinimalCandles(), taskDTO.BacktestParams{InitialCash: 1000}, nil, "does_not_exist")
+	_, err := RunBacktest("t", makeMinimalCandles(), BacktestParams{InitialCash: 1000}, nil, "does_not_exist")
 	if !errors.Is(err, ErrUnknownStrategy) {
 		t.Errorf("got %v, want ErrUnknownStrategy", err)
 	}
@@ -54,7 +53,7 @@ func TestRunBacktest_ErrInvalidParams(t *testing.T) {
 	}
 	Register(Meta{ID: "bad"}, failingFactory)
 
-	_, err := RunBacktest("t", makeMinimalCandles(), taskDTO.BacktestParams{InitialCash: 1000}, nil, "bad")
+	_, err := RunBacktest("t", makeMinimalCandles(), BacktestParams{InitialCash: 1000}, nil, "bad")
 	if err == nil {
 		t.Fatal("expected error from failing factory")
 	}
@@ -67,7 +66,7 @@ func TestRunBacktest_DefaultPresetIDApplied(t *testing.T) {
 	Register(Meta{ID: DefaultPresetID, DisplayName: "default"}, newNoopStrategy)
 
 	// Empty presetID should be coerced to DefaultPresetID.
-	_, err := RunBacktest("t", makeMinimalCandles(), taskDTO.BacktestParams{InitialCash: 1000}, nil, "")
+	_, err := RunBacktest("t", makeMinimalCandles(), BacktestParams{InitialCash: 1000}, nil, "")
 	if err != nil {
 		t.Errorf("empty presetID should fall back to DefaultPresetID, got %v", err)
 	}
@@ -77,7 +76,7 @@ func TestRunBacktest_HappyPath_NoopStrategy(t *testing.T) {
 	defer resetRegistry(t)()
 	Register(Meta{ID: "noop", DisplayName: "Noop"}, newNoopStrategy)
 
-	res, err := RunBacktest("t-1", makeMinimalCandles(), taskDTO.BacktestParams{InitialCash: 1_000_000}, nil, "noop")
+	res, err := RunBacktest("t-1", makeMinimalCandles(), BacktestParams{InitialCash: 1_000_000}, nil, "noop")
 	if err != nil {
 		t.Fatalf("got %v, want nil", err)
 	}

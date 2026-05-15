@@ -14,9 +14,6 @@ import (
 	mdController "quantagent/services/api-gateway-go/internal/module/market_data/controller"
 	mdRepo "quantagent/services/api-gateway-go/internal/module/market_data/repository"
 	mdService "quantagent/services/api-gateway-go/internal/module/market_data/service"
-	qtController "quantagent/services/api-gateway-go/internal/module/quant_task/controller"
-	qtRepo "quantagent/services/api-gateway-go/internal/module/quant_task/repository"
-	qtService "quantagent/services/api-gateway-go/internal/module/quant_task/service"
 	"quantagent/services/api-gateway-go/internal/router"
 )
 
@@ -46,14 +43,6 @@ func main() {
 		}()
 	}
 
-	kafkaRuntime, err := bootstrap.InitKafka(cfg.Kafka, logger)
-	if err != nil {
-		logger.Fatalf("init kafka failed: %v", err)
-	}
-	defer func() {
-		_ = kafkaRuntime.Producer.Close()
-	}()
-
 	hub := bootstrap.InitHub(cfg.WS)
 	go hub.Run()
 
@@ -72,14 +61,9 @@ func main() {
 		logger.Printf("stock universe warmup completed, symbols=%d", count)
 	}()
 
-	quantRepository := qtRepo.NewRepository(redisCache, mysqlDB)
-	quantService := qtService.NewService(quantRepository, kafkaRuntime.Producer, marketRepository, hub)
-	quantController := qtController.NewHTTPController(quantService, hub)
-
 	engine := router.NewEngine(router.Deps{
 		Cfg:        cfg,
 		MarketCtl:  marketController,
-		QuantCtl:   quantController,
 		Hub:        hub,
 		RedisCache: redisCache,
 		MySQLDB:    mysqlDB,

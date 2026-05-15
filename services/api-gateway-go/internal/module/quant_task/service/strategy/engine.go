@@ -5,7 +5,6 @@ import (
 	"math"
 
 	marketDTO "quantagent/services/api-gateway-go/internal/module/market_data/dto"
-	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
 // Engine simulates trading on a given candle series using a single-position model.
@@ -25,11 +24,11 @@ type Engine struct {
 	// Trade records
 	tradeCount int
 	winCount   int
-	trades     []taskDTO.TradeRecord
+	trades     []TradeRecord
 
 	// Equity tracking
-	equityCurve    []taskDTO.EquityPoint
-	benchmarkCurve []taskDTO.EquityPoint
+	equityCurve    []EquityPoint
+	benchmarkCurve []EquityPoint
 	dailyReturns   []float64
 	peak           float64
 	maxDrawdown    float64
@@ -43,7 +42,7 @@ type Engine struct {
 }
 
 // NewEngine creates an Engine from the provided candle slice and backtest parameters.
-func NewEngine(candles []marketDTO.KLineData, params taskDTO.BacktestParams) *Engine {
+func NewEngine(candles []marketDTO.KLineData, params BacktestParams) *Engine {
 	cash := params.InitialCash
 	if cash <= 0 {
 		cash = 1_000_000
@@ -58,10 +57,10 @@ func NewEngine(candles []marketDTO.KLineData, params taskDTO.BacktestParams) *En
 		commission:     params.CommissionRate,
 		slippage:       float64(params.SlippageBP) / 10_000.0,
 		cash:           cash,
-		equityCurve:    make([]taskDTO.EquityPoint, 0, len(candles)),
-		benchmarkCurve: make([]taskDTO.EquityPoint, 0, len(candles)),
+		equityCurve:    make([]EquityPoint, 0, len(candles)),
+		benchmarkCurve: make([]EquityPoint, 0, len(candles)),
 		dailyReturns:   make([]float64, 0, len(candles)),
-		trades:         make([]taskDTO.TradeRecord, 0),
+		trades:         make([]TradeRecord, 0),
 		peak:           cash,
 		prevEquity:     cash,
 		benchmarkBase:  benchmarkBase,
@@ -110,7 +109,7 @@ func (e *Engine) Buy(i int, reason string) {
 	e.entryPrice = (e.entryPrice*(e.shares-newShares) + buyPrice*newShares) / e.shares
 	e.cash -= notional
 
-	e.trades = append(e.trades, taskDTO.TradeRecord{
+	e.trades = append(e.trades, TradeRecord{
 		Time:   candle.Time,
 		Action: "buy",
 		Price:  Round(buyPrice, 4),
@@ -151,7 +150,7 @@ func (e *Engine) Sell(i int, reason string) {
 	}
 	e.tradeCount++
 
-	e.trades = append(e.trades, taskDTO.TradeRecord{
+	e.trades = append(e.trades, TradeRecord{
 		Time:   candle.Time,
 		Action: "sell",
 		Price:  Round(sellPrice, 4),
@@ -195,8 +194,8 @@ func (e *Engine) RecordEquity(i int) {
 	if equity <= 0 {
 		equity = 1
 	}
-	e.equityCurve = append(e.equityCurve, taskDTO.EquityPoint{Time: candle.Time, Value: Round(equity, 2)})
-	e.benchmarkCurve = append(e.benchmarkCurve, taskDTO.EquityPoint{
+	e.equityCurve = append(e.equityCurve, EquityPoint{Time: candle.Time, Value: Round(equity, 2)})
+	e.benchmarkCurve = append(e.benchmarkCurve, EquityPoint{
 		Time:  candle.Time,
 		Value: Round(e.initialCash*(candle.Close/e.benchmarkBase), 2),
 	})
@@ -214,7 +213,7 @@ func (e *Engine) RecordEquity(i int) {
 
 // Finalize closes any open position, computes performance metrics, and returns
 // the complete back-test result.
-func (e *Engine) Finalize(taskID, strategyName string) taskDTO.TaskResultResponse {
+func (e *Engine) Finalize(taskID, strategyName string) TaskResultResponse {
 	if e.shares > 0 {
 		e.Sell(len(e.candles)-1, "end_of_data")
 		if len(e.equityCurve) > 0 {
@@ -241,12 +240,12 @@ func (e *Engine) Finalize(taskID, strategyName string) taskDTO.TaskResultRespons
 		winRate = float64(e.winCount) / float64(e.tradeCount) * 100
 	}
 
-	return taskDTO.TaskResultResponse{
+	return TaskResultResponse{
 		TaskID:       taskID,
 		Status:       "done",
 		Summary:      fmt.Sprintf("%s 回测完成", strategyName),
 		StrategyName: strategyName,
-		Metrics: taskDTO.PerformanceMetrics{
+		Metrics: PerformanceMetrics{
 			TotalReturnPct:      Round(totalReturnPct, 3),
 			AnnualizedReturnPct: Round(annualized, 3),
 			MaxDrawdownPct:      Round(-e.maxDrawdown*100, 3),
@@ -284,6 +283,6 @@ func (e *Engine) Run(s Strategy) *runState {
 }
 
 // Finalize wraps Engine.Finalize so callers can chain engine.Run(s).Finalize(...).
-func (rs *runState) Finalize(taskID, displayName string) taskDTO.TaskResultResponse {
+func (rs *runState) Finalize(taskID, displayName string) TaskResultResponse {
 	return rs.engine.Finalize(taskID, displayName)
 }

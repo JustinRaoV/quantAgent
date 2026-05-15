@@ -3,8 +3,6 @@ package strategy
 import (
 	"errors"
 	"testing"
-
-	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
 func TestNewRSIReversal_BadParams(t *testing.T) {
@@ -48,7 +46,7 @@ func TestRSIReversalGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bp := taskDTO.BacktestParams{InitialCash: 1_000_000, CommissionRate: 0.0003, SlippageBP: 5}
+	bp := BacktestParams{InitialCash: 1_000_000, CommissionRate: 0.0003, SlippageBP: 5}
 	engine := NewEngine(candles, bp)
 	got := engine.Run(strat).Finalize("golden", "RSI 超买超卖反转")
 

@@ -9,7 +9,6 @@ import (
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
 	mdController "quantagent/services/api-gateway-go/internal/module/market_data/controller"
-	qtController "quantagent/services/api-gateway-go/internal/module/quant_task/controller"
 	"quantagent/services/api-gateway-go/internal/pkg/cache"
 	"quantagent/services/api-gateway-go/internal/pkg/ws"
 
@@ -21,7 +20,6 @@ import (
 type Deps struct {
 	Cfg        bootstrap.Config
 	MarketCtl  *mdController.HTTPController
-	QuantCtl   *qtController.HTTPController
 	Hub        *ws.Hub
 	RedisCache cache.Client
 	MySQLDB    *sql.DB // may be nil when MySQL is disabled
@@ -53,22 +51,10 @@ func NewEngine(d Deps) *gin.Engine {
 			market.GET("/symbols", d.MarketCtl.GetSymbols)
 			market.GET("/sectors", d.MarketCtl.GetSectors)
 		}
-
-		quant := apiV1.Group("/quant_task")
-		{
-			quant.GET("/preset_strategies", d.QuantCtl.ListPresets)
-			quant.POST("/tasks", d.QuantCtl.CreateTask)
-			quant.GET("/tasks", d.QuantCtl.ListTasks)
-			quant.GET("/tasks/compare", d.QuantCtl.CompareTasks) // before :task_id
-			quant.GET("/tasks/:task_id", d.QuantCtl.GetTaskStatus)
-			quant.DELETE("/tasks/:task_id", d.QuantCtl.DeleteTask)
-			quant.GET("/tasks/:task_id/result", d.QuantCtl.GetTaskResult)
-		}
 	}
 
 	// --------------- WebSocket routes ---------------
 	engine.GET("/ws/market_data", d.MarketCtl.MarketDataWS)
-	engine.GET("/ws/quant_task", d.QuantCtl.QuantTaskWS)
 
 	return engine
 }
@@ -104,19 +90,11 @@ func (d *Deps) healthzHandler(c *gin.Context) {
 		}
 	}
 
-	kafka := componentHealth{Enabled: d.Cfg.Kafka.Enabled}
-	// Kafka connectivity is checked by broker presence; actual dial check
-	// would require a full producer, which is too heavy for health probes.
-	if d.Cfg.Kafka.Enabled && len(d.Cfg.Kafka.Brokers) > 0 {
-		kafka.Ready = true
-	}
-
 	c.JSON(http.StatusOK, gin.H{
 		"status":    "ok",
 		"timestamp": time.Now().Unix(),
 		"redis":     redis,
 		"mysql":     mysql,
-		"kafka":     kafka,
 	})
 }
 

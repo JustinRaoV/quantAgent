@@ -3,8 +3,6 @@ package strategy
 import (
 	"errors"
 	"testing"
-
-	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
 func TestNewBollingerBand_BadParams(t *testing.T) {
@@ -47,7 +45,7 @@ func TestBollingerBandGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bp := taskDTO.BacktestParams{InitialCash: 1_000_000, CommissionRate: 0.0003, SlippageBP: 5}
+	bp := BacktestParams{InitialCash: 1_000_000, CommissionRate: 0.0003, SlippageBP: 5}
 	engine := NewEngine(candles, bp)
 	got := engine.Run(strat).Finalize("golden", "布林带突破")
 

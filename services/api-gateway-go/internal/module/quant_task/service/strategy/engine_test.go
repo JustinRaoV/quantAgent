@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	marketDTO "quantagent/services/api-gateway-go/internal/module/market_data/dto"
-	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
 // makeEngineTestCandles builds a 50-candle series with a known shape:
@@ -23,7 +22,7 @@ func makeEngineTestCandles() []marketDTO.KLineData {
 }
 
 func TestEngineBuy_RefusedWhenAlreadyHoldingPosition(t *testing.T) {
-	e := NewEngine(makeEngineTestCandles(), taskDTO.BacktestParams{InitialCash: 100_000})
+	e := NewEngine(makeEngineTestCandles(), BacktestParams{InitialCash: 100_000})
 	e.Buy(0, "first")
 	first := len(e.trades)
 	e.Buy(1, "second")
@@ -36,7 +35,7 @@ func TestEngineBuy_RefusedOnLimitUpBar(t *testing.T) {
 	candles := makeEngineTestCandles()
 	// candle[1]: high == low (一字), close 10% above prev.
 	candles[1] = marketDTO.KLineData{Time: 86400, Open: 110, High: 110, Low: 110, Close: 110, Volume: 1000}
-	e := NewEngine(candles, taskDTO.BacktestParams{InitialCash: 100_000})
+	e := NewEngine(candles, BacktestParams{InitialCash: 100_000})
 	e.Buy(1, "limit-up")
 	if len(e.trades) != 0 {
 		t.Errorf("Buy on limit-up bar should be a no-op; got %d trades", len(e.trades))
@@ -44,7 +43,7 @@ func TestEngineBuy_RefusedOnLimitUpBar(t *testing.T) {
 }
 
 func TestEngineSell_RefusedWhenNoPosition(t *testing.T) {
-	e := NewEngine(makeEngineTestCandles(), taskDTO.BacktestParams{InitialCash: 100_000})
+	e := NewEngine(makeEngineTestCandles(), BacktestParams{InitialCash: 100_000})
 	e.Sell(5, "no-pos")
 	if len(e.trades) != 0 {
 		t.Errorf("Sell with no position should be a no-op; got %d trades", len(e.trades))
@@ -55,7 +54,7 @@ func TestEngineSell_RefusedOnLimitDownBar(t *testing.T) {
 	candles := makeEngineTestCandles()
 	// candle[1]: high == low, close 10% below prev.
 	candles[1] = marketDTO.KLineData{Time: 86400, Open: 90, High: 90, Low: 90, Close: 90, Volume: 1000}
-	e := NewEngine(candles, taskDTO.BacktestParams{InitialCash: 100_000})
+	e := NewEngine(candles, BacktestParams{InitialCash: 100_000})
 	e.Buy(0, "open")
 	tradesAfterBuy := len(e.trades)
 	e.Sell(1, "limit-down")
@@ -67,7 +66,7 @@ func TestEngineSell_RefusedOnLimitDownBar(t *testing.T) {
 func TestEngineSell_AllowedOnLimitDownAtEndOfData(t *testing.T) {
 	candles := makeEngineTestCandles()
 	candles[1] = marketDTO.KLineData{Time: 86400, Open: 90, High: 90, Low: 90, Close: 90, Volume: 1000}
-	e := NewEngine(candles, taskDTO.BacktestParams{InitialCash: 100_000})
+	e := NewEngine(candles, BacktestParams{InitialCash: 100_000})
 	e.Buy(0, "open")
 	tradesAfterBuy := len(e.trades)
 	e.Sell(1, "end_of_data") // special reason bypasses the limit-down guard
@@ -77,8 +76,8 @@ func TestEngineSell_AllowedOnLimitDownAtEndOfData(t *testing.T) {
 }
 
 func TestEngineCheckTPSL_TakeProfitTriggers(t *testing.T) {
-	candles := makeEngineTestCandles()                                    // 100 → 125 ramp at index 25..49
-	bp := taskDTO.BacktestParams{InitialCash: 100_000, TakeProfitPct: 10} // sell at +10%
+	candles := makeEngineTestCandles()                            // 100 → 125 ramp at index 25..49
+	bp := BacktestParams{InitialCash: 100_000, TakeProfitPct: 10} // sell at +10%
 	e := NewEngine(candles, bp)
 	e.Buy(20, "open at 100")
 	// Walk forward; capture WHERE CheckTPSL fires.
@@ -107,7 +106,7 @@ func TestEngineCheckTPSL_StopLossTriggers(t *testing.T) {
 		p := 100.0 - float64(i-24)*2 // 98, 96, 94, 92, 90
 		candles[i] = marketDTO.KLineData{Time: int64(i * 86400), Open: p, High: p, Low: p, Close: p, Volume: 1000}
 	}
-	bp := taskDTO.BacktestParams{InitialCash: 100_000, StopLossPct: 5}
+	bp := BacktestParams{InitialCash: 100_000, StopLossPct: 5}
 	e := NewEngine(candles, bp)
 	e.Buy(24, "open at 100")
 	// With buy at 100 and SL 5%, threshold is 95. Series is 98, 96, 94 at i=25,26,27.
@@ -131,7 +130,7 @@ func TestEngineCheckTPSL_StopLossTriggers(t *testing.T) {
 
 func TestEngineFinalize_AutoClosesOpenPosition(t *testing.T) {
 	candles := makeEngineTestCandles()
-	e := NewEngine(candles, taskDTO.BacktestParams{InitialCash: 100_000})
+	e := NewEngine(candles, BacktestParams{InitialCash: 100_000})
 	e.Buy(10, "open")
 	for i := range candles {
 		e.RecordEquity(i)
@@ -149,7 +148,7 @@ func TestEngineFinalize_AutoClosesOpenPosition(t *testing.T) {
 
 func TestEngineMaxPositionPct_LimitsNotional(t *testing.T) {
 	candles := makeEngineTestCandles()
-	bp := taskDTO.BacktestParams{InitialCash: 100_000, MaxPositionPct: 50}
+	bp := BacktestParams{InitialCash: 100_000, MaxPositionPct: 50}
 	e := NewEngine(candles, bp)
 	e.Buy(0, "open")
 	if len(e.trades) != 1 {

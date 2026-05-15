@@ -12,7 +12,6 @@ type Config struct {
 	HTTP  HTTPConfig
 	Redis RedisConfig
 	MySQL MySQLConfig
-	Kafka KafkaConfig
 	WS    WSConfig
 }
 
@@ -38,13 +37,6 @@ type MySQLConfig struct {
 	DSN          string
 	MaxOpenConns int
 	MaxIdleConns int
-}
-
-type KafkaConfig struct {
-	Enabled bool
-	Brokers []string
-	Topic   string
-	GroupID string
 }
 
 type WSConfig struct {
@@ -75,12 +67,6 @@ func DefaultConfig() Config {
 			MaxOpenConns: 20,
 			MaxIdleConns: 5,
 		},
-		Kafka: KafkaConfig{
-			Enabled: true,
-			Brokers: []string{"127.0.0.1:9092"},
-			Topic:   "quant_task.submit",
-			GroupID: "quantagent-gateway",
-		},
 		WS: WSConfig{
 			BroadcastBuffer: 1024,
 			SendBuffer:      256,
@@ -107,12 +93,6 @@ func LoadConfig() Config {
 	cfg.MySQL.DSN = getenv("MYSQL_DSN", cfg.MySQL.DSN)
 	cfg.MySQL.MaxOpenConns = getenvInt("MYSQL_MAX_OPEN_CONNS", cfg.MySQL.MaxOpenConns)
 	cfg.MySQL.MaxIdleConns = getenvInt("MYSQL_MAX_IDLE_CONNS", cfg.MySQL.MaxIdleConns)
-	cfg.Kafka.Enabled = getenvBool("KAFKA_ENABLED", cfg.Kafka.Enabled)
-	cfg.Kafka.Topic = getenv("KAFKA_TOPIC", cfg.Kafka.Topic)
-	cfg.Kafka.GroupID = getenv("KAFKA_GROUP_ID", cfg.Kafka.GroupID)
-	if brokersEnv := getenv("KAFKA_BROKERS", ""); brokersEnv != "" {
-		cfg.Kafka.Brokers = []string{brokersEnv}
-	}
 	cfg.WS.BroadcastBuffer = getenvInt("WS_BROADCAST_BUFFER", cfg.WS.BroadcastBuffer)
 	cfg.WS.SendBuffer = getenvInt("WS_SEND_BUFFER", cfg.WS.SendBuffer)
 

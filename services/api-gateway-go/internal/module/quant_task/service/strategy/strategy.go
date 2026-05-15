@@ -7,7 +7,6 @@ import (
 	"github.com/go-viper/mapstructure/v2"
 
 	marketDTO "quantagent/services/api-gateway-go/internal/module/market_data/dto"
-	taskDTO "quantagent/services/api-gateway-go/internal/module/quant_task/dto"
 )
 
 // MinCandles is the minimum number of candles required for any back-test.
@@ -82,25 +81,25 @@ func decodeParams(raw map[string]any, dst any) error {
 func RunBacktest(
 	taskID string,
 	candles []marketDTO.KLineData,
-	backtestParams taskDTO.BacktestParams,
+	backtestParams BacktestParams,
 	strategyParams map[string]any,
 	presetID string,
-) (taskDTO.TaskResultResponse, error) {
+) (TaskResultResponse, error) {
 	if presetID == "" {
 		presetID = DefaultPresetID
 	}
 	if len(candles) < MinCandles {
-		return taskDTO.TaskResultResponse{}, fmt.Errorf("%w: got %d, need >= %d", ErrInsufficientCandles, len(candles), MinCandles)
+		return TaskResultResponse{}, fmt.Errorf("%w: got %d, need >= %d", ErrInsufficientCandles, len(candles), MinCandles)
 	}
 
 	factory, err := Get(presetID)
 	if err != nil {
-		return taskDTO.TaskResultResponse{}, err
+		return TaskResultResponse{}, err
 	}
 
 	strat, err := factory(strategyParams)
 	if err != nil {
-		return taskDTO.TaskResultResponse{}, err
+		return TaskResultResponse{}, err
 	}
 
 	meta := MetaOf(presetID)
