@@ -1,8 +1,6 @@
 package bootstrap
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"os"
 	"strconv"
@@ -12,23 +10,10 @@ import (
 // Config is the top-level runtime configuration for the API gateway.
 type Config struct {
 	HTTP  HTTPConfig
-	Auth  AuthConfig
 	Redis RedisConfig
 	MySQL MySQLConfig
 	Kafka KafkaConfig
 	WS    WSConfig
-	LLM   LLMConfig
-}
-
-type AuthConfig struct {
-	JWTSecret     string
-	AdminPassword string
-}
-
-type LLMConfig struct {
-	Token   string
-	BaseURL string
-	Model   string
 }
 
 type HTTPConfig struct {
@@ -78,10 +63,6 @@ func DefaultConfig() Config {
 			IdleTimeout:     60 * time.Second,
 			ShutdownTimeout: 10 * time.Second,
 		},
-		Auth: AuthConfig{
-			JWTSecret:     "",
-			AdminPassword: "admin",
-		},
 		Redis: RedisConfig{
 			Enabled:  true,
 			Addr:     "127.0.0.1:6379",
@@ -118,8 +99,6 @@ func LoadConfig() Config {
 	cfg.HTTP.Host = getenv("HTTP_HOST", cfg.HTTP.Host)
 	cfg.HTTP.Port = getenvInt("HTTP_PORT", cfg.HTTP.Port)
 	cfg.HTTP.CORSOrigins = getenv("CORS_ORIGINS", "*")
-	cfg.Auth.JWTSecret = getenv("JWT_SECRET", cfg.Auth.JWTSecret)
-	cfg.Auth.AdminPassword = getenv("ADMIN_PASSWORD", cfg.Auth.AdminPassword)
 	cfg.Redis.Enabled = getenvBool("REDIS_ENABLED", cfg.Redis.Enabled)
 	cfg.Redis.Addr = getenv("REDIS_ADDR", cfg.Redis.Addr)
 	cfg.Redis.Password = getenv("REDIS_PASSWORD", cfg.Redis.Password)
@@ -136,22 +115,6 @@ func LoadConfig() Config {
 	}
 	cfg.WS.BroadcastBuffer = getenvInt("WS_BROADCAST_BUFFER", cfg.WS.BroadcastBuffer)
 	cfg.WS.SendBuffer = getenvInt("WS_SEND_BUFFER", cfg.WS.SendBuffer)
-
-	// LLM / Agent config
-	cfg.LLM.Token = getenv("TOKEN", "")
-	cfg.LLM.BaseURL = getenv("URL", "")
-	cfg.LLM.Model = getenv("MODEL", "qwen-plus")
-
-	// Auto-generate JWT secret if not set (for security — never use a hardcoded default)
-	if cfg.Auth.JWTSecret == "" {
-		b := make([]byte, 32)
-		if _, err := rand.Read(b); err == nil {
-			cfg.Auth.JWTSecret = hex.EncodeToString(b)
-		} else {
-			cfg.Auth.JWTSecret = fmt.Sprintf("fallback_%d", time.Now().UnixNano())
-		}
-		fmt.Printf("[SECURITY] JWT_SECRET not set — auto-generated. Set JWT_SECRET env to persist across restarts.\n")
-	}
 
 	return cfg
 }

@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
-	"sync"
 	"time"
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
@@ -44,7 +43,7 @@ func NewEngine(d Deps) *gin.Engine {
 
 	// --------------- API routes ---------------
 	// NOTE: routes are currently UNAUTHENTICATED — single-user bearer-token
-	// middleware is reintroduced in Task 1.6.
+	// middleware will be added in Task 1.6.
 	apiV1 := engine.Group("/api/v1")
 	{
 		market := apiV1.Group("/market_data")
@@ -168,49 +167,6 @@ func corsMiddleware(allowedOrigins string) gin.HandlerFunc {
 			c.AbortWithStatus(http.StatusNoContent)
 			return
 		}
-		c.Next()
-	}
-}
-
-// rateLimitMiddleware returns a per-IP token-bucket rate limiter.
-// Each IP gets `burst` tokens that refill at `rate` per second.
-//
-// Currently unused after the auth route group was removed in Task 1.2;
-// kept for the single-user middleware reintroduced in Task 1.6.
-func rateLimitMiddleware(ratePerSec float64, burst int) gin.HandlerFunc {
-	type bucket struct {
-		tokens    float64
-		lastCheck time.Time
-	}
-	var mu sync.Mutex
-	clients := make(map[string]*bucket)
-
-	return func(c *gin.Context) {
-		ip := c.ClientIP()
-
-		mu.Lock()
-		b, ok := clients[ip]
-		if !ok {
-			b = &bucket{tokens: float64(burst), lastCheck: time.Now()}
-			clients[ip] = b
-		}
-
-		// Refill tokens
-		elapsed := time.Since(b.lastCheck).Seconds()
-		b.tokens += elapsed * ratePerSec
-		if b.tokens > float64(burst) {
-			b.tokens = float64(burst)
-		}
-		b.lastCheck = time.Now()
-
-		if b.tokens < 1 {
-			mu.Unlock()
-			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "rate limit exceeded, try again later"})
-			return
-		}
-		b.tokens--
-		mu.Unlock()
-
 		c.Next()
 	}
 }
