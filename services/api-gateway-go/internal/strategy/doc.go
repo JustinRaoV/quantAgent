@@ -1,5 +1,5 @@
 // Package strategy provides the back-testing engine and individual strategy
-// implementations for the QuantAgent quant_task module.
+// implementations for QuantAgent.
 //
 // Strategies are registered via init() and dispatched by preset ID. Each
 // strategy implements the Strategy interface (MinBars + OnCandle); the Engine

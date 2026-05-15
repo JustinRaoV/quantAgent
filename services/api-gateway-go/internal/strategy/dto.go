@@ -1,11 +1,7 @@
 package strategy
 
 // This file contains the data structures used by the strategy/back-test engine.
-// They were previously defined under module/quant_task/dto and inlined here when
-// the surrounding quant_task HTTP/CRUD layer was removed in the Phase 1 pivot.
 // The set is intentionally minimal: only what Engine + Strategy + tests need.
-// The strategy package will be promoted to internal/strategy in Task 2.1; these
-// types come along with it.
 
 // BacktestParams configures a single back-test run.
 type BacktestParams struct {
