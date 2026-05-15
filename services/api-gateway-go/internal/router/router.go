@@ -1,16 +1,11 @@
 package router
 
 import (
-	"context"
-	"database/sql"
 	"fmt"
 	"net/http"
 	"time"
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
-	mdController "quantagent/services/api-gateway-go/internal/module/market_data/controller"
-	"quantagent/services/api-gateway-go/internal/pkg/cache"
-	"quantagent/services/api-gateway-go/internal/pkg/ws"
 
 	"github.com/gin-gonic/gin"
 )
@@ -18,11 +13,7 @@ import (
 // Deps groups all dependencies needed by the router.
 // This avoids long parameter lists and makes the router easy to extend.
 type Deps struct {
-	Cfg        bootstrap.Config
-	MarketCtl  *mdController.HTTPController
-	Hub        *ws.Hub
-	RedisCache cache.Client
-	MySQLDB    *sql.DB // may be nil when MySQL is disabled
+	Cfg bootstrap.Config
 }
 
 func NewEngine(d Deps) *gin.Engine {
@@ -39,87 +30,25 @@ func NewEngine(d Deps) *gin.Engine {
 	engine.GET("/healthz", d.healthzHandler)
 	engine.GET("/readyz", d.readyzHandler)
 
-	// --------------- API routes ---------------
-	// NOTE: routes are currently UNAUTHENTICATED — single-user bearer-token
-	// middleware will be added in Task 1.6.
-	apiV1 := engine.Group("/api/v1")
-	{
-		market := apiV1.Group("/market_data")
-		{
-			market.GET("/overview", d.MarketCtl.GetOverview)
-			market.GET("/klines", d.MarketCtl.GetKLines)
-			market.GET("/symbols", d.MarketCtl.GetSymbols)
-			market.GET("/sectors", d.MarketCtl.GetSectors)
-		}
-	}
-
-	// --------------- WebSocket routes ---------------
-	engine.GET("/ws/market_data", d.MarketCtl.MarketDataWS)
+	// API routes will be (re)introduced in subsequent phase tasks.
 
 	return engine
 }
 
 // --------------- Health probes ---------------
 
-type componentHealth struct {
-	Enabled bool   `json:"enabled"`
-	Ready   bool   `json:"ready"`
-	Error   string `json:"error,omitempty"`
-}
-
-// healthzHandler returns detailed health info for each dependency.
+// healthzHandler returns a minimal liveness response.
 func (d *Deps) healthzHandler(c *gin.Context) {
-	pingCtx, cancel := context.WithTimeout(c.Request.Context(), 500*time.Millisecond)
-	defer cancel()
-
-	redis := componentHealth{Enabled: d.Cfg.Redis.Enabled}
-	if d.Cfg.Redis.Enabled {
-		if err := d.RedisCache.Ping(pingCtx); err != nil {
-			redis.Error = err.Error()
-		} else {
-			redis.Ready = true
-		}
-	}
-
-	mysql := componentHealth{Enabled: d.Cfg.MySQL.Enabled}
-	if d.Cfg.MySQL.Enabled && d.MySQLDB != nil {
-		if err := d.MySQLDB.PingContext(pingCtx); err != nil {
-			mysql.Error = err.Error()
-		} else {
-			mysql.Ready = true
-		}
-	}
-
 	c.JSON(http.StatusOK, gin.H{
 		"status":    "ok",
 		"timestamp": time.Now().Unix(),
-		"redis":     redis,
-		"mysql":     mysql,
 	})
 }
 
-// readyzHandler returns 200 only when all enabled dependencies are reachable.
+// readyzHandler always returns 200 — the gateway has no external dependencies
+// to probe at this stage. Future stages may re-add dependency checks.
 func (d *Deps) readyzHandler(c *gin.Context) {
-	pingCtx, cancel := context.WithTimeout(c.Request.Context(), 500*time.Millisecond)
-	defer cancel()
-
-	ready := true
-	if d.Cfg.Redis.Enabled {
-		if err := d.RedisCache.Ping(pingCtx); err != nil {
-			ready = false
-		}
-	}
-	if d.Cfg.MySQL.Enabled && d.MySQLDB != nil {
-		if err := d.MySQLDB.PingContext(pingCtx); err != nil {
-			ready = false
-		}
-	}
-
-	if ready {
-		c.JSON(http.StatusOK, gin.H{"status": "ready"})
-	} else {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not ready"})
-	}
+	c.JSON(http.StatusOK, gin.H{"status": "ready"})
 }
 
 // --------------- Middleware ---------------

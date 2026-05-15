@@ -9,10 +9,7 @@ import (
 
 // Config is the top-level runtime configuration for the API gateway.
 type Config struct {
-	HTTP  HTTPConfig
-	Redis RedisConfig
-	MySQL MySQLConfig
-	WS    WSConfig
+	HTTP HTTPConfig
 }
 
 type HTTPConfig struct {
@@ -25,25 +22,6 @@ type HTTPConfig struct {
 	CORSOrigins     string // comma-separated allowed origins, "*" for dev
 }
 
-type RedisConfig struct {
-	Enabled  bool
-	Addr     string
-	Password string
-	DB       int
-}
-
-type MySQLConfig struct {
-	Enabled      bool
-	DSN          string
-	MaxOpenConns int
-	MaxIdleConns int
-}
-
-type WSConfig struct {
-	BroadcastBuffer int
-	SendBuffer      int
-}
-
 // DefaultConfig returns sane defaults for local development and service bootstrap.
 func DefaultConfig() Config {
 	return Config{
@@ -54,22 +32,6 @@ func DefaultConfig() Config {
 			WriteTimeout:    15 * time.Second,
 			IdleTimeout:     60 * time.Second,
 			ShutdownTimeout: 10 * time.Second,
-		},
-		Redis: RedisConfig{
-			Enabled:  true,
-			Addr:     "127.0.0.1:6379",
-			Password: "",
-			DB:       0,
-		},
-		MySQL: MySQLConfig{
-			Enabled:      true,
-			DSN:          "quant:quant@tcp(127.0.0.1:3306)/quantagent?charset=utf8mb4&parseTime=True&loc=Local",
-			MaxOpenConns: 20,
-			MaxIdleConns: 5,
-		},
-		WS: WSConfig{
-			BroadcastBuffer: 1024,
-			SendBuffer:      256,
 		},
 	}
 }
@@ -85,16 +47,6 @@ func LoadConfig() Config {
 	cfg.HTTP.Host = getenv("HTTP_HOST", cfg.HTTP.Host)
 	cfg.HTTP.Port = getenvInt("HTTP_PORT", cfg.HTTP.Port)
 	cfg.HTTP.CORSOrigins = getenv("CORS_ORIGINS", "*")
-	cfg.Redis.Enabled = getenvBool("REDIS_ENABLED", cfg.Redis.Enabled)
-	cfg.Redis.Addr = getenv("REDIS_ADDR", cfg.Redis.Addr)
-	cfg.Redis.Password = getenv("REDIS_PASSWORD", cfg.Redis.Password)
-	cfg.Redis.DB = getenvInt("REDIS_DB", cfg.Redis.DB)
-	cfg.MySQL.Enabled = getenvBool("MYSQL_ENABLED", cfg.MySQL.Enabled)
-	cfg.MySQL.DSN = getenv("MYSQL_DSN", cfg.MySQL.DSN)
-	cfg.MySQL.MaxOpenConns = getenvInt("MYSQL_MAX_OPEN_CONNS", cfg.MySQL.MaxOpenConns)
-	cfg.MySQL.MaxIdleConns = getenvInt("MYSQL_MAX_IDLE_CONNS", cfg.MySQL.MaxIdleConns)
-	cfg.WS.BroadcastBuffer = getenvInt("WS_BROADCAST_BUFFER", cfg.WS.BroadcastBuffer)
-	cfg.WS.SendBuffer = getenvInt("WS_SEND_BUFFER", cfg.WS.SendBuffer)
 
 	return cfg
 }
@@ -112,18 +64,6 @@ func getenvInt(key string, fallback int) int {
 		return fallback
 	}
 	parsed, err := strconv.Atoi(v)
-	if err != nil {
-		return fallback
-	}
-	return parsed
-}
-
-func getenvBool(key string, fallback bool) bool {
-	v, ok := os.LookupEnv(key)
-	if !ok {
-		return fallback
-	}
-	parsed, err := strconv.ParseBool(v)
 	if err != nil {
 		return fallback
 	}
