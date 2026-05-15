@@ -8,7 +8,6 @@ import { KLineChart } from "./KLineChart";
 import { MACDChart } from "./MACDChart";
 import { WatchlistPanel } from "./WatchlistPanel";
 import { getWatchlist, toggleWatchSymbol } from "../watchlist";
-import { ErrorBanner, friendlyError } from "@/components/ErrorBanner";
 import { formatVolume, formatChangePct, changeClass } from "@/lib/format";
 
 type Props = {
@@ -310,11 +309,9 @@ export function MarketDashboard({ symbol, initialInterval }: Props) {
       </section>
 
       {symbolsError && (
-        <ErrorBanner
-          message={friendlyError(symbolsError)}
-          detail={symbolsError}
-          onRetry={() => window.location.reload()}
-        />
+        <div className="card" style={{ padding: 16, color: "var(--text-muted)" }}>
+          ⚠️ {symbolsError}
+        </div>
       )}
 
       {latest && (

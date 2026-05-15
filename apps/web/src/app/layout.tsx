@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { Sidebar } from "./Sidebar";
-import { Providers } from "./Providers";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 export const metadata: Metadata = {
@@ -18,14 +17,12 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <Providers>
-          <ErrorBoundary>
-            <div className="app-layout">
-              <Sidebar />
-              <main className="main-content">{children}</main>
-            </div>
-          </ErrorBoundary>
-        </Providers>
+        <ErrorBoundary>
+          <div className="app-layout">
+            <Sidebar />
+            <main className="main-content">{children}</main>
+          </div>
+        </ErrorBoundary>
       </body>
     </html>
   );

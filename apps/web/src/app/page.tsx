@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { fetchMarketOverview, fetchSectors, fetchSymbols } from "@/modules/market_data/api";
 import type { MarketOverviewItem, SectorInfo, StockSymbol } from "@/modules/market_data/types";
 import { formatChangePct, changeClass } from "@/lib/format";
-import { ErrorBanner, friendlyError } from "@/components/ErrorBanner";
 
 function formatCap(value: number): string {
   if (!value || value <= 0) return "-";
@@ -105,7 +104,7 @@ export default function HomePage() {
         </p>
         <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
           <Link href="/market/600519.SH?interval=1d" className="btn btn-primary">📈 行情中心</Link>
-          <Link href="/quant/tasks/new" className="btn btn-secondary">🤖 创建回测</Link>
+          <Link href="/agent" className="btn btn-secondary">🧠 AI Agent</Link>
         </div>
       </section>
 
@@ -133,12 +132,9 @@ export default function HomePage() {
         {loading ? (
           <SkeletonCards count={4} height={90} />
         ) : error || overview.length === 0 ? (
-          <ErrorBanner
-            message={error ? friendlyError(error) : "大盘数据暂未加载，请稍后刷新"}
-            detail={error}
-            icon="📡"
-            onRetry={() => window.location.reload()}
-          />
+          <div className="card" style={{ padding: 16, color: "var(--text-muted)" }}>
+            📡 {error || "大盘数据暂未加载，请稍后刷新"}
+          </div>
         ) : (
           <div className="grid-cols-4">
             {overview.map((item) => (
@@ -168,11 +164,9 @@ export default function HomePage() {
         {loading ? (
           <SkeletonCards count={8} height={72} />
         ) : sectors.length === 0 ? (
-          <ErrorBanner
-            message="行业板块数据暂未加载"
-            icon="🏭"
-            onRetry={() => window.location.reload()}
-          />
+          <div className="card" style={{ padding: 16, color: "var(--text-muted)" }}>
+            🏭 行业板块数据暂未加载
+          </div>
         ) : (
           <div className="grid-cols-4">
             {sectors.map((sec) => (
@@ -199,11 +193,9 @@ export default function HomePage() {
         {loading ? (
           <SkeletonTable rows={6} />
         ) : hotStocks.length === 0 ? (
-          <ErrorBanner
-            message="热门个股暂未加载，请刷新页面重试"
-            icon="🔥"
-            onRetry={() => window.location.reload()}
-          />
+          <div className="card" style={{ padding: 16, color: "var(--text-muted)" }}>
+            🔥 热门个股暂未加载，请刷新页面重试
+          </div>
         ) : (
           <div className="card" style={{ padding: 0, overflow: "hidden" }}>
             <table className="data-table">
@@ -260,11 +252,11 @@ export default function HomePage() {
           </p>
         </Link>
 
-        <Link href="/quant/tasks/new" className="card card-clickable" style={{ borderLeft: "3px solid var(--accent-teal)" }}>
-          <div style={{ fontSize: 12, color: "var(--accent-teal)", fontWeight: 700, textTransform: "uppercase" }}>AI Quant Engine</div>
-          <h3 style={{ marginTop: 8, fontSize: 18 }}>AI量化引擎</h3>
+        <Link href="/agent" className="card card-clickable" style={{ borderLeft: "3px solid var(--accent-teal)" }}>
+          <div style={{ fontSize: 12, color: "var(--accent-teal)", fontWeight: 700, textTransform: "uppercase" }}>AI Agent</div>
+          <h3 style={{ marginTop: 8, fontSize: 18 }}>AI Agent</h3>
           <p style={{ marginTop: 6, fontSize: 13, color: "var(--text-secondary)" }}>
-            6种预设策略一键回测，自然语言策略描述
+            多角色 LangGraph 智能分析与对话
           </p>
         </Link>
 

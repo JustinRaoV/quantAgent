@@ -6,17 +6,14 @@ import {
   LineStyle,
   LineSeries,
   createChart,
-  createSeriesMarkers,
   type CandlestickData,
   type HistogramData,
   type IChartApi,
-  type SeriesMarker,
   type Time,
   type UTCTimestamp
 } from "lightweight-charts";
 import { useEffect, useRef, useState } from "react";
 import type { KLineData } from "../types";
-import type { TradeRecord } from "@/modules/quant_task/types";
 
 type Props = {
   data: KLineData[];
@@ -24,7 +21,6 @@ type Props = {
   ma10?: Array<number | null>;
   ma20?: Array<number | null>;
   ma60?: Array<number | null>;
-  trades?: TradeRecord[];
   height?: number;
   indicatorGuideLinesVisible?: boolean;
   crosshairGuideLinesVisible?: boolean;
@@ -107,7 +103,6 @@ export function KLineChart({
   ma10,
   ma20,
   ma60,
-  trades,
   height = 500,
   indicatorGuideLinesVisible = false,
   crosshairGuideLinesVisible = false,
@@ -298,19 +293,6 @@ export function KLineChart({
 
     window.addEventListener("resize", onResize);
 
-    if (trades && trades.length > 0) {
-      // lightweight-charts v5 uses a stricter SeriesMarker discriminated union;
-      // the belowBar/aboveBar positions are valid at runtime.
-      const markers = trades.map((t) => ({
-        time: t.time as UTCTimestamp,
-        position: t.action === "buy" ? "belowBar" : "aboveBar",
-        color: t.action === "buy" ? "#ef4444" : "#22c55e",
-        shape: t.action === "buy" ? "arrowUp" : "arrowDown",
-        text: t.action === "buy" ? "B" : "S",
-      })) as unknown as SeriesMarker<Time>[];
-      createSeriesMarkers(candleSeries, markers);
-    }
-
     return () => {
       window.removeEventListener("resize", onResize);
       chart.remove();
@@ -321,7 +303,6 @@ export function KLineChart({
     ma10,
     ma20,
     ma60,
-    trades,
     height,
     indicatorGuideLinesVisible,
     crosshairGuideLinesVisible,

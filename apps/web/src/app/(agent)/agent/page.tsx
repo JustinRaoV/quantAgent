@@ -10,7 +10,6 @@
  */
 
 import { useState, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { resolveStrategy, analyzeStock, agentChat } from "@/modules/agent/api";
 import type { StrategyResult, AnalysisResult, ChatMessage } from "@/modules/agent/api";
 
@@ -170,7 +169,6 @@ function ChatTab() {
 // ─────────────────── Strategy Tab ───────────────────
 
 function StrategyTab() {
-    const router = useRouter();
     const [prompt, setPrompt] = useState("");
     const [result, setResult] = useState<StrategyResult | null>(null);
     const [loading, setLoading] = useState(false);
@@ -190,13 +188,6 @@ function StrategyTab() {
         } finally {
             setLoading(false);
         }
-    }
-
-    function handleExecute() {
-        if (!result) return;
-        // Store in sessionStorage and navigate to create task form
-        sessionStorage.setItem("agent_strategy", JSON.stringify(result));
-        router.push("/quant/tasks/new");
     }
 
     return (
@@ -254,7 +245,7 @@ function StrategyTab() {
                         💡 {result.explanation}
                     </div>
                     {Object.keys(result.params).length > 0 && (
-                        <div style={{ marginBottom: 16 }}>
+                        <div>
                             <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6 }}>参数</div>
                             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                                 {Object.entries(result.params).map(([k, v]) => (
@@ -268,16 +259,6 @@ function StrategyTab() {
                             </div>
                         </div>
                     )}
-                    <button
-                        onClick={handleExecute}
-                        style={{
-                            padding: "10px 24px", borderRadius: 8, border: "none",
-                            background: "var(--accent-green)", color: "#fff",
-                            fontWeight: 600, cursor: "pointer", fontSize: 14,
-                        }}
-                    >
-                        🚀 立即执行回测
-                    </button>
                 </div>
             )}
         </div>

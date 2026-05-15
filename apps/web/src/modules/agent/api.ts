@@ -1,10 +1,7 @@
-import { API_BASE, getToken } from "@/lib/fetch";
+import { API_BASE } from "@/lib/fetch";
 
 function authHeaders(): Record<string, string> {
-    const token = getToken();
-    const h: Record<string, string> = { "Content-Type": "application/json" };
-    if (token) h["Authorization"] = `Bearer ${token}`;
-    return h;
+    return { "Content-Type": "application/json" };
 }
 
 /* ── Strategy Agent ── */
