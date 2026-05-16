@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 
+from app.agents._common import call_with_schema_retry
 from app.llm.budget import BudgetedLLMClient
 from app.schemas.reports import TechnicalReport
 
@@ -62,20 +63,10 @@ class TechnicalAnalyst:
             ohlcv_json=json.dumps(ohlcv, default=str, ensure_ascii=False),
             indicators_json=json.dumps(indicators, default=str, ensure_ascii=False),
         )
-        for attempt in range(2):
-            text, _usage = self.llm.call(
-                agent="technical",
-                system=SYSTEM_PROMPT,
-                user=user_msg,
-            )
-            try:
-                return TechnicalReport.model_validate_json(text)
-            except Exception as e:
-                if attempt == 0:
-                    user_msg += (
-                        f"\n\nYour previous output failed schema validation: {e}\n"
-                        "Return corrected JSON."
-                    )
-                else:
-                    raise
-        raise RuntimeError("TechnicalAnalyst.analyze: exhausted retries without resolution")
+        return call_with_schema_retry(
+            self.llm,
+            agent="technical",
+            system=SYSTEM_PROMPT,
+            user=user_msg,
+            schema=TechnicalReport,
+        )

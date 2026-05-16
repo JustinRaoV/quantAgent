@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 
+from app.agents._common import call_with_schema_retry
 from app.llm.budget import BudgetedLLMClient
 from app.schemas.reports import FundamentalReport
 
@@ -62,22 +63,10 @@ class FundamentalAnalyst:
             as_of=as_of,
             financials_json=json.dumps(financials, default=str, ensure_ascii=False),
         )
-        # Try once; retry once with feedback if schema validation fails.
-        for attempt in range(2):
-            text, _usage = self.llm.call(
-                agent="fundamental",
-                system=SYSTEM_PROMPT,
-                user=user_msg,
-            )
-            try:
-                return FundamentalReport.model_validate_json(text)
-            except Exception as e:
-                if attempt == 0:
-                    user_msg += (
-                        f"\n\nYour previous output failed schema validation: {e}\n"
-                        "Return corrected JSON."
-                    )
-                else:
-                    raise
-        # Unreachable — the loop either returns or raises.
-        raise RuntimeError("FundamentalAnalyst.analyze: exhausted retries without resolution")
+        return call_with_schema_retry(
+            self.llm,
+            agent="fundamental",
+            system=SYSTEM_PROMPT,
+            user=user_msg,
+            schema=FundamentalReport,
+        )
