@@ -25,8 +25,17 @@ AGENT_TIER_DEFAULTS: dict[str, Tier] = {
 
 
 def tier_for_agent(agent: str) -> Tier:
+    """Resolve the LLM tier for ``agent``.
+
+    Env override ``AGENT_<NAME>_TIER`` (e.g. ``AGENT_FUNDAMENTAL_TIER=sonnet``)
+    wins when set to a valid tier. Unknown values fall back to the default
+    rather than KeyError-ing deep inside ``MODEL_IDS`` at call time.
+    """
     env_key = f"AGENT_{agent.upper()}_TIER"
-    return os.getenv(env_key, AGENT_TIER_DEFAULTS[agent])  # type: ignore[return-value]
+    override = os.getenv(env_key)
+    if override is not None and override in MODEL_IDS:
+        return override  # type: ignore[return-value]
+    return AGENT_TIER_DEFAULTS[agent]
 
 
 # Cost table (CNY per 1M tokens, approximate as of model release)
@@ -45,7 +54,12 @@ def _cost_cny(model: str, in_tok: int, out_tok: int) -> float:
 
 class LLMClient:
     def __init__(self, api_key: str | None = None):
-        self.client = Anthropic(api_key=api_key or os.environ["ANTHROPIC_API_KEY"])
+        key = api_key or os.getenv("ANTHROPIC_API_KEY")
+        if not key:
+            raise RuntimeError(
+                "ANTHROPIC_API_KEY is unset. Set it in .env or pass api_key=..."
+            )
+        self.client = Anthropic(api_key=key)
 
     def call(
         self,

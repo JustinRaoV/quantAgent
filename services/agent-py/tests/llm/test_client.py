@@ -1,5 +1,7 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from app.llm.client import LLMClient, tier_for_agent
 
 
@@ -13,6 +15,17 @@ def test_tier_for_agent_default(monkeypatch):
 def test_tier_env_override(monkeypatch):
     monkeypatch.setenv("AGENT_FUNDAMENTAL_TIER", "sonnet")
     assert tier_for_agent("fundamental") == "sonnet"
+
+
+def test_tier_invalid_env_falls_back_to_default(monkeypatch):
+    monkeypatch.setenv("AGENT_FUNDAMENTAL_TIER", "wibble")
+    assert tier_for_agent("fundamental") == "haiku"
+
+
+def test_missing_api_key_raises_runtime_error(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
+        LLMClient()
 
 
 def test_call_uses_tier_model(monkeypatch):
