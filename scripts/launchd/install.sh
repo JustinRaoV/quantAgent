@@ -2,8 +2,9 @@
 # Install the quantagent datasync LaunchAgent into ~/Library/LaunchAgents/.
 #
 # Note: the plist hardcodes /Users/justin/project/school/quantAgent and
-# /usr/local/bin/uv. This is acceptable for the Phase 1 single-user pivot.
-# If your setup differs, edit com.quantagent.datasync.plist before running.
+# /opt/homebrew/bin/uv (Apple Silicon Homebrew). This is acceptable for the
+# Phase 1 single-user pivot. If your setup differs, edit
+# com.quantagent.datasync.plist before running.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -17,7 +18,7 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 UV_PATH="$(command -v uv)"
-EXPECTED_UV="/usr/local/bin/uv"
+EXPECTED_UV="/opt/homebrew/bin/uv"
 if [[ "$UV_PATH" != "$EXPECTED_UV" ]]; then
     echo "WARNING: uv is at $UV_PATH but the plist hardcodes $EXPECTED_UV." >&2
     echo "         Either edit ProgramArguments[0] in $PLIST_SRC, or symlink uv:" >&2

@@ -32,12 +32,12 @@ launchctl unload ~/Library/LaunchAgents/com.quantagent.datasync.plist \
 ## Hardcoded paths note
 
 The plist hardcodes `/Users/justin/project/school/quantAgent` (WorkingDirectory
-+ log paths) and `/usr/local/bin/uv` (ProgramArguments[0]). This is a
-deliberate single-user assumption for the Phase 1 pivot. If the repo moves or
-`uv` lives elsewhere (e.g. `/opt/homebrew/bin/uv` on Apple Silicon Homebrew),
-either edit `scripts/launchd/com.quantagent.datasync.plist` before installing
-or create a symlink (`sudo ln -s "$(command -v uv)" /usr/local/bin/uv`).
-`install.sh` warns when the detected `uv` path differs from the baked-in one.
++ log paths) and `/opt/homebrew/bin/uv` (ProgramArguments[0], Apple Silicon
+Homebrew). This is a deliberate single-user assumption for the Phase 1 pivot.
+If the repo moves or `uv` lives elsewhere (e.g. `/usr/local/bin/uv` on Intel
+Homebrew), either edit `scripts/launchd/com.quantagent.datasync.plist` before
+installing or create a symlink. `install.sh` warns when the detected `uv` path
+differs from the baked-in one.
 
 ## Manual one-shot
 

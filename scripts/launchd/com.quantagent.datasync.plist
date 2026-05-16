@@ -16,7 +16,7 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/local/bin/uv</string>
+        <string>/opt/homebrew/bin/uv</string>
         <string>run</string>
         <string>python</string>
         <string>../../cmd/data-sync/main.py</string>
