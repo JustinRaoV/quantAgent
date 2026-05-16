@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTD/PropertyList-1.0.dtd">
+<!--
+  Mac launchd schedule for quantagent DuckDB nightly incremental sync.
+
+  Hardcoded paths below are intentional for the Phase 1 single-user pivot.
+  If the repo moves, update WorkingDirectory, StandardOutPath, StandardErrorPath,
+  and the script path under ProgramArguments.
+
+  Install via scripts/launchd/install.sh — do not copy by hand.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.quantagent.datasync</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/uv</string>
+        <string>run</string>
+        <string>python</string>
+        <string>../../cmd/data-sync/main.py</string>
+        <string>--mode</string>
+        <string>incremental</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/justin/project/school/quantAgent/services/agent-py</string>
+
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict>
+            <key>Weekday</key>
+            <integer>1</integer>
+            <key>Hour</key>
+            <integer>18</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+        <dict>
+            <key>Weekday</key>
+            <integer>2</integer>
+            <key>Hour</key>
+            <integer>18</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+        <dict>
+            <key>Weekday</key>
+            <integer>3</integer>
+            <key>Hour</key>
+            <integer>18</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+        <dict>
+            <key>Weekday</key>
+            <integer>4</integer>
+            <key>Hour</key>
+            <integer>18</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+        <dict>
+            <key>Weekday</key>
+            <integer>5</integer>
+            <key>Hour</key>
+            <integer>18</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+    </array>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/justin/project/school/quantAgent/logs/datasync.out.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/justin/project/school/quantAgent/logs/datasync.err.log</string>
+</dict>
+</plist>
