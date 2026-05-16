@@ -45,11 +45,11 @@ func seedDB(t *testing.T) string {
 	// Insert 5 rows for symbol 600519, plus one row outside the test window
 	// and one row for a different symbol to exercise filtering.
 	rows := []struct {
-		symbol                  string
-		date                    string
-		open, high, low, close  float64
-		volume                  int64
-		amount, adjFactor       float64
+		symbol                 string
+		date                   string
+		open, high, low, close float64
+		volume                 int64
+		amount, adjFactor      float64
 	}{
 		{"600519", "2024-01-02", 1700.0, 1720.5, 1690.0, 1715.25, 12345, 21_000_000, 1.0},
 		{"600519", "2024-01-03", 1715.0, 1730.0, 1710.0, 1725.5, 23456, 40_000_000, 1.0},
