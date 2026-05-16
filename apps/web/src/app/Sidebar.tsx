@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GlobalSearch } from "@/components/GlobalSearch";
 
 const NAV_ITEMS = [
     { href: "/", label: "概览", icon: "📊", exact: true },
-    { href: "/market/600519.SH?interval=1d", label: "行情中心", icon: "📈", match: "/market" },
-    { href: "/agent", label: "AI Agent", icon: "🧠", match: "/agent" },
+    { href: "/decisions", label: "决策日志", icon: "🧠", match: "/decisions" },
+    { href: "/portfolio", label: "组合持仓", icon: "💼", match: "/portfolio" },
 ];
 
 export function Sidebar() {
@@ -19,10 +18,6 @@ export function Sidebar() {
             <div className="sidebar-brand">
                 <h1>QuantAgent</h1>
                 <p>智能量化平台</p>
-            </div>
-
-            <div style={{ padding: "0 16px 16px" }}>
-                <GlobalSearch />
             </div>
 
             {/* Navigation */}
