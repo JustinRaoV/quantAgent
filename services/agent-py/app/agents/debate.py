@@ -5,8 +5,8 @@ The structure follows the design spec:
 * Round 1 — Bull writes the initial thesis from the analyst reports.
 * Round 2 — Bear sees Bull's thesis and writes a rebuttal.
 * Round 3 — Bull sees Bear's rebuttal and writes a defense / concession.
-* Synthesis — a moderator (run on the higher-tier ``bear`` model) collapses
-  the three rounds into a typed :class:`DebateOutcome`.
+* Synthesis — a moderator (routed through the ``bear`` agent slot, sonnet
+  tier) collapses the three rounds into a typed :class:`DebateOutcome`.
 
 Rounds 1-3 are free-text; only the synthesis step is schema-validated, so
 that the debaters are free to argue without fighting JSON formatting.
