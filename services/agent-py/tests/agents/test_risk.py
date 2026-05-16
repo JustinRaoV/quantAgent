@@ -25,6 +25,13 @@ _SOFT_PASS_JSON = (
     ' "hard_rule_violations": []}'
 )
 
+_SOFT_VETO_JSON = (
+    '{"verdict": "veto",'
+    ' "max_weight": null,'
+    ' "reasons": ["thesis depends on a single contract that is at risk"],'
+    ' "hard_rule_violations": []}'
+)
+
 
 def test_risk_hard_veto_on_st_flag():
     llm = MagicMock()
@@ -99,3 +106,24 @@ def test_risk_soft_pass():
     assert decision.max_weight is None
     assert decision.hard_rule_violations == []
     assert llm.call.call_count == 1
+
+
+def test_risk_soft_veto():
+    """LLM-emitted veto when hard rules pass — covers the soft-judgment branch."""
+    llm = MagicMock()
+    llm.call.return_value = (_SOFT_VETO_JSON, {})
+    officer = RiskOfficer(llm)
+
+    decision = officer.review(
+        symbol="600519.SH",
+        proposed_weight=0.05,
+        reports={"fundamental": {"score": 70}},
+        debate={"bull_target_pct": 15.0},
+        flags={"is_st": False, "suspended": False},
+    )
+
+    assert decision.verdict == "veto"
+    assert decision.max_weight is None
+    assert decision.hard_rule_violations == []
+    assert any("thesis" in r for r in decision.reasons)
+    llm.call.assert_called_once()

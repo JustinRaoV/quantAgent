@@ -115,12 +115,9 @@ class Debate:
                 bear_rebut=bear_rebut,
             ),
         )
-        # Synthesis runs on the higher-tier ``bear`` model so the moderator
-        # has the strongest reasoning available to fold three rounds into
-        # the typed outcome.
         return call_with_schema_retry(
             self.llm,
-            agent="bear",
+            agent="bear",  # synthesis runs through the bear agent slot (sonnet tier)
             system=SYNTHESIS_SYS,
             user=SYNTHESIS_USER.format(
                 symbol=symbol,
