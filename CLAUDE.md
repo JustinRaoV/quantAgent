@@ -30,6 +30,10 @@ Each feature is a self-contained module under `services/api-gateway-go/internal/
 - **Phase fan-out** uses `langgraph.types.Send` from dispatcher nodes. Phase 1 (financial/news/technical) → Phase 2 (bull/bear) → risk_officer → portfolio_manager → END.
 - **Graph is built once and cached** via `get_graph()` — don't re-compile per request.
 
+### Phase 1 self-trading pivot (`pivot/phase1`)
+
+New Python modules: `app/data/` (DuckDB ingestion + PIT reader), `app/pipeline/` (linear LangGraph: universe→analysts→debate→risk→pm), `app/audit/`, `app/backtest/`. The legacy 3-phase parallel graph above still exists; `app/pipeline/orchestrator.py` is the new entry point. DuckDB lives at `services/agent-py/db/quant.duckdb`; Go gateway reads the same file via go-duckdb v2 (CGO). Nightly sync runs via launchd — see `docs/data-sync-schedule.md`. Phase status: `docs/superpowers/phase1-acceptance.md`.
+
 ## Commands
 
 ```bash
@@ -60,5 +64,5 @@ npm run lint
 ## Testing
 
 - Go: standard `go test`. Tests exist for router, ws hub, and `quant_task` / `market_data` repos & services. No mocks of the DB — repos are tested with real connections (skipped when MySQL is disabled).
-- Python: no tests yet.
+- Python (Phase 1 pivot): all tests mock akshare and the LLM — **no live network, no real Anthropic calls**. Use `unittest.mock.patch(..., create=True)` for `ak.stock_financial_em` (akshare 1.18.60 actually exposes `stock_financial_analysis_indicator_em`; production callsite still needs the swap). `app/agents/_common.py:call_with_schema_retry` is the pattern for Pydantic-validated LLM calls — narrows `except` to `(ValidationError, ValueError)` so transport errors aren't fed back as schema bugs.
 - Web: no tests yet, only `next lint`.
