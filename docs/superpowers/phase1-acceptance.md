@@ -240,9 +240,10 @@ Within plan target (40-60 commits).
    register only when `QUANT_DUCKDB_PATH` is set and the file opens; the
    router skips registration otherwise (fail-soft, frontend renders empty
    state). Still missing: `/api/v1/pipeline/run` (needs a Python HTTP route
-   too), `/api/v1/portfolio` (needs a portfolio table). The decisions
-   endpoint sets `confidence: 0` until that field is promoted from
-   `agent_outputs` JSON to its own column.
+   too), `/api/v1/portfolio` (needs a portfolio table). `confidence` is
+   now its own `INTEGER` column on `decisions`, populated by the audit
+   writer and surfaced through the reader; pre-existing rows where the
+   column is NULL serialize as 0.
 2. ~~**Pipeline CLI missing**~~: closed — `app/pipeline/__main__.py` added,
    mirroring the backtest CLI shape. Live invocation still requires #3 +
    `ANTHROPIC_API_KEY`.
