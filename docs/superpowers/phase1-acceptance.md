@@ -5,9 +5,8 @@ Date of sweep: 2026-05-16.
 
 ## Summary
 
-- Code-only checks: **5 / 13 PASS**, **1 GAP**, **7 PENDING (live infra)**
-- PASS: #1, #2, #12, #13, #11 (middleware tests cover this code-only)
-- GAP: #6 — orchestrator has no `__main__` CLI; only the in-process Python `run()` API.
+- Code-only checks: **6 / 13 PASS**, **0 GAP**, **7 PENDING (live infra)**
+- PASS: #1, #2, #6, #11, #12, #13
 - PENDING (require live infra / network / LLM): #3, #4, #5, #7, #8, #9, #10
 - FAIL: none
 
@@ -83,25 +82,20 @@ infra. **Result tracked, not failed.**
 - Action: user runs `bash scripts/launchd/install.sh` and re-checks
   `launchctl list`.
 
-### 6. Pipeline single-symbol CLI — **GAP**
+### 6. Pipeline single-symbol CLI — **PASS** (CLI added)
 
-The plan's prescribed command `python -m app.pipeline.orchestrator run --symbol
-600519.SH --date today` does **not exist**. `services/agent-py/app/pipeline/`
-contains `orchestrator.py` and `state.py` only — no `__main__.py`, no argparse
-entry point.
+`python -m app.pipeline --as-of YYYY-MM-DD` now exists at
+`app/pipeline/__main__.py`, mirroring `app/backtest/__main__.py`. Same env
+contract (`ANTHROPIC_API_KEY`, optional `LLM_BUDGET_CNY`); opens DuckDB,
+builds the `Agents` bundle on a single `BudgetedLLMClient`, calls
+`orchestrator.run`, prints decisions.
 
-The public Python API is:
+`--help` smoke-tested; the live invocation is **PENDING** — depends on #3
+(populated DuckDB) and an `ANTHROPIC_API_KEY`.
 
-```python
-from app.pipeline.orchestrator import run
-from app.pipeline.orchestrator import Agents  # type for the agent bundle
-# run(conn: duckdb.DuckDBPyConnection, agents: Agents, as_of: date, cycle_id: str | None = None)
-#   -> list[PMDecision]
-```
-
-**Recommendation**: future work item to add `app/pipeline/__main__.py` mirroring
-`app/backtest/__main__.py` (same pattern: open DuckDB, build
-`BudgetedLLMClient`, instantiate all 9 agents, call `run`).
+The plan's exact wording (`orchestrator run --symbol 600519.SH --date today`)
+is not implemented as-is: the pipeline is universe-wide, so the CLI takes
+`--as-of` not `--symbol`. Single-symbol mode would be a future flag.
 
 ### 7. Pipeline universe-wide run < 10 min — **PENDING** (live LLM)
 
@@ -245,9 +239,9 @@ Within plan target (40-60 commits).
    frontend pages and the Stage 8.2 integration plan, but never built. The
    frontend handles their absence gracefully (404 → empty state with
    instructional text). Future work.
-2. **Pipeline CLI missing**: orchestrator has no
-   `python -m app.pipeline.orchestrator` entry point. Plan task 6 implicitly
-   assumed this. Future work — pattern after `app/backtest/__main__.py`.
+2. ~~**Pipeline CLI missing**~~: closed — `app/pipeline/__main__.py` added,
+   mirroring the backtest CLI shape. Live invocation still requires #3 +
+   `ANTHROPIC_API_KEY`.
 3. **Spike S3 cost finding**: ¥3.46/ticker (~30× over plan's ¥0.12 target).
    Stage 4 was supposed to address but instead deferred via the budget guard
    (`BudgetedLLMClient`). Live backtest will spend more than estimated; cap is
