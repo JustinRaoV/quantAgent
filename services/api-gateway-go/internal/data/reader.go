@@ -89,8 +89,9 @@ type Decision struct {
 }
 
 // ListDecisions returns one page of decisions ordered by decision_ts DESC,
-// plus the unfiltered total row count for pagination UI. offset/limit are in
-// rows; out-of-range offset returns an empty page but the same total.
+// plus the total row count (matching the filter, if any) for pagination UI.
+// offset/limit are in rows; out-of-range offset returns an empty page but the
+// same total.
 //
 // When cycleID is non-empty, both the count and the page restrict to rows
 // belonging to that cycle. This is how the dashboard's "运行一次" button
@@ -104,19 +105,19 @@ func (r *Reader) ListDecisions(offset, limit int, cycleID string) ([]Decision, i
 		                 FROM decisions
 		                ORDER BY decision_ts DESC
 		                LIMIT ? OFFSET ?`
-		countArgs []interface{}
-		listArgs  = []interface{}{limit, offset}
+		countArgs []any
+		listArgs  = []any{limit, offset}
 	)
 	if cycleID != "" {
 		countQuery = `SELECT COUNT(*) FROM decisions WHERE cycle_id = ?`
-		countArgs = []interface{}{cycleID}
+		countArgs = []any{cycleID}
 		listQuery = `SELECT decision_id, decision_ts, cycle_id, symbol,
 		                    action, target_weight, confidence, COALESCE(rationale, '')
 		               FROM decisions
 		              WHERE cycle_id = ?
 		              ORDER BY decision_ts DESC
 		              LIMIT ? OFFSET ?`
-		listArgs = []interface{}{cycleID, limit, offset}
+		listArgs = []any{cycleID, limit, offset}
 	}
 
 	if err := r.db.QueryRow(countQuery, countArgs...).Scan(&total); err != nil {
