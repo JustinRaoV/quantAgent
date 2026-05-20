@@ -15,6 +15,10 @@ type Config struct {
 	// SingleUser middleware refuses to authenticate anything when the
 	// operator has not explicitly configured a token.
 	Token string
+	// AgentServiceURL is the base URL of the Python agent service (no
+	// trailing slash). Used by the /api/v1/pipeline/run reverse proxy.
+	// Sourced from AGENT_SERVICE_URL; defaults to http://127.0.0.1:8001.
+	AgentServiceURL string
 }
 
 type HTTPConfig struct {
@@ -53,6 +57,7 @@ func LoadConfig() Config {
 	cfg.HTTP.Port = getenvInt("HTTP_PORT", cfg.HTTP.Port)
 	cfg.HTTP.CORSOrigins = getenv("CORS_ORIGINS", "*")
 	cfg.Token = os.Getenv("QUANT_TOKEN")
+	cfg.AgentServiceURL = getenv("AGENT_SERVICE_URL", "http://127.0.0.1:8001")
 
 	return cfg
 }

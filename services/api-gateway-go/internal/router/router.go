@@ -10,6 +10,7 @@ import (
 	"quantagent/services/api-gateway-go/internal/middleware"
 	"quantagent/services/api-gateway-go/internal/module/data_status"
 	"quantagent/services/api-gateway-go/internal/module/decisions"
+	"quantagent/services/api-gateway-go/internal/module/pipeline_run"
 	"quantagent/services/api-gateway-go/internal/module/portfolio"
 
 	"github.com/gin-gonic/gin"
@@ -45,6 +46,10 @@ func NewEngine(d Deps) *gin.Engine {
 	// configured via QUANT_TOKEN.
 	apiV1 := engine.Group("/api/v1")
 	apiV1.Use(middleware.SingleUser(d.Cfg.Token))
+
+	// Pipeline-run is a pure reverse proxy onto the Python agent service —
+	// no DuckDB dependency, so it registers unconditionally.
+	pipeline_run.Register(apiV1, d.Cfg.AgentServiceURL)
 
 	// Read-only DuckDB-backed endpoints. Both modules accept a nil-tolerant
 	// callsite: when Reader is unset (tests, or a gateway started without
