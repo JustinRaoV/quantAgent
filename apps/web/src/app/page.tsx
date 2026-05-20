@@ -72,6 +72,58 @@ export default function HomePage() {
     return () => { alive = false; };
   }, []);
 
+  const [running, setRunning] = useState(false);
+  const [runErr, setRunErr] = useState("");
+
+  async function triggerRun() {
+    setRunning(true);
+    setRunErr("");
+    let cycleId = "";
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/pipeline/run`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const j = (await res.json()) as { cycle_id: string; status: string };
+      cycleId = j.cycle_id;
+    } catch (e: unknown) {
+      setRunErr(e instanceof Error ? e.message : String(e));
+      setRunning(false);
+      return;
+    }
+
+    // Poll the decisions endpoint for this cycle. Stop when rows appear or
+    // 15 minutes elapse. No cleanup needed beyond the timeout.
+    const deadline = Date.now() + 15 * 60 * 1000;
+    const tick = async () => {
+      try {
+        const r = await fetch(
+          `${API_BASE}/api/v1/decisions?cycle_id=${encodeURIComponent(cycleId)}&size=200`,
+          { headers: authHeaders() }
+        );
+        if (r.ok) {
+          const j = (await r.json()) as DecisionsResponse;
+          if (j.total > 0) {
+            setDecisions(j.items.slice(0, 5));
+            setRunning(false);
+            return;
+          }
+        }
+      } catch {
+        /* swallow — retry */
+      }
+      if (Date.now() > deadline) {
+        setRunErr("未在 15 分钟内观察到新决策 — 检查 agent-py 日志");
+        setRunning(false);
+        return;
+      }
+      setTimeout(tick, 5000);
+    };
+    setTimeout(tick, 5000);
+  }
+
   return (
     <div className="animate-fade-in" style={{ display: "grid", gap: 20 }}>
       <section className="card" style={{ background: "var(--gradient-hero)", padding: "28px 26px" }}>
@@ -84,6 +136,27 @@ export default function HomePage() {
         <p style={{ marginTop: 8, maxWidth: 640, color: "var(--text-secondary)", fontSize: 14 }}>
           数据同步 · 多智能体决策 · 历史回测 · 仓位跟踪
         </p>
+        <div style={{ marginTop: 16, display: "flex", gap: 12, alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={triggerRun}
+            disabled={running}
+            style={{
+              padding: "8px 18px",
+              borderRadius: 6,
+              border: "1px solid var(--accent-cyan)",
+              background: running ? "transparent" : "var(--accent-cyan)",
+              color: running ? "var(--accent-cyan)" : "var(--bg-primary)",
+              fontWeight: 700,
+              cursor: running ? "wait" : "pointer",
+            }}
+          >
+            {running ? "运行中…" : "▶︎ 运行一次"}
+          </button>
+          {runErr && (
+            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{runErr}</span>
+          )}
+        </div>
       </section>
 
       <section>
