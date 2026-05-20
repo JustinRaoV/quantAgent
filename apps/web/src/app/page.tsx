@@ -219,7 +219,7 @@ export default function HomePage() {
                     <td style={{ fontWeight: 600, fontFamily: "monospace" }}>{d.symbol}</td>
                     <td><span className={`tag ${ACTION_TAG[d.action]}`}>{d.action}</span></td>
                     <td style={{ textAlign: "right", fontWeight: 600 }}>{fmtPct(d.target_weight)}</td>
-                    <td style={{ textAlign: "right", color: "var(--text-secondary)" }}>{fmtPct(d.confidence)}</td>
+                    <td style={{ textAlign: "right", color: "var(--text-secondary)" }}>{d.confidence}%</td>
                   </tr>
                 ))}
               </tbody>
