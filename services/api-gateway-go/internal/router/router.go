@@ -6,15 +6,23 @@ import (
 	"time"
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
+	"quantagent/services/api-gateway-go/internal/data"
 	"quantagent/services/api-gateway-go/internal/middleware"
+	"quantagent/services/api-gateway-go/internal/module/data_status"
+	"quantagent/services/api-gateway-go/internal/module/decisions"
 
 	"github.com/gin-gonic/gin"
 )
 
 // Deps groups all dependencies needed by the router.
 // This avoids long parameter lists and makes the router easy to extend.
+//
+// Reader is the shared DuckDB connection used by read-only endpoints
+// (/api/v1/decisions, /api/v1/data/status). It may be nil for tests that
+// don't exercise those endpoints — registration is skipped when so.
 type Deps struct {
-	Cfg bootstrap.Config
+	Cfg    bootstrap.Config
+	Reader *data.Reader
 }
 
 func NewEngine(d Deps) *gin.Engine {
@@ -33,12 +41,18 @@ func NewEngine(d Deps) *gin.Engine {
 
 	// --------------- Authenticated API group ---------------
 	// Every `/api/v1/*` route is gated by the single-user bearer token
-	// configured via QUANT_TOKEN. No `/api/v1/*` routes exist yet — they
-	// will be (re)introduced by subsequent phase tasks and will inherit
-	// this auth middleware automatically.
+	// configured via QUANT_TOKEN.
 	apiV1 := engine.Group("/api/v1")
 	apiV1.Use(middleware.SingleUser(d.Cfg.Token))
-	// Future tasks register handlers on apiV1; they inherit the auth middleware.
+
+	// Read-only DuckDB-backed endpoints. Both modules accept a nil-tolerant
+	// callsite: when Reader is unset (tests, or a gateway started without
+	// the DuckDB file) we skip registration and the routes simply 404 —
+	// the frontend already handles that as an empty state.
+	if d.Reader != nil {
+		decisions.Register(apiV1, d.Reader)
+		data_status.Register(apiV1, d.Reader)
+	}
 
 	return engine
 }

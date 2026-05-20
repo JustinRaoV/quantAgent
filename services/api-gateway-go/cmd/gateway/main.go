@@ -10,6 +10,7 @@ import (
 	"syscall"
 
 	"quantagent/services/api-gateway-go/internal/bootstrap"
+	"quantagent/services/api-gateway-go/internal/data"
 	"quantagent/services/api-gateway-go/internal/router"
 )
 
@@ -18,8 +19,25 @@ func main() {
 
 	logger := log.New(os.Stdout, "[quantagent-gateway] ", log.LstdFlags|log.Lmicroseconds)
 
+	// DuckDB reader is fail-soft: if QUANT_DUCKDB_PATH is unset or the file
+	// can't be opened, log a WARN and continue without the read-only
+	// endpoints. The router skips registering them when Reader is nil.
+	var reader *data.Reader
+	if dbPath := os.Getenv("QUANT_DUCKDB_PATH"); dbPath != "" {
+		r, err := data.Open(dbPath)
+		if err != nil {
+			logger.Printf("WARN: open DuckDB at %q failed, /api/v1/decisions and /api/v1/data/status will be unavailable: %v", dbPath, err)
+		} else {
+			reader = r
+			defer reader.Close()
+		}
+	} else {
+		logger.Printf("WARN: QUANT_DUCKDB_PATH unset; /api/v1/decisions and /api/v1/data/status will be unavailable")
+	}
+
 	engine := router.NewEngine(router.Deps{
-		Cfg: cfg,
+		Cfg:    cfg,
+		Reader: reader,
 	})
 	server := bootstrap.NewHTTPServer(cfg.HTTP, engine, logger)
 

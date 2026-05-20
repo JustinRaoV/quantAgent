@@ -234,11 +234,15 @@ Within plan target (40-60 commits).
 
 ## Outstanding gaps (non-acceptance)
 
-1. **Gateway endpoints missing**: `/api/v1/decisions`, `/api/v1/pipeline/run`,
-   `/api/v1/data/status`, `/api/v1/portfolio` are referenced by the Stage 8.1
-   frontend pages and the Stage 8.2 integration plan, but never built. The
-   frontend handles their absence gracefully (404 → empty state with
-   instructional text). Future work.
+1. **Gateway endpoints partially shipped**: `/api/v1/decisions` and
+   `/api/v1/data/status` are now live, backed by a shared `*data.Reader`
+   over the local DuckDB and gated by the single-user bearer token. They
+   register only when `QUANT_DUCKDB_PATH` is set and the file opens; the
+   router skips registration otherwise (fail-soft, frontend renders empty
+   state). Still missing: `/api/v1/pipeline/run` (needs a Python HTTP route
+   too), `/api/v1/portfolio` (needs a portfolio table). The decisions
+   endpoint sets `confidence: 0` until that field is promoted from
+   `agent_outputs` JSON to its own column.
 2. ~~**Pipeline CLI missing**~~: closed — `app/pipeline/__main__.py` added,
    mirroring the backtest CLI shape. Live invocation still requires #3 +
    `ANTHROPIC_API_KEY`.
