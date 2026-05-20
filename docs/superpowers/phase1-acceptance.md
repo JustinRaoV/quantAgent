@@ -234,16 +234,18 @@ Within plan target (40-60 commits).
 
 ## Outstanding gaps (non-acceptance)
 
-1. **Gateway endpoints partially shipped**: `/api/v1/decisions` and
-   `/api/v1/data/status` are now live, backed by a shared `*data.Reader`
-   over the local DuckDB and gated by the single-user bearer token. They
-   register only when `QUANT_DUCKDB_PATH` is set and the file opens; the
-   router skips registration otherwise (fail-soft, frontend renders empty
-   state). Still missing: `/api/v1/pipeline/run` (needs a Python HTTP route
-   too), `/api/v1/portfolio` (needs a portfolio table). `confidence` is
-   now its own `INTEGER` column on `decisions`, populated by the audit
-   writer and surfaced through the reader; pre-existing rows where the
-   column is NULL serialize as 0.
+1. **Gateway endpoints partially shipped**: `/api/v1/decisions`,
+   `/api/v1/data/status`, and `/api/v1/portfolio` are now live, backed by
+   a shared `*data.Reader` over the local DuckDB and gated by the
+   single-user bearer token. They register only when `QUANT_DUCKDB_PATH`
+   is set and the file opens; the router skips registration otherwise
+   (fail-soft, frontend renders empty state). `/portfolio` is derived
+   from the latest cycle's decisions (`current_weight` is a Phase-3
+   broker-integration placeholder pinned to 0). Still missing:
+   `/api/v1/pipeline/run` (needs a Python HTTP route too). `confidence`
+   is now its own `INTEGER` column on `decisions`, populated by the
+   audit writer and surfaced through the reader; pre-existing rows
+   where the column is NULL serialize as 0.
 2. ~~**Pipeline CLI missing**~~: closed — `app/pipeline/__main__.py` added,
    mirroring the backtest CLI shape. Live invocation still requires #3 +
    `ANTHROPIC_API_KEY`.
