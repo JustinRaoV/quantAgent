@@ -10,6 +10,7 @@ import (
 	"quantagent/services/api-gateway-go/internal/middleware"
 	"quantagent/services/api-gateway-go/internal/module/data_status"
 	"quantagent/services/api-gateway-go/internal/module/decisions"
+	"quantagent/services/api-gateway-go/internal/module/portfolio"
 
 	"github.com/gin-gonic/gin"
 )
@@ -52,6 +53,7 @@ func NewEngine(d Deps) *gin.Engine {
 	if d.Reader != nil {
 		decisions.Register(apiV1, d.Reader)
 		data_status.Register(apiV1, d.Reader)
+		portfolio.Register(apiV1, d.Reader)
 	}
 
 	return engine

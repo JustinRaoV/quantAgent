@@ -4,6 +4,7 @@ package data
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -134,6 +135,70 @@ func (r *Reader) ListDecisions(offset, limit int) ([]Decision, int, error) {
 		return nil, 0, fmt.Errorf("data: iterate decision rows: %w", err)
 	}
 	return out, total, nil
+}
+
+// Position is one row in the Phase 1 portfolio view: the latest cycle's target
+// weight for a symbol, paired with the actual current weight. CurrentWeight is
+// always zero until Phase 3 wires in broker reconciliation; the field is kept
+// so the JSON contract matches what the frontend already expects.
+type Position struct {
+	Symbol        string  `json:"symbol"`
+	TargetWeight  float64 `json:"target_weight"`
+	CurrentWeight float64 `json:"current_weight"`
+}
+
+// Portfolio is the response shape for GET /api/v1/portfolio. CycleID is the
+// id of the cycle these positions came from, or nil when the decisions table
+// is empty.
+type Portfolio struct {
+	Positions []Position `json:"positions"`
+	CycleID   *string    `json:"cycle_id"`
+}
+
+// GetPortfolio derives positions from the most recent cycle in the decisions
+// table. A "cycle" is identified by cycle_id; the most-recent one is the cycle
+// containing the row with MAX(decision_ts). Within that cycle, only rows whose
+// target_weight > 0 are returned (0-weight rows mean "no position"). Empty
+// decisions table → {Positions: [], CycleID: nil}.
+func (r *Reader) GetPortfolio() (Portfolio, error) {
+	out := Portfolio{Positions: []Position{}}
+	var latestCycle sql.NullString
+	if err := r.db.QueryRow(
+		`SELECT cycle_id FROM decisions ORDER BY decision_ts DESC LIMIT 1`,
+	).Scan(&latestCycle); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return out, nil
+		}
+		return out, fmt.Errorf("data: latest cycle: %w", err)
+	}
+	if !latestCycle.Valid {
+		return out, nil
+	}
+	out.CycleID = &latestCycle.String
+
+	rows, err := r.db.Query(
+		`SELECT symbol, target_weight
+		   FROM decisions
+		  WHERE cycle_id = ? AND target_weight > 0
+		  ORDER BY target_weight DESC, symbol`,
+		latestCycle.String,
+	)
+	if err != nil {
+		return out, fmt.Errorf("data: query portfolio: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var pos Position
+		if err := rows.Scan(&pos.Symbol, &pos.TargetWeight); err != nil {
+			return out, fmt.Errorf("data: scan portfolio row: %w", err)
+		}
+		out.Positions = append(out.Positions, pos)
+	}
+	if err := rows.Err(); err != nil {
+		return out, fmt.Errorf("data: iterate portfolio rows: %w", err)
+	}
+	return out, nil
 }
 
 // GetQuotes returns daily OHLCV bars for symbol in [start, end] inclusive,

@@ -412,6 +412,109 @@ func TestReader_GetDataStatus_EmptyDB(t *testing.T) {
 	}
 }
 
+// seedPortfolio writes two cycles of decisions: an old cycle (`c-old`) and a
+// newer cycle (`c-new`). GetPortfolio should return only the newer cycle's
+// rows whose target_weight > 0 — c-new has 3 such rows plus a 0-weight
+// "hold" that must be excluded.
+func seedPortfolio(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "portfolio.duckdb")
+	db, err := sql.Open("duckdb", path)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(decisionsDDL); err != nil {
+		t.Fatalf("ddl: %v", err)
+	}
+
+	rows := []struct {
+		id, ts, cycle, symbol, action string
+		weight                        float64
+	}{
+		{"d-1", "2026-04-01 09:00:00", "c-old", "600519.SH", "buy", 0.10},
+		{"d-2", "2026-04-01 09:00:00", "c-old", "000001.SZ", "buy", 0.05},
+		{"d-3", "2026-05-01 09:00:00", "c-new", "600519.SH", "buy", 0.07},
+		{"d-4", "2026-05-01 09:00:00", "c-new", "000001.SZ", "buy", 0.04},
+		{"d-5", "2026-05-01 09:00:00", "c-new", "300750.SZ", "buy", 0.03},
+		// 0-weight row in the newer cycle must be filtered out.
+		{"d-6", "2026-05-01 09:00:00", "c-new", "688981.SH", "hold", 0.0},
+	}
+	for _, r := range rows {
+		if _, err := db.Exec(
+			`INSERT INTO decisions (decision_id, decision_ts, cycle_id, symbol,
+				action, target_weight, prompt_version)
+			 VALUES (?, ?, ?, ?, ?, ?, 'v1')`,
+			r.id, r.ts, r.cycle, r.symbol, r.action, r.weight,
+		); err != nil {
+			t.Fatalf("insert %s: %v", r.id, err)
+		}
+	}
+	return path
+}
+
+func TestReader_GetPortfolio_LatestCycleOnly(t *testing.T) {
+	path := seedPortfolio(t)
+	defer os.Remove(path)
+
+	r, err := Open(path)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer r.Close()
+
+	p, err := r.GetPortfolio()
+	if err != nil {
+		t.Fatalf("GetPortfolio: %v", err)
+	}
+	if p.CycleID == nil || *p.CycleID != "c-new" {
+		t.Errorf("CycleID = %v, want c-new", p.CycleID)
+	}
+	if len(p.Positions) != 3 {
+		t.Fatalf("len = %d, want 3 (0-weight row must be filtered)", len(p.Positions))
+	}
+	bySymbol := map[string]float64{}
+	for _, pos := range p.Positions {
+		bySymbol[pos.Symbol] = pos.TargetWeight
+		if pos.CurrentWeight != 0.0 {
+			t.Errorf("CurrentWeight = %v, want 0 (Phase 3 placeholder)", pos.CurrentWeight)
+		}
+	}
+	want := map[string]float64{
+		"600519.SH": 0.07,
+		"000001.SZ": 0.04,
+		"300750.SZ": 0.03,
+	}
+	for sym, w := range want {
+		if got := bySymbol[sym]; got != w {
+			t.Errorf("%s weight = %v, want %v", sym, got, w)
+		}
+	}
+}
+
+func TestReader_GetPortfolio_EmptyTable(t *testing.T) {
+	path := seedDecisions(t, 0)
+	defer os.Remove(path)
+
+	r, err := Open(path)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer r.Close()
+
+	p, err := r.GetPortfolio()
+	if err != nil {
+		t.Fatalf("GetPortfolio: %v", err)
+	}
+	if p.CycleID != nil {
+		t.Errorf("CycleID = %v, want nil", p.CycleID)
+	}
+	if len(p.Positions) != 0 {
+		t.Errorf("len = %d, want 0", len(p.Positions))
+	}
+}
+
 func TestReader_ListDecisions_EmptyTable(t *testing.T) {
 	path := seedDecisions(t, 0)
 	defer os.Remove(path)
