@@ -91,20 +91,39 @@ type Decision struct {
 // ListDecisions returns one page of decisions ordered by decision_ts DESC,
 // plus the unfiltered total row count for pagination UI. offset/limit are in
 // rows; out-of-range offset returns an empty page but the same total.
-func (r *Reader) ListDecisions(offset, limit int) ([]Decision, int, error) {
-	var total int
-	if err := r.db.QueryRow(`SELECT COUNT(*) FROM decisions`).Scan(&total); err != nil {
+//
+// When cycleID is non-empty, both the count and the page restrict to rows
+// belonging to that cycle. This is how the dashboard's "运行一次" button
+// detects new decisions: it polls with the cycle_id it just kicked off.
+func (r *Reader) ListDecisions(offset, limit int, cycleID string) ([]Decision, int, error) {
+	var (
+		total      int
+		countQuery = `SELECT COUNT(*) FROM decisions`
+		listQuery  = `SELECT decision_id, decision_ts, cycle_id, symbol,
+		                      action, target_weight, confidence, COALESCE(rationale, '')
+		                 FROM decisions
+		                ORDER BY decision_ts DESC
+		                LIMIT ? OFFSET ?`
+		countArgs []interface{}
+		listArgs  = []interface{}{limit, offset}
+	)
+	if cycleID != "" {
+		countQuery = `SELECT COUNT(*) FROM decisions WHERE cycle_id = ?`
+		countArgs = []interface{}{cycleID}
+		listQuery = `SELECT decision_id, decision_ts, cycle_id, symbol,
+		                    action, target_weight, confidence, COALESCE(rationale, '')
+		               FROM decisions
+		              WHERE cycle_id = ?
+		              ORDER BY decision_ts DESC
+		              LIMIT ? OFFSET ?`
+		listArgs = []interface{}{cycleID, limit, offset}
+	}
+
+	if err := r.db.QueryRow(countQuery, countArgs...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("data: count decisions: %w", err)
 	}
 
-	rows, err := r.db.Query(
-		`SELECT decision_id, decision_ts, cycle_id, symbol,
-		        action, target_weight, confidence, COALESCE(rationale, '')
-		   FROM decisions
-		  ORDER BY decision_ts DESC
-		  LIMIT ? OFFSET ?`,
-		limit, offset,
-	)
+	rows, err := r.db.Query(listQuery, listArgs...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("data: query decisions: %w", err)
 	}

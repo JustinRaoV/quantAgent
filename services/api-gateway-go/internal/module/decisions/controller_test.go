@@ -168,3 +168,68 @@ func TestController_GET_Decisions_BadQueryDefaults(t *testing.T) {
 		}
 	}
 }
+
+func TestController_GET_Decisions_CycleIDFilter(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "cycfilter.duckdb")
+	db, err := sql.Open("duckdb", path)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	if _, err := db.Exec(decisionsDDL); err != nil {
+		t.Fatalf("ddl: %v", err)
+	}
+	// 3 rows on cycle c-A, 5 rows on cycle c-B.
+	for i := 0; i < 3; i++ {
+		if _, err := db.Exec(
+			`INSERT INTO decisions (decision_id, decision_ts, cycle_id, symbol, action, target_weight, confidence, rationale, prompt_version)
+			 VALUES (?, ?, 'c-A', 's-A', 'buy', 0.05, 60, 'r', 'v1')`,
+			"a-"+itoa(i), "2026-05-01 09:"+twoDigit(i)+":00",
+		); err != nil {
+			t.Fatalf("seed A: %v", err)
+		}
+	}
+	for i := 0; i < 5; i++ {
+		if _, err := db.Exec(
+			`INSERT INTO decisions (decision_id, decision_ts, cycle_id, symbol, action, target_weight, confidence, rationale, prompt_version)
+			 VALUES (?, ?, 'c-B', 's-B', 'sell', 0.0, 70, 'r', 'v1')`,
+			"b-"+itoa(i), "2026-05-02 09:"+twoDigit(i)+":00",
+		); err != nil {
+			t.Fatalf("seed B: %v", err)
+		}
+	}
+	db.Close()
+
+	r, err := data.Open(path)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	t.Cleanup(func() { _ = r.Close() })
+
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	decisions.Register(engine.Group("/api/v1"), r)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/decisions?cycle_id=c-A", nil)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+
+	var resp struct {
+		Items []data.Decision `json:"items"`
+		Total int             `json:"total"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if resp.Total != 3 {
+		t.Errorf("filtered total = %d, want 3", resp.Total)
+	}
+	for _, it := range resp.Items {
+		if it.CycleID != "c-A" {
+			t.Errorf("got row with cycle_id %q, want c-A", it.CycleID)
+		}
+	}
+}

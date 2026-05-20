@@ -28,8 +28,9 @@ func Register(rg *gin.RouterGroup, r *data.Reader) {
 			size = maxPageSize
 		}
 		offset := (page - 1) * size
+		cycleID := c.Query("cycle_id")
 
-		items, total, err := r.ListDecisions(offset, size)
+		items, total, err := r.ListDecisions(offset, size, cycleID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return

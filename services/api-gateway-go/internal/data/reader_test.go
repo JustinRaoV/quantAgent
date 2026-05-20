@@ -266,8 +266,8 @@ func TestReader_ListDecisions_PaginatesAndReturnsTotal(t *testing.T) {
 	}
 	defer r.Close()
 
-	// Page 1 of size 5: expect 5 rows + total=12.
-	items, total, err := r.ListDecisions(0, 5)
+	// Page 1 of size 5: expect 5 rows + total=12. Empty cycleID = no filter.
+	items, total, err := r.ListDecisions(0, 5, "")
 	if err != nil {
 		t.Fatalf("ListDecisions: %v", err)
 	}
@@ -299,7 +299,7 @@ func TestReader_ListDecisions_PaginatesAndReturnsTotal(t *testing.T) {
 	}
 
 	// Offset past the end returns 0 items but the same total.
-	items2, total2, err := r.ListDecisions(20, 5)
+	items2, total2, err := r.ListDecisions(20, 5, "")
 	if err != nil {
 		t.Fatalf("ListDecisions offset 20: %v", err)
 	}
@@ -525,7 +525,7 @@ func TestReader_ListDecisions_EmptyTable(t *testing.T) {
 	}
 	defer r.Close()
 
-	items, total, err := r.ListDecisions(0, 25)
+	items, total, err := r.ListDecisions(0, 25, "")
 	if err != nil {
 		t.Fatalf("ListDecisions: %v", err)
 	}
