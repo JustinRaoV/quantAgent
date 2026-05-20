@@ -34,6 +34,104 @@ func (r *Reader) Close() error {
 	return r.db.Close()
 }
 
+// DataStatus reports the freshness and size of the local DuckDB dataset, as
+// surfaced on the dashboard's "data status" panel. LastSyncTS is the most
+// recent decision_ts (the closest signal we have to "system was last alive"
+// without an explicit sync_runs table) and is nil when no decisions exist.
+type DataStatus struct {
+	LastSyncTS    *string `json:"last_sync_ts"`
+	UniverseRows  int     `json:"universe_rows"`
+	QuotesRows    int     `json:"quotes_rows"`
+	DecisionsRows int     `json:"decisions_rows"`
+}
+
+// GetDataStatus returns row counts for the three principal tables and the
+// most recent decision_ts. Tables that don't exist yet (e.g. before the first
+// data-sync) surface as zero counts and a nil LastSyncTS — the caller is
+// expected to render an empty state.
+func (r *Reader) GetDataStatus() (DataStatus, error) {
+	var st DataStatus
+	if err := r.db.QueryRow(`SELECT COUNT(*) FROM universe`).Scan(&st.UniverseRows); err != nil {
+		return st, fmt.Errorf("data: count universe: %w", err)
+	}
+	if err := r.db.QueryRow(`SELECT COUNT(*) FROM daily_quotes`).Scan(&st.QuotesRows); err != nil {
+		return st, fmt.Errorf("data: count quotes: %w", err)
+	}
+	if err := r.db.QueryRow(`SELECT COUNT(*) FROM decisions`).Scan(&st.DecisionsRows); err != nil {
+		return st, fmt.Errorf("data: count decisions: %w", err)
+	}
+	var ts sql.NullTime
+	if err := r.db.QueryRow(`SELECT MAX(decision_ts) FROM decisions`).Scan(&ts); err != nil {
+		return st, fmt.Errorf("data: max decision_ts: %w", err)
+	}
+	if ts.Valid {
+		s := ts.Time.UTC().Format(time.RFC3339)
+		st.LastSyncTS = &s
+	}
+	return st, nil
+}
+
+// Decision is the gateway-facing projection of one row in the decisions table.
+// Field names map 1-1 to the JSON shape the frontend consumes
+// (apps/web/src/app/decisions/page.tsx). Confidence is not currently a column
+// in the decisions schema — the audit writer embeds it inside agent_outputs
+// JSON; it's left at zero here until we surface it as its own column.
+type Decision struct {
+	DecisionID   string  `json:"decision_id"`
+	DecisionTS   string  `json:"decision_ts"`
+	CycleID      string  `json:"cycle_id"`
+	Symbol       string  `json:"symbol"`
+	Action       string  `json:"action"`
+	TargetWeight float64 `json:"target_weight"`
+	Confidence   int     `json:"confidence"`
+	Rationale    string  `json:"rationale"`
+}
+
+// ListDecisions returns one page of decisions ordered by decision_ts DESC,
+// plus the unfiltered total row count for pagination UI. offset/limit are in
+// rows; out-of-range offset returns an empty page but the same total.
+func (r *Reader) ListDecisions(offset, limit int) ([]Decision, int, error) {
+	var total int
+	if err := r.db.QueryRow(`SELECT COUNT(*) FROM decisions`).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("data: count decisions: %w", err)
+	}
+
+	rows, err := r.db.Query(
+		`SELECT decision_id, decision_ts, cycle_id, symbol,
+		        action, target_weight, COALESCE(rationale, '')
+		   FROM decisions
+		  ORDER BY decision_ts DESC
+		  LIMIT ? OFFSET ?`,
+		limit, offset,
+	)
+	if err != nil {
+		return nil, 0, fmt.Errorf("data: query decisions: %w", err)
+	}
+	defer rows.Close()
+
+	var out []Decision
+	for rows.Next() {
+		var (
+			d  Decision
+			ts time.Time
+			tw sql.NullFloat64
+		)
+		if err := rows.Scan(&d.DecisionID, &ts, &d.CycleID, &d.Symbol,
+			&d.Action, &tw, &d.Rationale); err != nil {
+			return nil, 0, fmt.Errorf("data: scan decision row: %w", err)
+		}
+		d.DecisionTS = ts.UTC().Format(time.RFC3339)
+		if tw.Valid {
+			d.TargetWeight = tw.Float64
+		}
+		out = append(out, d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("data: iterate decision rows: %w", err)
+	}
+	return out, total, nil
+}
+
 // GetQuotes returns daily OHLCV bars for symbol in [start, end] inclusive,
 // ordered ascending by date. start and end are ISO YYYY-MM-DD strings; DuckDB's
 // parameter binder parses them as DATE.

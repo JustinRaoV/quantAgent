@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// daily_quotes table DDL inlined to avoid coupling to the agent-py schema file.
-// Mirrors services/agent-py/app/data/schema.sql.
+// Inlined DDL to avoid coupling to the agent-py schema file.
+// Mirrors the relevant tables in services/agent-py/app/data/schema.sql.
 const dailyQuotesDDL = `
 CREATE TABLE daily_quotes (
   symbol      TEXT NOT NULL,
@@ -21,6 +21,39 @@ CREATE TABLE daily_quotes (
   amount      DOUBLE,
   adj_factor  DOUBLE,
   PRIMARY KEY (symbol, date)
+);
+`
+
+const decisionsDDL = `
+CREATE TABLE decisions (
+  decision_id      TEXT PRIMARY KEY,
+  decision_ts      TIMESTAMP NOT NULL,
+  cycle_id         TEXT NOT NULL,
+  symbol           TEXT NOT NULL,
+  action           TEXT NOT NULL,
+  target_weight    DOUBLE,
+  agent_inputs     JSON,
+  agent_outputs    JSON,
+  rationale        TEXT,
+  human_action     TEXT,
+  executed_at      TIMESTAMP,
+  realized_pnl_30d DOUBLE,
+  realized_pnl_90d DOUBLE,
+  benchmark_pnl_30d DOUBLE,
+  benchmark_pnl_90d DOUBLE,
+  prompt_version   TEXT NOT NULL,
+  llm_models       JSON
+);
+`
+
+const universeDDL = `
+CREATE TABLE universe (
+  symbol      TEXT PRIMARY KEY,
+  name        TEXT,
+  market      TEXT,
+  industry    TEXT,
+  list_date   DATE,
+  delist_date DATE
 );
 `
 
@@ -142,5 +175,254 @@ func TestReader_GetQuotes_EmptyWindow(t *testing.T) {
 	}
 	if len(got) != 0 {
 		t.Errorf("len = %d, want 0", len(got))
+	}
+}
+
+// seedDecisions writes a temp DuckDB with the decisions table populated with
+// `n` rows whose decision_ts increases by one minute. Returns the path; caller
+// removes it. Three of the rows carry distinct symbols / actions so the test
+// can spot-check ordering and field round-trip.
+func seedDecisions(t *testing.T, n int) string {
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "decisions.duckdb")
+
+	db, err := sql.Open("duckdb", path)
+	if err != nil {
+		t.Fatalf("open duckdb: %v", err)
+	}
+	defer db.Close()
+
+	if _, err := db.Exec(decisionsDDL); err != nil {
+		t.Fatalf("create decisions: %v", err)
+	}
+
+	// All rows in one cycle for simplicity. decision_ts varies row-to-row so
+	// ORDER BY decision_ts DESC has a deterministic result.
+	for i := 0; i < n; i++ {
+		_, err := db.Exec(
+			`INSERT INTO decisions (
+				decision_id, decision_ts, cycle_id, symbol,
+				action, target_weight, agent_inputs, agent_outputs,
+				rationale, prompt_version, llm_models
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			"d-"+itoa(i),
+			"2026-05-01 09:00:"+twoDigit(i),
+			"cycle-1",
+			"60051"+itoa(i%10),
+			[]string{"buy", "sell", "hold"}[i%3],
+			0.05+0.01*float64(i),
+			"{}",
+			"{}",
+			"rationale "+itoa(i),
+			"v1",
+			"{}",
+		)
+		if err != nil {
+			t.Fatalf("insert decision %d: %v", i, err)
+		}
+	}
+	return path
+}
+
+// itoa / twoDigit avoid importing strconv in this test file.
+func itoa(i int) string {
+	if i == 0 {
+		return "0"
+	}
+	neg := i < 0
+	if neg {
+		i = -i
+	}
+	var b []byte
+	for i > 0 {
+		b = append([]byte{byte('0' + i%10)}, b...)
+		i /= 10
+	}
+	if neg {
+		b = append([]byte{'-'}, b...)
+	}
+	return string(b)
+}
+
+func twoDigit(i int) string {
+	s := itoa(i % 60)
+	if len(s) == 1 {
+		return "0" + s
+	}
+	return s
+}
+
+func TestReader_ListDecisions_PaginatesAndReturnsTotal(t *testing.T) {
+	path := seedDecisions(t, 12)
+	defer os.Remove(path)
+
+	r, err := Open(path)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer r.Close()
+
+	// Page 1 of size 5: expect 5 rows + total=12.
+	items, total, err := r.ListDecisions(0, 5)
+	if err != nil {
+		t.Fatalf("ListDecisions: %v", err)
+	}
+	if total != 12 {
+		t.Errorf("total = %d, want 12", total)
+	}
+	if len(items) != 5 {
+		t.Fatalf("len = %d, want 5", len(items))
+	}
+
+	// ORDER BY decision_ts DESC — the most recent row (i=11) should be first.
+	if items[0].DecisionID != "d-11" {
+		t.Errorf("items[0].DecisionID = %q, want %q", items[0].DecisionID, "d-11")
+	}
+
+	// Round-trip core fields.
+	if items[0].Symbol != "60051"+itoa(11%10) {
+		t.Errorf("items[0].Symbol = %q", items[0].Symbol)
+	}
+	if items[0].Action != "hold" { // 11 % 3 == 2 → "hold"
+		t.Errorf("items[0].Action = %q, want hold", items[0].Action)
+	}
+	if items[0].DecisionTS == "" {
+		t.Errorf("items[0].DecisionTS empty")
+	}
+
+	// Offset past the end returns 0 items but the same total.
+	items2, total2, err := r.ListDecisions(20, 5)
+	if err != nil {
+		t.Fatalf("ListDecisions offset 20: %v", err)
+	}
+	if total2 != 12 {
+		t.Errorf("total2 = %d, want 12", total2)
+	}
+	if len(items2) != 0 {
+		t.Errorf("len2 = %d, want 0", len(items2))
+	}
+}
+
+func TestReader_GetDataStatus(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "status.duckdb")
+
+	db, err := sql.Open("duckdb", path)
+	if err != nil {
+		t.Fatalf("open duckdb: %v", err)
+	}
+	// Build all four tables the status report covers; populate distinct row
+	// counts so the test catches a mis-routed COUNT.
+	for _, ddl := range []string{dailyQuotesDDL, decisionsDDL, universeDDL} {
+		if _, err := db.Exec(ddl); err != nil {
+			t.Fatalf("ddl: %v", err)
+		}
+	}
+	// 3 universe, 7 quotes, 2 decisions.
+	for i := 0; i < 3; i++ {
+		if _, err := db.Exec(`INSERT INTO universe (symbol) VALUES (?)`, "u-"+itoa(i)); err != nil {
+			t.Fatalf("insert universe: %v", err)
+		}
+	}
+	for i := 0; i < 7; i++ {
+		if _, err := db.Exec(
+			`INSERT INTO daily_quotes (symbol, date, open, high, low, close, volume, amount, adj_factor)
+			 VALUES (?, ?, 1, 2, 0.5, 1.5, 100, 100, 1.0)`,
+			"600519", "2024-01-0"+itoa(i+1),
+		); err != nil {
+			t.Fatalf("insert quote: %v", err)
+		}
+	}
+	for i := 0; i < 2; i++ {
+		if _, err := db.Exec(
+			`INSERT INTO decisions (decision_id, decision_ts, cycle_id, symbol, action, prompt_version)
+			 VALUES (?, ?, 'c1', 's1', 'buy', 'v1')`,
+			"d-"+itoa(i), "2026-05-0"+itoa(i+1)+" 09:00:00",
+		); err != nil {
+			t.Fatalf("insert decision: %v", err)
+		}
+	}
+	db.Close()
+	defer os.Remove(path)
+
+	r, err := Open(path)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer r.Close()
+
+	st, err := r.GetDataStatus()
+	if err != nil {
+		t.Fatalf("GetDataStatus: %v", err)
+	}
+	if st.UniverseRows != 3 {
+		t.Errorf("UniverseRows = %d, want 3", st.UniverseRows)
+	}
+	if st.QuotesRows != 7 {
+		t.Errorf("QuotesRows = %d, want 7", st.QuotesRows)
+	}
+	if st.DecisionsRows != 2 {
+		t.Errorf("DecisionsRows = %d, want 2", st.DecisionsRows)
+	}
+	if st.LastSyncTS == nil {
+		t.Errorf("LastSyncTS = nil, want most recent decision_ts")
+	} else if *st.LastSyncTS == "" {
+		t.Errorf("LastSyncTS empty")
+	}
+}
+
+func TestReader_GetDataStatus_EmptyDB(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "empty.duckdb")
+	db, err := sql.Open("duckdb", path)
+	if err != nil {
+		t.Fatalf("open duckdb: %v", err)
+	}
+	for _, ddl := range []string{dailyQuotesDDL, decisionsDDL, universeDDL} {
+		if _, err := db.Exec(ddl); err != nil {
+			t.Fatalf("ddl: %v", err)
+		}
+	}
+	db.Close()
+	defer os.Remove(path)
+
+	r, err := Open(path)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer r.Close()
+
+	st, err := r.GetDataStatus()
+	if err != nil {
+		t.Fatalf("GetDataStatus: %v", err)
+	}
+	if st.UniverseRows != 0 || st.QuotesRows != 0 || st.DecisionsRows != 0 {
+		t.Errorf("non-zero counts on empty DB: %+v", st)
+	}
+	if st.LastSyncTS != nil {
+		t.Errorf("LastSyncTS = %v, want nil", st.LastSyncTS)
+	}
+}
+
+func TestReader_ListDecisions_EmptyTable(t *testing.T) {
+	path := seedDecisions(t, 0)
+	defer os.Remove(path)
+
+	r, err := Open(path)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer r.Close()
+
+	items, total, err := r.ListDecisions(0, 25)
+	if err != nil {
+		t.Fatalf("ListDecisions: %v", err)
+	}
+	if total != 0 {
+		t.Errorf("total = %d, want 0", total)
+	}
+	if len(items) != 0 {
+		t.Errorf("len = %d, want 0", len(items))
 	}
 }
