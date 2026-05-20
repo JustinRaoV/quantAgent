@@ -23,6 +23,7 @@ CREATE TABLE decisions (
   symbol           TEXT NOT NULL,
   action           TEXT NOT NULL,
   target_weight    DOUBLE,
+  confidence       INTEGER,
   agent_inputs     JSON,
   agent_outputs    JSON,
   rationale        TEXT,
@@ -50,8 +51,8 @@ func seed(t *testing.T, n int) *data.Reader {
 	}
 	for i := 0; i < n; i++ {
 		_, err := db.Exec(
-			`INSERT INTO decisions (decision_id, decision_ts, cycle_id, symbol, action, target_weight, rationale, prompt_version)
-			 VALUES (?, ?, 'c-1', 's-1', 'buy', 0.05, 'r', 'v1')`,
+			`INSERT INTO decisions (decision_id, decision_ts, cycle_id, symbol, action, target_weight, confidence, rationale, prompt_version)
+			 VALUES (?, ?, 'c-1', 's-1', 'buy', 0.05, 75, 'r', 'v1')`,
 			"d-"+itoa(i), "2026-05-01 09:"+twoDigit(i)+":00",
 		)
 		if err != nil {
@@ -115,6 +116,10 @@ func TestController_GET_Decisions_DefaultPage(t *testing.T) {
 	// Default page size = 25, so a 12-row table fits on page 1.
 	if len(resp.Items) != 12 {
 		t.Errorf("len(items) = %d, want 12", len(resp.Items))
+	}
+	// Confidence column round-trips end-to-end (seed → reader → JSON).
+	if resp.Items[0].Confidence != 75 {
+		t.Errorf("Items[0].Confidence = %d, want 75", resp.Items[0].Confidence)
 	}
 }
 

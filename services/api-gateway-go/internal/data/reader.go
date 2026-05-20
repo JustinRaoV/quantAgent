@@ -73,9 +73,9 @@ func (r *Reader) GetDataStatus() (DataStatus, error) {
 
 // Decision is the gateway-facing projection of one row in the decisions table.
 // Field names map 1-1 to the JSON shape the frontend consumes
-// (apps/web/src/app/decisions/page.tsx). Confidence is not currently a column
-// in the decisions schema — the audit writer embeds it inside agent_outputs
-// JSON; it's left at zero here until we surface it as its own column.
+// (apps/web/src/app/decisions/page.tsx). Confidence comes from the dedicated
+// column populated by the Python audit writer; pre-existing rows where the
+// column is NULL surface as 0.
 type Decision struct {
 	DecisionID   string  `json:"decision_id"`
 	DecisionTS   string  `json:"decision_ts"`
@@ -98,7 +98,7 @@ func (r *Reader) ListDecisions(offset, limit int) ([]Decision, int, error) {
 
 	rows, err := r.db.Query(
 		`SELECT decision_id, decision_ts, cycle_id, symbol,
-		        action, target_weight, COALESCE(rationale, '')
+		        action, target_weight, confidence, COALESCE(rationale, '')
 		   FROM decisions
 		  ORDER BY decision_ts DESC
 		  LIMIT ? OFFSET ?`,
@@ -112,17 +112,21 @@ func (r *Reader) ListDecisions(offset, limit int) ([]Decision, int, error) {
 	var out []Decision
 	for rows.Next() {
 		var (
-			d  Decision
-			ts time.Time
-			tw sql.NullFloat64
+			d    Decision
+			ts   time.Time
+			tw   sql.NullFloat64
+			conf sql.NullInt64
 		)
 		if err := rows.Scan(&d.DecisionID, &ts, &d.CycleID, &d.Symbol,
-			&d.Action, &tw, &d.Rationale); err != nil {
+			&d.Action, &tw, &conf, &d.Rationale); err != nil {
 			return nil, 0, fmt.Errorf("data: scan decision row: %w", err)
 		}
 		d.DecisionTS = ts.UTC().Format(time.RFC3339)
 		if tw.Valid {
 			d.TargetWeight = tw.Float64
+		}
+		if conf.Valid {
+			d.Confidence = int(conf.Int64)
 		}
 		out = append(out, d)
 	}

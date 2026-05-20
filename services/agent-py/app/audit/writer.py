@@ -59,13 +59,14 @@ def write_decisions(
             """
             INSERT INTO decisions (
                 decision_id, decision_ts, cycle_id, symbol,
-                action, target_weight, agent_inputs, agent_outputs,
+                action, target_weight, confidence,
+                agent_inputs, agent_outputs,
                 rationale, human_action, executed_at,
                 realized_pnl_30d, realized_pnl_90d,
                 benchmark_pnl_30d, benchmark_pnl_90d,
                 prompt_version, llm_models
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, ?, ?)
             """,
             [
                 str(uuid.uuid4()),
@@ -74,6 +75,7 @@ def write_decisions(
                 d.symbol,
                 d.action,
                 d.target_weight,
+                d.confidence,
                 json.dumps(
                     agent_inputs.get(d.symbol, {}),
                     default=str,

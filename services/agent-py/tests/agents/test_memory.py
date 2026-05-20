@@ -39,18 +39,18 @@ def test_memory_with_populated_history():
     base_ts = datetime(2024, 1, 1, 9, 30)
     long_rationale = "A" * 300  # >200 chars so the excerpt-truncate logic is exercised
     rows = [
-        ("d1", base_ts, "cycle1", "600519.SH", "BUY", 0.05,
+        ("d1", base_ts, "cycle1", "600519.SH", "BUY", 0.05, 80,
          None, None, "first call", None, None, 0.04, None, None, None, "pm-v1", None),
-        ("d2", base_ts + timedelta(days=10), "cycle2", "600519.SH", "HOLD", 0.05,
+        ("d2", base_ts + timedelta(days=10), "cycle2", "600519.SH", "HOLD", 0.05, 50,
          None, None, "second call", None, None, -0.01, None, None, None, "pm-v1", None),
-        ("d3", base_ts + timedelta(days=20), "cycle3", "600519.SH", "SELL", 0.0,
+        ("d3", base_ts + timedelta(days=20), "cycle3", "600519.SH", "SELL", 0.0, 70,
          None, None, long_rationale, None, None, None, None, None, None, "pm-v1", None),
         # different symbol — must be ignored
-        ("d4", base_ts + timedelta(days=5), "cycle1", "000001.SZ", "BUY", 0.03,
+        ("d4", base_ts + timedelta(days=5), "cycle1", "000001.SZ", "BUY", 0.03, 60,
          None, None, "other symbol", None, None, 0.02, None, None, None, "pm-v1", None),
     ]
     conn.executemany(
-        "INSERT INTO decisions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO decisions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         rows,
     )
 

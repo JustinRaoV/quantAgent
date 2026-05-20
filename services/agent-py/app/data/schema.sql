@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS decisions (
   symbol         TEXT NOT NULL,
   action         TEXT NOT NULL,
   target_weight  DOUBLE,
+  confidence     INTEGER,
   agent_inputs   JSON,
   agent_outputs  JSON,
   rationale      TEXT,

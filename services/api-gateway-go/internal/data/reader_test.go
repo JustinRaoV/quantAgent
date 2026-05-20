@@ -32,6 +32,7 @@ CREATE TABLE decisions (
   symbol           TEXT NOT NULL,
   action           TEXT NOT NULL,
   target_weight    DOUBLE,
+  confidence       INTEGER,
   agent_inputs     JSON,
   agent_outputs    JSON,
   rationale        TEXT,
@@ -203,15 +204,17 @@ func seedDecisions(t *testing.T, n int) string {
 		_, err := db.Exec(
 			`INSERT INTO decisions (
 				decision_id, decision_ts, cycle_id, symbol,
-				action, target_weight, agent_inputs, agent_outputs,
+				action, target_weight, confidence,
+				agent_inputs, agent_outputs,
 				rationale, prompt_version, llm_models
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			"d-"+itoa(i),
 			"2026-05-01 09:00:"+twoDigit(i),
 			"cycle-1",
 			"60051"+itoa(i%10),
 			[]string{"buy", "sell", "hold"}[i%3],
 			0.05+0.01*float64(i),
+			50+i,
 			"{}",
 			"{}",
 			"rationale "+itoa(i),
@@ -289,6 +292,10 @@ func TestReader_ListDecisions_PaginatesAndReturnsTotal(t *testing.T) {
 	}
 	if items[0].DecisionTS == "" {
 		t.Errorf("items[0].DecisionTS empty")
+	}
+	// confidence (50 + i) for i=11 → 61.
+	if items[0].Confidence != 61 {
+		t.Errorf("items[0].Confidence = %d, want 61", items[0].Confidence)
 	}
 
 	// Offset past the end returns 0 items but the same total.

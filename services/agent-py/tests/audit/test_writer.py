@@ -68,6 +68,45 @@ def test_write_decisions_persists_rows():
     assert models == {"pm": "claude-sonnet"}
 
 
+def test_write_decisions_persists_confidence_column():
+    conn = duckdb.connect(":memory:")
+    migrate(conn)
+
+    decisions = [
+        PMDecision(
+            symbol="600519.SH",
+            action="buy",
+            target_weight=0.07,
+            confidence=82,
+            rationale="conviction buy",
+            contributing_signals={},
+        ),
+        PMDecision(
+            symbol="000001.SZ",
+            action="hold",
+            target_weight=0.0,
+            confidence=35,
+            rationale="mixed signals",
+            contributing_signals={},
+        ),
+    ]
+    write_decisions(
+        conn,
+        cycle_id="cycle-c",
+        decisions=decisions,
+        agent_inputs={},
+        agent_outputs={},
+        prompt_versions={"pm": "pm-v1"},
+        llm_models={"pm": "claude-sonnet"},
+    )
+
+    rows = conn.execute(
+        "SELECT symbol, confidence FROM decisions ORDER BY symbol"
+    ).fetchall()
+    by_symbol = {r[0]: r[1] for r in rows}
+    assert by_symbol == {"600519.SH": 82, "000001.SZ": 35}
+
+
 def test_write_decisions_serializes_provenance():
     conn = duckdb.connect(":memory:")
     migrate(conn)
