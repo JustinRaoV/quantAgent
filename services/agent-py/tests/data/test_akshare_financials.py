@@ -1,9 +1,10 @@
 """Tests for akshare quarterly financials ingestion.
 
-Per stage-3 idiom: NEVER call live akshare. Patch ``akshare.stock_financial_em``
-with fixture DataFrames that mimic the column names akshare actually returns
-(Chinese headers).
+Per stage-3 idiom: NEVER call live akshare. Patch ``akshare.stock_financial_abstract``
+with fixture DataFrames mimicking the wide abstract format (one row per
+indicator, one column per quarter as ``YYYYMMDD`` strings).
 """
+import datetime as _dt
 from unittest.mock import patch
 
 import duckdb
@@ -14,17 +15,25 @@ from app.data.sync import migrate
 
 
 def _fake_akshare_df() -> pd.DataFrame:
-    """Mimic ``ak.stock_financial_em`` raw output (Chinese column headers)."""
+    """Mimic ``ak.stock_financial_abstract`` (wide: indicator × quarter).
+
+    Two quarters of data for the [常用指标] group only — the implementation
+    filters on 选项 so we don't bother synthesizing the other groups.
+
+    Derivation math (asserted in dedicated test below):
+      total_equity = 2.0e11, 资产负债率 = 0.2
+        → total_assets = 2.0e11 / 0.8 = 2.5e11
+        → total_liab   = 2.5e11 * 0.2 = 5.0e10
+      total_equity = 1.9e11, 资产负债率 = 0.208333..
+        → total_assets = 2.4e11, total_liab = 5.0e10
+    """
     return pd.DataFrame(
         {
-            "报告期": ["2024-03-31", "2023-12-31"],
-            "公告日期": ["2024-04-30", "2024-03-30"],
-            "营业总收入": [4.6e10, 1.5e11],
-            "净利润": [2.4e10, 7.5e10],
-            "经营性现金流量净额": [3.0e10, 9.0e10],
-            "资产总计": [2.5e11, 2.4e11],
-            "所有者权益(或股东权益)合计": [2.0e11, 1.9e11],
-            "负债合计": [5.0e10, 5.0e10],
+            "选项":  ["常用指标"] * 5,
+            "指标":  ["净利润", "营业总收入", "经营现金流量净额",
+                     "股东权益合计(净资产)", "资产负债率"],
+            "20240331": [2.4e10, 4.6e10, 3.0e10, 2.0e11, 0.2],
+            "20231231": [7.5e10, 1.5e11, 9.0e10, 1.9e11, 0.20833333],
         }
     )
 
@@ -39,30 +48,26 @@ def test_sync_financials_inserts_rows():
     )
     fake = _fake_akshare_df()
 
-    # ``create=True`` because the exact attribute name varies by akshare
-    # release; we mock the symbol our module imports.
-    with patch("akshare.stock_financial_em", return_value=fake, create=True) as m:
+    # `create=True` because akshare attribute names drift between releases.
+    with patch("akshare.stock_financial_abstract", return_value=fake, create=True) as m:
         sync_financials(conn, "2024-01-01")
 
     assert m.call_count == 1
-    # both reports announce on/after 2024-01-01
+    # Both quarters have announce_date = report_period + 45 days, both ≥ 2024-01-01.
     rows = conn.execute(
         "SELECT symbol, report_period, announce_date, net_profit "
         "FROM financials ORDER BY report_period"
     ).fetchall()
     assert len(rows) == 2
     assert rows[0][0] == "600519.SH"
-    # announce_date preserved as a date (DuckDB returns datetime.date)
-    import datetime as _dt
-
+    # report_period stored as DATE
     assert isinstance(rows[0][2], (_dt.date, _dt.datetime))
-    # 2024-03-31 report
     assert rows[1][1].isoformat().startswith("2024-03-31")
     assert rows[1][3] == 2.4e10
 
 
 def test_sync_financials_filters_by_since():
-    """Reports with announce_date earlier than ``since`` are dropped."""
+    """Reports with derived announce_date earlier than `since` are dropped."""
     conn = duckdb.connect(":memory:")
     migrate(conn)
     conn.execute(
@@ -71,14 +76,61 @@ def test_sync_financials_filters_by_since():
     )
     fake = _fake_akshare_df()
 
-    # ``create=True`` because the exact attribute name varies by akshare
-    # release; we mock the symbol our module imports.
-    with patch("akshare.stock_financial_em", return_value=fake, create=True):
-        # since after the 2024-03-30 announce of Q4 2023 — only Q1 2024 lands
-        sync_financials(conn, "2024-04-01")
+    # announce dates: 2024-05-15 (Q1 24) and 2024-02-14 (Q4 23) at +45d.
+    # since=2024-03-01 keeps only Q1 24.
+    with patch("akshare.stock_financial_abstract", return_value=fake, create=True):
+        sync_financials(conn, "2024-03-01")
 
-    rows = conn.execute(
-        "SELECT report_period FROM financials"
-    ).fetchall()
+    rows = conn.execute("SELECT report_period FROM financials").fetchall()
     assert len(rows) == 1
     assert rows[0][0].isoformat().startswith("2024-03-31")
+
+
+def test_sync_financials_derives_total_assets_and_liab():
+    """total_assets = 股东权益 / (1 - 资产负债率); total_liab = total_assets * 资产负债率."""
+    conn = duckdb.connect(":memory:")
+    migrate(conn)
+    conn.execute(
+        "INSERT INTO universe VALUES "
+        "('600519.SH', '贵州茅台', 'SH', '白酒', '2001-08-27', NULL)"
+    )
+    fake = _fake_akshare_df()
+
+    with patch("akshare.stock_financial_abstract", return_value=fake, create=True):
+        sync_financials(conn, "2023-01-01")
+
+    rows = conn.execute(
+        "SELECT report_period, total_equity, total_assets, total_liab "
+        "FROM financials ORDER BY report_period"
+    ).fetchall()
+    # Q4 23: equity=1.9e11, ratio=0.20833333 → assets≈2.4e11, liab≈5.0e10
+    assert rows[0][1] == 1.9e11
+    assert abs(rows[0][2] - 2.4e11) < 1e7
+    assert abs(rows[0][3] - 5.0e10) < 1e7
+    # Q1 24: equity=2.0e11, ratio=0.2 → assets=2.5e11, liab=5.0e10
+    assert rows[1][1] == 2.0e11
+    assert abs(rows[1][2] - 2.5e11) < 1e6
+    assert abs(rows[1][3] - 5.0e10) < 1e6
+
+
+def test_sync_financials_drops_degenerate_ratio():
+    """资产负债率 == 1.0 is degenerate (division by zero); row must be dropped."""
+    conn = duckdb.connect(":memory:")
+    migrate(conn)
+    conn.execute(
+        "INSERT INTO universe VALUES "
+        "('600519.SH', '贵州茅台', 'SH', '白酒', '2001-08-27', NULL)"
+    )
+    bad = pd.DataFrame(
+        {
+            "选项":  ["常用指标"] * 5,
+            "指标":  ["净利润", "营业总收入", "经营现金流量净额",
+                     "股东权益合计(净资产)", "资产负债率"],
+            "20240331": [2.4e10, 4.6e10, 3.0e10, 2.0e11, 1.0],
+        }
+    )
+    with patch("akshare.stock_financial_abstract", return_value=bad, create=True):
+        sync_financials(conn, "2023-01-01")
+
+    rows = conn.execute("SELECT COUNT(*) FROM financials").fetchone()
+    assert rows[0] == 0

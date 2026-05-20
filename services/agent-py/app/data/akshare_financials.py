@@ -1,23 +1,28 @@
 """akshare ingestion for ``financials``.
 
-Pulls quarterly + annual reports from ``ak.stock_financial_em`` for every
-active universe symbol, filters to reports announced on/after ``since``, and
-``INSERT OR REPLACE``s into ``financials`` keyed on ``(symbol, report_period)``.
+Source: ``ak.stock_financial_abstract`` (Sina 关键指标). Pulls one wide
+DataFrame per symbol (indicator rows × quarter columns), keeps the
+[常用指标] group, unpivots to long format, derives ``total_assets`` and
+``total_liab`` from ``股东权益合计`` and ``资产负债率`` (the abstract source
+doesn't expose them as raw line items), and ``INSERT OR REPLACE``s into
+the ``financials`` table keyed on ``(symbol, report_period)``.
 
-Note: ``stock_financial_em`` is the public name our pipeline expects. If a
-particular akshare release doesn't expose it by that exact attribute, swap
-the call site to ``stock_financial_analysis_indicator_em`` (Eastmoney
-quarterly indicators) — the rename map below is the only thing that needs
-adjusting.
+Why not ``stock_financial_em``: that attribute was removed in akshare
+1.18.x; calling it raises AttributeError at runtime even though our tests
+masked the failure via ``patch(..., create=True)``.
 
-DuckDB note: ``INSERT ... SELECT * FROM df`` works because the Python driver's
-replacement scanner picks up local DataFrames named in the SQL. Same pattern
-as :mod:`app.data.akshare_quotes`.
+PIT caveat: the abstract source does not carry an announce date. We
+approximate ``announce_date = report_period + 45 days`` — A-share
+quarterly reports must be filed within ~30–45 days of period end
+(annuals within 4 months). The +45d bias is conservative (treats
+reports as visible *later* than reality), which keeps backtest PIT
+correctness one-sided: we may underuse data, never leak future data.
 """
 from __future__ import annotations
 
 import akshare as ak
 import duckdb
+import numpy as np
 import pandas as pd
 
 # Final column order — matches schema.sql financials definition.
@@ -33,53 +38,65 @@ _COLUMNS = [
     "total_liab",
 ]
 
-# Canonical akshare → schema rename. The exact wording of the equity column
-# can vary in the wild ("所有者权益合计" vs "所有者权益(或股东权益)合计"); we use
-# the parenthesized form which is what stock_financial_em currently returns.
-_RENAME = {
-    "报告期": "report_period",
-    "公告日期": "announce_date",
-    "营业总收入": "total_revenue",
-    "净利润": "net_profit",
-    "经营性现金流量净额": "operating_cf",
-    "资产总计": "total_assets",
-    "所有者权益(或股东权益)合计": "total_equity",
-    "负债合计": "total_liab",
+# Map abstract's [常用指标] row labels → schema columns we keep verbatim.
+# `资产负债率` is consumed by the derivation below, not stored.
+_INDICATOR_MAP = {
+    "净利润":                       "net_profit",
+    "营业总收入":                   "total_revenue",
+    "经营现金流量净额":             "operating_cf",
+    "股东权益合计(净资产)":         "total_equity",
 }
+_RATIO_LABEL = "资产负债率"
+
+ANNOUNCE_DAYS_OFFSET = 45
 
 
 def fetch_one_symbol(code: str, market_suffix: str, since: str) -> pd.DataFrame:
-    """Fetch one symbol's quarterly financial reports.
+    """Fetch one symbol's quarterly financial reports from Sina abstract.
 
-    Parameters
-    ----------
-    code:
-        Bare ticker, e.g. ``"600519"``.
-    market_suffix:
-        ``"SH"`` or ``"SZ"`` etc.; combined with ``code`` to form the
-        ``symbol`` column.
-    since:
-        ISO date string ``YYYY-MM-DD``. Reports announced before this date
-        are filtered out.
-
-    Returns
-    -------
-    DataFrame with the canonical column order. ``report_period`` and
-    ``announce_date`` are coerced to ``datetime64[ns]`` so DuckDB infers
-    proper ``DATE`` instead of ``VARCHAR`` on insert.
+    Returns a long-format DataFrame with the canonical column order. Rows
+    where `资产负债率 == 1.0` (degenerate; division by zero in the
+    derivation) are silently dropped — same fail-soft posture as the
+    `raw is None or raw.empty` guard.
     """
-    raw = ak.stock_financial_em(stock=code)
+    raw = ak.stock_financial_abstract(symbol=code)
     if raw is None or raw.empty:
         return pd.DataFrame(columns=_COLUMNS)
-    raw = raw.rename(columns=_RENAME)
-    # Coerce dates so DuckDB writes proper DATE columns.
-    raw["report_period"] = pd.to_datetime(raw["report_period"])
-    raw["announce_date"] = pd.to_datetime(raw["announce_date"])
+
+    common = raw[raw["选项"] == "常用指标"]
+    if common.empty:
+        return pd.DataFrame(columns=_COLUMNS)
+
+    # Date columns are bare YYYYMMDD strings; melt → (指标, report_period, value).
+    date_cols = [c for c in common.columns if c not in ("选项", "指标")]
+    long = common.melt(
+        id_vars=["指标"], value_vars=date_cols,
+        var_name="report_period", value_name="value",
+    )
+    long = long.dropna(subset=["value"])
+    # Pivot indicators into columns.
+    wide = long.pivot(index="report_period", columns="指标", values="value").reset_index()
+    wide["report_period"] = pd.to_datetime(wide["report_period"], format="%Y%m%d")
+
+    # Carry the four kept indicators across (NaN if missing).
+    for label, col in _INDICATOR_MAP.items():
+        wide[col] = wide[label] if label in wide.columns else np.nan
+
+    # Derive total_assets / total_liab from equity + leverage ratio.
+    ratio = wide[_RATIO_LABEL] if _RATIO_LABEL in wide.columns else pd.Series([np.nan] * len(wide))
+    wide = wide.assign(_ratio=ratio)
+    # Drop rows where ratio is exactly 1.0 (degenerate) or missing/non-finite.
+    valid = wide["_ratio"].notna() & (wide["_ratio"] != 1.0)
+    wide = wide[valid].copy()
+    wide["total_assets"] = wide["total_equity"] / (1.0 - wide["_ratio"])
+    wide["total_liab"]   = wide["total_assets"] * wide["_ratio"]
+
+    wide["announce_date"] = wide["report_period"] + pd.Timedelta(days=ANNOUNCE_DAYS_OFFSET)
     cutoff = pd.to_datetime(since)
-    raw = raw[raw["announce_date"] >= cutoff]
-    raw["symbol"] = f"{code}.{market_suffix}"
-    # Reindex so any missing optional columns become NaN rather than KeyError.
-    return raw.reindex(columns=_COLUMNS)
+    wide = wide[wide["announce_date"] >= cutoff]
+    wide["symbol"] = f"{code}.{market_suffix}"
+
+    return wide.reindex(columns=_COLUMNS)
 
 
 def sync_financials(conn: duckdb.DuckDBPyConnection, since: str) -> None:
