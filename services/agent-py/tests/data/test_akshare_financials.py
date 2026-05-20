@@ -134,3 +134,63 @@ def test_sync_financials_drops_degenerate_ratio():
 
     rows = conn.execute("SELECT COUNT(*) FROM financials").fetchone()
     assert rows[0] == 0
+
+
+def test_sync_financials_drops_negative_equity_firm():
+    """资产负债率 > 1.0 means equity < 0 (distressed firm); row must be dropped.
+
+    Out of scope for the Phase 1 fundamental signal — silently emitting
+    negative ``total_assets`` from ``equity / (1 - 1.5)`` would surprise
+    downstream analysts.
+    """
+    conn = duckdb.connect(":memory:")
+    migrate(conn)
+    conn.execute(
+        "INSERT INTO universe VALUES "
+        "('600519.SH', '贵州茅台', 'SH', '白酒', '2001-08-27', NULL)"
+    )
+    bad = pd.DataFrame(
+        {
+            "选项":  ["常用指标"] * 5,
+            "指标":  ["净利润", "营业总收入", "经营现金流量净额",
+                     "股东权益合计(净资产)", "资产负债率"],
+            "20240331": [-1.0e10, 4.6e10, -2.0e10, -5.0e10, 1.5],
+        }
+    )
+    with patch("akshare.stock_financial_abstract", return_value=bad, create=True):
+        sync_financials(conn, "2023-01-01")
+
+    rows = conn.execute("SELECT COUNT(*) FROM financials").fetchone()
+    assert rows[0] == 0
+
+
+def test_sync_financials_dedupes_duplicate_indicator_rows():
+    """Sina occasionally returns two rows for the same (指标, quarter) after a restatement.
+
+    Without dedup, ``DataFrame.pivot`` raises ``ValueError: Index contains
+    duplicate entries``. We keep the *last* row and emit one row per quarter.
+    """
+    conn = duckdb.connect(":memory:")
+    migrate(conn)
+    conn.execute(
+        "INSERT INTO universe VALUES "
+        "('600519.SH', '贵州茅台', 'SH', '白酒', '2001-08-27', NULL)"
+    )
+    # Duplicate the 净利润 row: first value 1.0e10 (stale), second 2.4e10 (restated).
+    dup = pd.DataFrame(
+        {
+            "选项":  ["常用指标"] * 6,
+            "指标":  ["净利润", "净利润", "营业总收入", "经营现金流量净额",
+                     "股东权益合计(净资产)", "资产负债率"],
+            "20240331": [1.0e10, 2.4e10, 4.6e10, 3.0e10, 2.0e11, 0.2],
+        }
+    )
+    with patch("akshare.stock_financial_abstract", return_value=dup, create=True):
+        sync_financials(conn, "2023-01-01")
+
+    rows = conn.execute(
+        "SELECT report_period, net_profit FROM financials ORDER BY report_period"
+    ).fetchall()
+    assert len(rows) == 1
+    # Kept the *last* duplicate (restated value), not the stale first.
+    assert rows[0][1] == 2.4e10
