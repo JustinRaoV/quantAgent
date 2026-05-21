@@ -37,7 +37,7 @@ def main() -> None:
     p.add_argument(
         "--monthly-cap-cny",
         type=float,
-        default=float(os.getenv("LLM_BUDGET_CNY", "3000")),
+        default=float(os.getenv("LLM_BUDGET_CNY", "1000")),
         help="LLM monthly spend cap; matches BudgetedLLMClient default",
     )
     args = p.parse_args()

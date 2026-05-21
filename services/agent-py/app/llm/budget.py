@@ -21,7 +21,7 @@ class BudgetedLLMClient:
         self,
         inner: LLMClient,
         conn: duckdb.DuckDBPyConnection,
-        monthly_cap_cny: float = 3000.0,
+        monthly_cap_cny: float = 1000.0,
     ):
         self.inner = inner
         self.conn = conn

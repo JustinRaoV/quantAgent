@@ -71,25 +71,37 @@ This is not "AI as filter" or "AI as advisor". This is "AI as the analyst team y
 
 Different agents have different reasoning demands. Using the same model for everything is wasteful.
 
-| Agent | Job | Recommended model | Per-call cost (est.) | Calls / day live |
-|---|---|---|---|---|
-| Fundamental | Read structured financials, output score + thesis | Haiku 4.5 | ¥0.005 | 50 |
-| Technical | Compute regime + key levels from indicator inputs | Haiku 4.5 | ¥0.005 | 50 |
-| News | Read 5-20 headlines, classify sentiment + events | Haiku 4.5 | ¥0.005 | 50 |
-| Industry | Synthesize macro + sector context | Haiku 4.5 | ¥0.005 | 50 |
-| Bull (debate) | Build adversarial thesis | Sonnet 4.6 | ¥0.025 | 50 (×3 rounds: 150) |
-| Bear (debate) | Build counter-thesis | Sonnet 4.6 | ¥0.025 | (counted in Bull's 150) |
-| Risk Officer | Combine hard rules + qualitative judgment | Sonnet 4.6 | ¥0.025 | 50 |
-| Portfolio Manager | Final allocator across all candidates with portfolio constraints | Opus 4.7 | ¥0.10 | 1 (portfolio-level) |
-| Memory | DB read only — no LLM call | n/a | ¥0 | n/a |
+| Agent | Job | Model | Approx tokens per call (in / out) |
+|---|---|---|---|
+| Fundamental | Read structured financials, output score + thesis | Haiku 4.5 | 1 500 / 400 |
+| Technical | Compute regime + key levels from indicator inputs | Haiku 4.5 | 1 500 / 400 |
+| News | Read 5-20 headlines, classify sentiment + events | Haiku 4.5 | 1 500 / 400 |
+| Industry | Synthesize macro + sector context | Haiku 4.5 | 1 500 / 400 |
+| Bull (debate) | Build adversarial thesis (1 call/symbol — sequential 3-round debate is folded into a single call per side) | Sonnet 4.6 | 2 500 / 600 |
+| Bear (debate) | Build counter-thesis seeing Bull's output | Sonnet 4.6 | 2 500 / 600 |
+| Risk Officer | Combine hard rules + qualitative judgment | Sonnet 4.6 | 3 000 / 300 |
+| Portfolio Manager | One batched call sees every candidate's full bundle | Opus 4.7 | 12 000 / 1 500 (scales with cycle size) |
+| Memory | DB read only — no LLM call | n/a | — |
 
-**Daily live cost** (conservative): 200 Haiku × ¥0.005 + 150 Sonnet × ¥0.025 + 50 Sonnet × ¥0.025 + 1 Opus × ¥0.10 = **¥6.10/day → ~¥185/month**.
+### Cost reality (calibrated against S3 spike, 2026-05-15)
 
-**Backtest cost (one full 60-month sweep)**: ¥6.10 × 60 = **~¥370 per sweep**.
+The original estimates in this section assumed analyst calls at ¥0.005 each and a Sonnet debate at ¥0.025 — those numbers were aspirational, not measured. The S3 spike calculation against actual model pricing (Haiku 3/15, Sonnet 15/75, Opus 105/525 USD per 1M tokens; USD→CNY at 7.2) using the realistic prompt sizes above produced **¥3.46 per ticker per cycle**, ~30× the original ¥0.12 target.
 
-**Phase 1 LLM budget cap**: ¥3,000 (covers ~5 backtest sweeps + 1 month of live experimentation). Track via `llm/budget.py` which records every call's cost and refuses to start new pipelines if monthly cap is exceeded.
+That number is structural — it comes from the prompt sizes, not from spike artifacts. See `docs/superpowers/spike-report.md` §S3 for the per-agent breakdown.
 
-Model choice is **configurable per agent** via env vars (`AGENT_FUNDAMENTAL_MODEL=haiku`, etc.) so the user can override based on observed quality vs cost on real workloads.
+**Cost at production cycle size (50 candidates):**
+
+| Lane | Math | Result |
+|---|---|---|
+| One cycle (50 candidates) | 50 × ¥3.46 | **~¥175** |
+| Live, one cycle per trading day | ¥175 × 22 | **~¥3 850 / month** |
+| One full 60-month backtest sweep | ¥175 × 60 | **~¥10 500** |
+
+**Phase 1 default budget cap: ¥1 000 / month.** This is "experiment budget" — enough for ~5 production-size cycles or hundreds of small single-ticker probes while iterating prompts. It is NOT enough for unattended daily live trading; that mode requires explicitly overriding `LLM_BUDGET_CNY` to ~¥5 000 (live) or ~¥12 000 (one backtest sweep), opt-in via env so a runaway loop can't drain the account.
+
+The cap is enforced by `app/llm/budget.py:BudgetedLLMClient`: each call writes to `llm_calls`, and any call that would push the rolling-month sum over the cap raises `BudgetExceeded` before the API hit.
+
+Model tier per agent is **configurable via env** (`AGENT_<NAME>_TIER=haiku|sonnet|opus`). If a future calibration shows debate quality is fine on Haiku, demoting bull/bear/risk from Sonnet would cut ~¥1.30/ticker (~38%) — the biggest single lever available without touching prompts.
 
 ## Architecture
 

@@ -329,6 +329,32 @@ Action: flag this in Stage 4 prompt sizing review. The mock spike has done
 its job — it surfaced a sizing inconsistency between the task spec and the
 plan target before any real API tokens were burned.
 
+### Resolution (2026-05-20, Phase B close-out)
+
+Picked option **(c) update the target to match reality**: the spec's
+¥0.12/ticker number was aspirational, not measured, and the prompt sizes
+that produce ¥3.46 are the ones the agents actually need. Closing the gap by
+shrinking prompts (option a) or demoting tiers (option b) was deferred —
+both are levers we can still pull once we have audit data showing where
+quality vs cost actually trades off.
+
+Concrete updates landed in this resolution:
+
+- `docs/superpowers/specs/2026-05-14-self-trading-pivot-design.md`
+  §"LLM model tiering & cost budget" rewritten with the calibrated
+  ¥3.46/ticker number and the production-cycle / live / backtest
+  derivations.
+- Phase 1 default monthly cap dropped from ¥3 000 → ¥1 000 across the four
+  hard-coded defaults (`app/llm/budget.py`, `app/main.py`,
+  `app/pipeline/__main__.py`, `app/backtest/__main__.py`). At ¥1 000 the
+  budget guard becomes a real safety net for experimentation; daily live
+  trading or a backtest sweep now requires an explicit
+  `LLM_BUDGET_CNY=…` opt-in.
+- Demoting bull/bear/risk to Haiku via the existing
+  `AGENT_<NAME>_TIER` env hooks remains the biggest single cost lever
+  (~¥1.30/ticker savings); flagged in the spec for revisit after we have
+  enough audit data to compare debate quality across tiers.
+
 ### What the mock run did verify
 
 - **Call count invariant:** 10 tickers × 7 per-ticker agents (4 analysts +

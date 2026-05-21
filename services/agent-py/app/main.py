@@ -90,7 +90,7 @@ async def _run_pipeline_background(cycle_id: str, as_of: date) -> None:
         inner = LLMClient()
         llm = BudgetedLLMClient(
             inner, conn,
-            monthly_cap_cny=float(os.getenv("LLM_BUDGET_CNY", "3000")),
+            monthly_cap_cny=float(os.getenv("LLM_BUDGET_CNY", "1000")),
         )
         agents = Agents(
             fundamental=FundamentalAnalyst(llm),
