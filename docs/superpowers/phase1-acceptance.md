@@ -260,3 +260,35 @@ Within plan target (40-60 commits).
 5. **`gofmt` whitespace nit** in
    `services/api-gateway-go/internal/data/reader_test.go` (struct field
    alignment). Cosmetic; not failing tests. Run `gofmt -w` to fix.
+
+## Phase 1 close-out (2026-05-20)
+
+Spec: `docs/superpowers/specs/2026-05-20-phase1-closeout-design.md`.
+Plan: `docs/superpowers/plans/2026-05-20-phase1-closeout-plan.md`.
+
+The close-out swept the three blockers that prevented a real Phase 1 cycle
+from running:
+
+- **Gap #4 (`stock_financial_em` AttributeError) — RESOLVED** by `4b2a32e`
+  + `4f9ce4d`. `sync_financials` now calls `ak.stock_financial_abstract`,
+  unpivots the wide [常用指标] block, and derives `total_assets` / `total_liab`
+  from `股东权益合计` and `资产负债率`. `announce_date` is approximated as
+  `report_period + 45 days` (conservative — never leaks future data).
+  Unblocks live run of acceptance §3.
+- **Gap #1 (`/api/v1/pipeline/run` missing) — RESOLVED** by `c81135d` (Python
+  FastAPI fire-and-forget) + `df165f8` (Go gateway reverse proxy) + `2a141c4`
+  (cycle_id filter on /decisions so the dashboard can poll its own cycle) +
+  `444fed0` (dashboard "运行一次" button + poll loop). Unblocks §6 / §7 / §8
+  once the user has an `ANTHROPIC_API_KEY` and a bootstrapped DuckDB.
+- **Legacy 7-role agent retired** by `751a16f` — `stock_analysis_agent.py`,
+  `strategy_agent.py`, and the `/strategy` `/analyze` `/chat` endpoints are
+  gone. `services/agent-py/app/main.py` now exposes only `/healthz` +
+  `/pipeline/run`.
+
+Test counts at close-out HEAD `751a16f`:
+Python `172 passed`, Go all packages green (incl. new
+`internal/module/pipeline_run`), web `npm run build` clean.
+
+Acceptance items still PENDING are the live-infra ones (§5 launchd install,
+§7 universe-wide live run wall-time, §9 backtest live run) — all user-side
+actions that don't change with code work.
