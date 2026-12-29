@@ -14,11 +14,17 @@ type Snapshot = {
   starred: boolean
   star: () => void
   open: () => void
+  history?: (symbol: string) => void
   months: number
   period: (m: number) => void
 }
 
-function MiniChart({ row, months, period }: Pick<Snapshot, "row" | "months" | "period">) {
+function MiniChart({
+  row,
+  months,
+  period,
+  history,
+}: Pick<Snapshot, "row" | "months" | "period" | "history">) {
   const [zoom, select] = useState<Zoom | null>(null)
   const [loaded, put] = useState<{ source: Security; data?: ChartData }>()
   // Only fetch local history when the selection settles. Never show a late
@@ -49,28 +55,30 @@ function MiniChart({ row, months, period }: Pick<Snapshot, "row" | "months" | "p
   }, [data, months, zoom, row.kind])
   return (
     <div className="sc-peek-curve">
-      <div className="segments" role="group" aria-label="预览周期">
-        {ranges
-          .filter(([n]) => n !== 36 && n !== 60)
-          .map(([n, label]) => (
-            <button
-              key={n}
-              aria-label={"预览 " + label}
-              aria-pressed={!zoom && n === months}
-              onClick={() => {
-                period(n)
-                select(null)
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        {zoom && (
-          <IconButton title="恢复预览范围" onClick={() => select(null)}>
-            <RotateCcw />
-          </IconButton>
-        )}
-      </div>
+      {chart && (
+        <div className="segments" role="group" aria-label="预览周期">
+          {ranges
+            .filter(([n]) => n !== 36 && n !== 60)
+            .map(([n, label]) => (
+              <button
+                key={n}
+                aria-label={"预览 " + label}
+                aria-pressed={!zoom && n === months}
+                onClick={() => {
+                  period(n)
+                  select(null)
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          {zoom && (
+            <IconButton title="恢复预览范围" onClick={() => select(null)}>
+              <RotateCcw />
+            </IconButton>
+          )}
+        </div>
+      )}
       {chart ? (
         <>
           <Interactive data={chart} candles={false} zoom={select} tall={false} />
@@ -89,7 +97,12 @@ function MiniChart({ row, months, period }: Pick<Snapshot, "row" | "months" | "p
               读取日线
             </>
           ) : data ? (
-            "本机暂无可用日线"
+            <>
+              <b>还没有这只标的的日线</b>
+              <Button tone="soft" disabled={!history} onClick={() => history?.(row.symbol)}>
+                联网补齐 {row.symbol} 走势
+              </Button>
+            </>
           ) : (
             "未能读取本机日线，可打开详情重试"
           )}
@@ -101,7 +114,7 @@ function MiniChart({ row, months, period }: Pick<Snapshot, "row" | "months" | "p
 
 const fund: Column[] = ["amount", "cost", "premium", "iopv", "indexPE", "indexPB"]
 const stock: Column[] = ["amount", "turnover", "pe", "pb", "roe", "profitGrowth"]
-export function Preview({ row: r, asOf, star, starred, open, months, period }: Snapshot) {
+export function Preview({ row: r, asOf, star, starred, open, months, period, history }: Snapshot) {
   const etf = r.kind === "etf"
   const warning = !r.price
     ? "快照缺少价格"
@@ -146,7 +159,7 @@ export function Preview({ row: r, asOf, star, starred, open, months, period }: S
         </small>
       </div>
       {warning && <strong className="sc-peek-warning">{warning}</strong>}
-      <MiniChart row={r} months={months} period={period} />
+      <MiniChart row={r} months={months} period={period} history={history} />
       <dl>
         {(etf ? fund : stock).map((k) => (
           <div key={k}>

@@ -41,8 +41,9 @@ def exercise(base: str, ticket: str):
 
     state = json.loads(request("/api/state", token=token))
     assert not state["portfolio"]["accounts"]
-    sample = json.loads(request("/api/practice", token=token))
-    assert sample["synthetic"] is True and len(sample["curve"]) == 522
+    sample = json.loads(request("/api/lab/allocation/cadence", token=token))
+    assert sample["synthetic"] is True and len(sample["rows"]) == 3
+    assert all(len(row["curve"]) == 522 for row in sample["rows"])
     request("/api/accounts", {"name": "试用账户", "balance": "123.01"}, token=token)
     state = json.loads(request("/api/state", token=token))
     assert state["portfolio"]["value"] == "123.01"

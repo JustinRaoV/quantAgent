@@ -21,7 +21,8 @@ import {
   type Security,
   type Sync,
 } from "./model"
-import { ScoreBreakdown, PremiumWarning, type Preferences } from "./Match"
+import { ScoreBreakdown, PremiumWarning } from "./Match"
+import { type Preferences } from "./preferences"
 import { ComparisonChart } from "./ComparisonChart"
 import { ComparisonTable } from "./ComparisonTable"
 
@@ -42,8 +43,7 @@ export interface InspectProps {
   configure: () => void
   deep: Deep
   busy: boolean
-  failure: string
-  retry?: () => void
+  feedback?: React.ReactNode
   sync: Sync
   syncing: boolean
   watch: Set<string>
@@ -95,6 +95,9 @@ export function Inspect(p: InspectProps) {
   const rows = charts.length ? charts.map((d) => d.item) : items
   const disabled = p.busy || p.syncing
   const canStudy = etf && !items.some((x) => x.cash)
+  const missing = charts.filter((d) => !d.chart?.rows.length).map((d) => d.item.symbol)
+  const needsHistory = missing.length > 0 && !error
+  const showMetrics = tab === "指标" || (tab === "走势" && needsHistory)
   const same = groupKey(first) && items.every((x) => groupKey(x) === groupKey(first))
   const subtitle = single
     ? [first.symbol, first.board, first.currency, first.tracker || first.industry, first.indexCode]
@@ -264,9 +267,9 @@ export function Inspect(p: InspectProps) {
           </ActionGroup>
         )}
 
-        {(!etf || canStudy) && (!reader || (!single && !p.basket.length && items.every(studyable))) && (
+        {items.every(studyable) && (!reader || (!single && !p.basket.length)) && (
           <Button
-            tone="solid"
+            tone={needsHistory ? "quiet" : "solid"}
             busy={p.busy}
             disabled={disabled}
             onClick={() => deep(symbols, etf ? "lab" : "mixed")}
@@ -294,29 +297,31 @@ export function Inspect(p: InspectProps) {
           </div>
         </div>
       )}
-      {p.failure && (
-        <div className="sc-inline-error">
-          <ErrorLine error={p.failure} />
-          {p.retry && (
-            <Button disabled={disabled} onClick={p.retry}>
-              联网核对并继续
-            </Button>
-          )}
-        </div>
-      )}
+      {p.feedback}
       {error ? (
         <div className="sc-inline-error">
           <ErrorLine error={error} />
           <Button onClick={() => again((x) => x + 1)}>重新读取</Button>
         </div>
       ) : null}
-      {p.syncing && (
-        <p className="sc-footnote" role="status">
-          正在核对数据，完成后自动显示最新结果。
-        </p>
+      {needsHistory && !p.syncing && (showMetrics || tab === "净值拆解") && (
+        <div className="sc-load-history">
+          <div>
+            <b>{single ? "本机还没有这只标的的走势" : "缺少 " + missing.length + " 只标的的日线"}</b>
+            <p>
+              {missing.join("、")} · {etf ? "同时核对基金费率与净值" : "仅下载所选股票的历史行情"}。
+              {tab === "走势" && "可先查看下方指标。"}
+            </p>
+          </div>
+          <Button tone="solid" disabled={disabled} onClick={() => void p.sync("history", missing)}>
+            <RefreshCw />
+            联网补齐 {missing.length} 只历史
+          </Button>
+        </div>
       )}
       {tab === "走势" &&
         !error &&
+        !needsHistory &&
         (!charts.length ? (
           <div className="sc-empty">
             <LoaderCircle className="spin" />
@@ -325,7 +330,7 @@ export function Inspect(p: InspectProps) {
         ) : (
           <ComparisonChart key={key} charts={charts} prefs={prefs} reader={reader} />
         ))}
-      {tab === "指标" && (
+      {showMetrics && (
         <>
           {single && etf && first.peer && (
             <ScoreBreakdown r={first} prefs={prefs} ratings={ratings} day={p.day} asOf={p.asOf} />
@@ -333,6 +338,8 @@ export function Inspect(p: InspectProps) {
           <ComparisonTable
             key={key}
             items={rows}
+            testOne={single ? undefined : (r) => void deep([r.symbol], etf ? "lab" : "mixed")}
+            disabled={disabled}
             prefs={prefs}
             ratings={ratings}
             configure={p.configure}

@@ -1,416 +1,287 @@
 .market-start {
-  width: min(100%, 1190px);
-  margin: clamp(25px, calc(25vh - 150px), 140px) auto 36px;
+  width: min(100%, 1150px);
+  margin: clamp(15px, calc(31vh - 162px), 158px) auto 36px;
   display: grid;
-  grid-template-columns: minmax(350px, 0.78fr) minmax(460px, 1.2fr);
+  grid-template-columns: minmax(318px, 0.77fr) minmax(455px, 1.15fr);
   align-items: center;
-  gap: clamp(32px, 5vw, 84px);
-}
-.start-guide {
-  padding-left: clamp(0px, calc(10vw - 100px), 25px);
+  gap: clamp(28px, 6vw, 92px);
 }
 .start-local,
-.practice-head span,
-.practice-weights span {
-  display: inline-flex;
+.start-actions,
+.starter-budget header,
+.starter-budget footer,
+.starter-schedule,
+.starter-schedule label {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
 }
 .start-local {
   color: var(--brand);
   font-size: 13px;
-  font-weight: 590;
-  gap: 8px;
+  font-weight: 600;
 }
 .start-local svg.lucide {
   width: 17px;
   height: 17px;
 }
 .start-guide h2 {
-  font-size: clamp(27px, 2.4vw, 36px);
-  line-height: 1.3;
-  margin: 10px 0;
+  font-size: clamp(28px, 2.45vw, 36px);
   letter-spacing: -0.03em;
-  font-weight: 720;
+  line-height: 1.35;
+  margin: 8px 0;
+  font-weight: 700;
 }
 .start-guide p {
-  font-size: 14px;
-  line-height: 1.76;
   color: var(--muted);
+  line-height: 1.7;
+  font-size: 14px;
   max-width: 27em;
   text-wrap: pretty;
 }
 .m-options {
   display: grid;
-  gap: 10px;
-  margin-top: 26px;
+  margin-block: 21px 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  overflow: hidden;
 }
 .m-options button {
   display: grid;
-  grid-template-columns: 38px 1fr 18px;
+  grid-template-columns: 36px 1fr 16px;
   align-items: center;
   text-align: left;
-  gap: 13px;
-  min-height: 82px;
-  padding: 13px 17px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  gap: 14px;
+  padding: 15px 17px;
+  background: transparent;
   color: var(--ink);
-  transition:
-    background-color 140ms,
-    border-color 140ms;
+  outline-offset: -3px;
+  transition: background-color 140ms;
 }
-.m-options button:hover {
-  border-color: var(--highlight);
-  background: color-mix(in srgb, var(--surface) 60%, var(--tint));
+.m-options button + button {
+  border-top: 1px solid var(--border);
+}
+.m-options button:hover,
+.starter-assets button:is(:hover, :focus-visible) {
+  background: var(--tint);
 }
 .m-options button > svg.lucide:first-child {
-  height: 38px;
-  width: 38px;
+  width: 36px;
+  height: 36px;
   padding: 8px;
-  background: var(--good-bg);
-  color: var(--good);
-  border-radius: 11px;
+  color: white;
+  border-radius: 10px;
+  background: var(--solid);
+}
+.m-options button:nth-child(2) > svg.lucide:first-child {
+  background: #108777;
 }
 .m-options button:last-child > svg.lucide:first-child {
-  background: var(--purple-bg);
-  color: var(--purple);
+  background: #7650c3;
 }
 .m-options button > svg.lucide:last-child {
-  height: 16px;
+  color: var(--muted);
   width: 16px;
-}
-.m-options button:first-child {
-  color: white;
-  background: var(--solid);
-  border-color: transparent;
-}
-.m-options button:first-child:hover {
-  background: var(--solid-hover);
-}
-.m-options button:first-child > svg.lucide:first-child {
-  background: #ffffff26;
-  color: inherit;
 }
 .m-options b {
-  font-weight: 630;
   font-size: 15px;
+  font-weight: 620;
 }
-.m-options small {
+.m-options small,
+.starter-budget small {
   display: block;
+  margin-top: 4px;
+  font-weight: 400;
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.5;
-  margin-top: 3px;
-}
-.m-options button:first-child small {
-  color: white;
 }
 .start-actions {
-  display: flex;
+  gap: 20px;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0 24px;
-  margin-top: 17px;
+  margin-top: 15px;
 }
-.start-actions .button.link {
-  font-weight: 550;
+.start-full + .start-actions {
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+  padding-top: 9px;
 }
-.practice {
-  --plot: var(--line);
-  min-width: 0;
-  border-radius: 24px;
-  background: linear-gradient(
-    164deg,
-    color-mix(in srgb, var(--tint) 39%, var(--surface)),
-    var(--surface) 31%
-  );
+.starter-budget {
+  container-type: inline-size;
+  background: var(--surface);
   border: 1px solid var(--border);
-  box-shadow:
-    0 12px 42px -24px #172d5d2a,
-    var(--shadow);
-  padding: clamp(21px, 2.2vw, 34px);
-  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+  padding: clamp(20px, 2.35vw, 34px);
 }
-.practice.pending {
-  display: grid;
-  place-content: center;
-  min-height: 450px;
-}
-.practice-head,
-.practice-title,
-.practice-axis,
-.practice-footer,
-.practice-months {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+.starter-budget header,
+.starter-schedule,
+.starter-budget footer {
   justify-content: space-between;
 }
-.practice-head span {
-  color: var(--brand);
-  font-weight: 610;
-  font-size: 13px;
+.starter-budget h3 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  font-weight: 650;
 }
-.practice-head span svg.lucide {
-  width: 16px;
-  height: 16px;
-}
-.practice-head select {
-  width: auto;
-  border-radius: 9px;
-  padding: 0 7px;
-  min-height: 32px;
-  height: 32px;
-  font-size: 12px;
-  font-weight: 560;
-  background: var(--surface);
-}
-.practice-title {
-  margin: 14px 0 6px;
-}
-.practice-title h3 {
-  color: var(--ink);
-  font-size: clamp(20px, 1.85vw, 27px);
-  letter-spacing: -0.022em;
-  font-weight: 665;
-}
-.practice-weights {
+.starter-distribution {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  font-size: 12px;
-  color: var(--text);
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(16px, 5cqw, 36px);
+  margin-block: 26px;
 }
-.practice-weights i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
+.starter-distribution .ring {
+  width: 36%;
+  max-width: 205px;
 }
-.practice-chart {
-  margin-top: 20px;
+.starter-distribution .ring-label b {
+  font-size: clamp(15px, 3.65cqw, 21px);
+  letter-spacing: -0.04em;
 }
-.practice-chart.loss {
-  --plot: var(--rose);
-}
-.practice-axis {
-  margin-bottom: 20px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.practice-axis strong {
-  color: var(--ink);
-  font-size: 16px;
-  line-height: 1;
-  margin-left: 10px;
-}
-.practice-axis div {
-  display: flex;
-  border-radius: 9px;
-  padding: 3px;
-  background: var(--faint);
-}
-.practice-axis button {
-  color: var(--muted);
-  font-weight: 540;
-  border-radius: 7px;
-  padding: 0 12px;
-  min-height: 26px;
-  font-size: 12px;
-}
-.practice-axis [aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 3px #0001;
-}
-.practice-plot {
-  height: clamp(135px, 20vh, 218px);
-  margin: 0 5px 0 45px;
-  position: relative;
-  color: var(--plot);
-  touch-action: pan-y;
-}
-.practice-plot:focus-within {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 7px;
-  border-radius: 3px;
-}
-.practice-plot > svg,
-.practice-plot input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.starter-distribution .ring-label small {
   margin: 0;
 }
-.practice-plot input {
-  opacity: 0;
-  cursor: crosshair;
-  touch-action: pan-y;
+.starter-distribution circle {
+  cursor: pointer;
 }
-.practice-tick {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 1px dashed var(--border);
+.starter-assets {
+  min-width: 0;
+  flex: 1;
 }
-.practice-tick span {
-  position: absolute;
-  white-space: nowrap;
-  right: calc(100% + 10px);
-  transform: translateY(-52%);
-  font-size: 11px;
-  color: var(--muted);
-}
-.practice-locator {
-  position: absolute;
-  height: 100%;
-  border-left: solid currentColor;
-  pointer-events: none;
-}
-.practice-locator i {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: currentColor;
-  border: 2px solid var(--surface);
-  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 14%, transparent);
-}
-.practice-months {
-  margin: 12px 0 0 44px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.practice-stats {
+.starter-assets button {
   display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr;
-  gap: 16px;
-  margin: 21px 0 0;
-  padding: 16px 0;
-  border-block: 1px solid var(--border);
+  align-items: center;
+  grid-template-columns: 9px 1fr auto minmax(72px, auto);
+  text-align: left;
+  gap: 10px;
+  padding: 9px 7px;
+  font-size: 14px;
+  font-weight: 520;
+  border-radius: 9px;
+  width: 100%;
 }
-.practice-stats dt,
-.practice-footer small {
+.starter-assets button i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.starter-assets small {
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.starter-assets span:nth-last-child(2) {
+  color: var(--muted);
+  font-size: 13px;
+}
+.starter-assets strong {
+  font-weight: 600;
+  text-align: right;
+}
+.starter-schedule {
+  border-top: 1px solid var(--border);
+  padding-top: 17px;
+  font-size: 13px;
+}
+.starter-schedule label {
+  font-weight: 540;
+}
+.starter-schedule select {
+  width: auto;
+  min-height: 34px;
+  font-size: 13px;
+}
+.starter-budget p {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
+  margin-block: 13px 21px;
 }
-.practice-stats dd {
-  color: var(--ink);
-  font-weight: 620;
-  font-size: clamp(16px, 1.4vw, 21px);
-  margin: 4px 0 0;
-  overflow-wrap: anywhere;
-  letter-spacing: -0.018em;
+.starter-budget footer .button {
+  min-height: 39px;
 }
-.practice-footer .actions {
-  flex-wrap: wrap;
-  gap: 14px;
-}
-.practice-footer {
-  margin-top: 17px;
-}
-.practice > p {
-  font-size: 13px;
-  margin-top: 10px;
-}
-@media (max-width: 1040px) {
-  .market-start {
-    gap: 24px;
-    grid-template-columns: minmax(300px, 0.78fr) minmax(412px, 1.2fr);
+@container (max-width: 450px) {
+  .starter-assets button {
+    column-gap: 6px;
+    font-size: 13px;
+    padding-inline: 3px;
   }
-  .m-options button {
+  .starter-distribution .ring {
+    width: 32%;
+  }
+}
+@container (max-width: 392px) {
+  .starter-distribution {
+    flex-direction: column;
     gap: 10px;
-    padding-inline: 12px;
+    margin-block: 15px;
+  }
+  .starter-distribution .ring {
+    width: 155px;
+  }
+  .starter-distribution .ring-label b {
+    font-size: 17px;
+  }
+  .starter-assets {
+    width: 100%;
+  }
+  .starter-budget footer {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .starter-budget footer .solid {
+    grid-row: 1;
+  }
+  .starter-schedule,
+  .starter-schedule label {
+    flex-wrap: wrap;
+    gap: 6px;
   }
 }
-@media (max-width: 835px) {
+@media (max-width: 900px) {
   .market-start {
     grid-template-columns: minmax(0, 1fr);
-    max-width: 630px;
-    margin-top: 18px;
+    max-width: 600px;
+    gap: 22px;
+    margin-top: 28px;
   }
   .start-guide p {
     max-width: none;
   }
-  .m-options {
-    margin-top: 14px;
+}
+@media (max-width: 840px) {
+  .sc-hub .market:has(.market-start) .titlebar {
+    position: relative;
   }
-  .start-actions {
-    margin-top: 9px;
+  .sc-hub .market:has(.market-start) .titlebar .actions {
+    position: absolute;
+    top: -4px;
+    right: 0;
+    width: auto;
   }
 }
-@media (max-width: 520px) {
+@media (max-width: 540px) {
+  .market-start {
+    margin-top: 16px;
+  }
   .start-local {
     display: none;
   }
-  .market-start {
-    margin-top: 0;
-    gap: 18px;
-  }
-  .practice {
-    padding: 16px;
-    border-radius: 17px;
-  }
-  .practice-stats {
-    gap: 8px;
-    grid-template-columns: 1.25fr 0.9fr 1fr;
-  }
-  .practice-stats dd {
-    font-size: 14px;
-  }
-  .practice-stats dt {
-    font-size: 11px;
-  }
-  .practice-footer small {
-    width: 100%;
-  }
-  .practice-footer .actions {
-    display: flex;
-    gap: 4px 14px;
-    justify-content: space-between;
-    width: 100%;
-  }
-  .practice-footer .actions .button {
-    font-size: 12.5px;
-  }
-  .practice-weights {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .practice-title {
-    margin: 10px 0;
-  }
-  .practice-title h3 {
-    font-size: 18px;
-  }
-  .practice-axis button {
-    padding-inline: 8px;
-  }
-  .practice-axis {
-    min-height: 32px;
-  }
-  .practice-axis strong {
-    font-size: 14px;
-    margin-left: 5px;
-  }
-  .practice-plot {
-    margin-left: 40px;
-  }
-  .practice-months {
-    margin-left: 39px;
-  }
-  .start-guide h2 {
-    font-size: 22px;
+  .m-options {
+    margin-top: 16px;
   }
   .m-options button {
-    min-height: 70px;
-    border-radius: 13px;
+    gap: 10px;
+    padding: 14px 12px;
+  }
+  .start-actions {
+    gap: 12px;
+  }
+  .starter-budget {
+    padding: 17px;
+  }
+  .starter-budget h3 {
+    font-size: 18px;
   }
 }

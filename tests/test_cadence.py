@@ -6,9 +6,8 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 
-from quantagent.allocation import cadence
-from quantagent.allocation.four_assets import BASKET
-from quantagent.allocation.practice import Practice, practice
+from quantagent.allocation import cadence, sample
+from quantagent.allocation.four_assets import BASKET, fixed_rule
 from quantagent.api import create_app
 from quantagent.backtest import simulate
 from quantagent.db import Problem, now
@@ -37,6 +36,11 @@ def fill(folder, skip=(), *, gap=False):
     return history
 
 
+def replay(frequency, capital=100_000, weights=(25,) * 4):
+    rule = fixed_rule("校验", frequency, capital, list(weights), sample.START, sample.END)
+    return simulate(rule, sample.Sample())
+
+
 def test_simple_comparison_does_not_contact_a_remote_service_or_change_the_book(db, monkeypatch):
     def no_network(*args, **kwargs):
         pytest.fail("The read-only comparison must not download quotes")
@@ -55,14 +59,14 @@ def test_simple_comparison_does_not_contact_a_remote_service_or_change_the_book(
         assert result["sources"] == result["dates"] == result["spans"] == []
         assert result["sessions"] == 522
         for item in result["rows"]:
-            single = practice(Practice(frequency=item["key"]))
+            single = replay(item["key"])
             assert item["study"] is None
-            assert [point[1] for point in item["curve"]] == [p["loss"] for p in single["curve"]]
+            assert [point[1] for point in item["curve"]] == [p["drawdown"] for p in single["curve"]]
             assert [round((float(point[0]) / 100_000 - 1) * 100, 6) for point in item["curve"]] == [
-                p["gain"] for p in single["curve"]
+                p["return_pct"] for p in single["curve"]
             ]
-            assert Decimal(item["ending"]) == single["ending"]
-            assert Decimal(item["cost"]) == single["trade_cost"]
+            assert Decimal(item["ending"]) == single["stats"]["ending"]
+            assert Decimal(item["cost"]) == single["stats"]["trade_cost"]
         assert client.get(PATH + "?source=unsupported").status_code == 422
         assert client.get(PATH + "?years=2").status_code == 422
         assert client.get(PATH + "?source=local").status_code == 422
@@ -145,11 +149,17 @@ def test_custom_capital_excludes_zero_weights_and_replays_practice_at_the_same_c
             assert len(row["study"]["parts"][0]["targets"]) == 3
         synthetic = client.post(PATH + "?source=sample", json=config).json()
         for row in synthetic["rows"]:
-            single = practice(Practice(**config, frequency=row["key"]))
-            assert Decimal(row["ending"]) == single["ending"]
-            assert Decimal(row["cost"]) == single["trade_cost"]
+            single = replay(row["key"], **config)
+            assert Decimal(row["ending"]) == single["stats"]["ending"]
+            assert Decimal(row["cost"]) == single["stats"]["trade_cost"]
         for invalid in (
-            {"capital": 10},
+            {"capital": 9999},
+            {"capital": "100000"},
+            {"weights": [50, 50]},
+            {"weights": [50, 51, 0, -1]},
+            {"weights": [0.5, 0.5, 99, 0]},
+            {"frequency": "daily"},
+            {"account": 1},
             {"weights": [50, 50, 0, 1]},
             {"weights": [0, 100, 0, False]},
             {"capital": True},
@@ -164,3 +174,12 @@ def test_only_positive_targets_without_an_opening_lot_warn_the_user(db):
         report = cadence.compare(History(db.folder), "sample", budget=budget)
         for row in report["rows"]:
             assert row["unfunded"] == ([BASKET[2][0]] if weights[2] else [])
+
+
+def test_buy_and_hold_waits_in_cash_if_a_lot_is_too_expensive(db):
+    budget = cadence.Budget(capital=10_000, weights=[0, 0, 100, 0])
+    report = cadence.compare(History(db.folder), "sample", budget=budget)
+    hold = next(r for r in report["rows"] if r["key"] == "hold")
+    assert hold["unfunded"] == [BASKET[2][0]]
+    assert hold["opening_cash"] == hold["ending"] == 10_000
+    assert hold["cost"] == hold["drawdown"] == hold["count"] == 0

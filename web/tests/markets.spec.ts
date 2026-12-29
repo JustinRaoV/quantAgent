@@ -24,8 +24,8 @@ const table = async (p: Page, name: string) =>
 test("first open uses no network feed, opt-in bootstrap sends only tickers and tolerates failure", async ({
   desk: p,
 }) => {
-  await expect(p.getByRole("heading", { name: "建立本机行情库" })).toBeVisible()
-  await expect(p.locator(".m-options")).toContainText("511010")
+  await expect(p.getByRole("heading", { name: "从行情开始" })).toBeVisible()
+  await expect(p.locator(".starter-assets")).toContainText("511010")
   const sent: unknown[] = []
   await p.route("**/api/markets/**", async (route) => {
     const request = route.request()
@@ -37,7 +37,7 @@ test("first open uses no network feed, opt-in bootstrap sends only tickers and t
   await expect(p.getByRole("dialog")).toContainText("尚无本地数据")
   await p.keyboard.press("Escape")
   expect(sent).toHaveLength(0)
-  await p.getByRole("button", { name: /先看四类资产/ }).click()
+  await p.getByRole("button", { name: /联网查看 4 只行情/ }).click()
   await expect(p.locator(".m-error summary")).toContainText("1 项资料未更新")
   expect(sent).toHaveLength(5)
   const expected = ["513100.SH", "518880.SH", "511010.SH", "512890.SH"]

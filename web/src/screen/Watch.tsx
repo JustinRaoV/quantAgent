@@ -11,7 +11,8 @@ import {
   type Peer,
   useScreens,
 } from "./catalog"
-import { Assumptions, readPrefs, type Preferences } from "./Match"
+import { Assumptions } from "./Match"
+import { readPrefs, type Preferences } from "./preferences"
 import {
   countText,
   dayOf,
@@ -25,7 +26,8 @@ import {
   type Security,
   type SyncMode,
 } from "./model"
-import { Tray, studyable, useResearch, type useSelection } from "./Selection"
+import { Tray, studyable, type useSelection } from "./Selection"
+import { useResearch } from "./useResearch"
 import { DataCenter, ProgressLine, EmptyBoard } from "./Sync"
 import { QuoteList } from "./QuoteList"
 import "./watch.css"
@@ -47,7 +49,7 @@ type Props = {
   reading?: Reading
   remember: (state: ReaderState) => void
   basket: ReturnType<typeof useSelection>
-  sync: (kind: Kind, mode: SyncMode, symbols?: string[]) => Promise<void>
+  sync: (kind: Kind, mode: SyncMode, symbols?: string[]) => Promise<boolean>
   job: Progress
   busy: boolean
   stop: () => void
@@ -91,7 +93,12 @@ export function Watch(p: Props) {
   const [firstTab, metrics] = useState(false)
   const [last, visit] = useState<Reading>()
   const input = useRef<HTMLInputElement>(null)
-  const action = useResearch(() => {}, prefs)
+  const action = useResearch(
+    () => {},
+    prefs,
+    visible,
+    (mode, symbols) => p.sync("etf", mode, symbols),
+  )
   const items = useMemo(() => [...etfs, ...shares], [etfs, shares])
   const all = useMemo(() => new Map(items.map((r) => [r.symbol, r])), [items])
   const names = useMemo(() => items.map(searchText), [items])
@@ -440,17 +447,27 @@ export function Watch(p: Props) {
               </div>
             ),
         )}
-        {p.job.failed > 0 && !p.job.running && (
-          <button className="sc-warning" onClick={() => manage(kind)}>
-            {p.job.failed} 条资料未更新，查看明细
-          </button>
-        )}
+        {p.job.failed > 0 &&
+          (p.job.mode === "history" || !canRead || !p.job.quoted) &&
+          !p.job.running &&
+          (p.job.mode === "all" || p.job.kind === kind) &&
+          !!first && (
+            <button className="sc-warning" onClick={() => manage(kind)}>
+              {p.job.failed} 条资料未更新，查看明细
+            </button>
+          )}
         <div ref={panel} className="watch-scroll">
           {opening || (!settled && !first) ? (
             <div className="sc-empty" role="status">
               读取本机行情…
             </div>
-          ) : !items.length && funds && stocks ? (
+          ) : !canRead &&
+            funds &&
+            stocks &&
+            (!items.length ||
+              (!q &&
+                (selectedGroup === "etf" || selectedGroup === "stock") &&
+                !catalogs[kind].board?.items.length)) ? (
             <EmptyBoard
               actions={{
                 kind,
@@ -459,7 +476,6 @@ export function Watch(p: Props) {
                 stop: p.stop,
                 sync: (mode, symbols) => p.sync(kind, mode, symbols),
               }}
-              center={() => manage(kind)}
             />
           ) : !canRead ? (
             <div className="watch-empty">
@@ -515,8 +531,7 @@ export function Watch(p: Props) {
                   close={endCompare}
                   deep={action.deep}
                   busy={action.busy}
-                  failure={action.failure}
-                  retry={action.retry}
+                  feedback={action.feedback}
                   syncing={p.busy}
                   sync={(mode, s) => p.sync(kind, mode, s)}
                   watch={watch}
@@ -526,6 +541,7 @@ export function Watch(p: Props) {
                   day={day}
                   asOf={asOf}
                   add={(r) => {
+                    action.clear()
                     if (studyable(r)) basket.toggle(r.symbol)
                   }}
                   basket={basket.chosen}
@@ -544,6 +560,7 @@ export function Watch(p: Props) {
           )}
         </div>
         <Tray
+          change={action.clear}
           basket={basket}
           rows={all}
           busy={busy}

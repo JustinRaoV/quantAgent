@@ -11,6 +11,8 @@ test("a clean book can explore without a quote request or fake calendar dates", 
     if (r.method() !== "GET") requests.push(r.url())
   })
   await p.getByLabel("工作台模式").selectOption("ordinary")
+  await expect(p.getByRole("heading", { name: "还没有录入资产" })).toBeVisible()
+  await expect(p.getByText("合成练习 · 非真实行情")).toHaveCount(0)
   await click(p, "组合对比")
   const exercise = p.getByRole("region", { name: section })
   await expect(exercise).toContainText("合成练习 · 非真实行情")
@@ -32,7 +34,7 @@ test("a clean book can explore without a quote request or fake calendar dates", 
   expect(requests).toEqual([])
 })
 
-test.describe("practice handoff", () => {
+test.describe("starter budget handoff", () => {
   test.use({ markets: true })
 
   test("keeps budget and selection in memory, excludes zero allocations and flags missed lots", async ({
@@ -50,10 +52,10 @@ test.describe("practice handoff", () => {
     await field(p, "黄金模拟权重").fill("30")
     await field(p, "人民币国债模拟权重").fill("0")
     await field(p, "红利低波模拟权重").fill("30")
-    await click(p, "重新试算")
-    const practice = p.getByRole("region", { name: "离线练习" })
-    await expect(practice).toContainText("¥81,234")
-    await expect(practice).not.toContainText("人民币国债")
+    await click(p, "应用配置")
+    const budget = p.getByRole("region", { name: "配置试算" })
+    await expect(budget).toContainText("¥81,234")
+    await expect(budget).not.toContainText("人民币国债")
     await click(p, "对比调仓方式")
     const view = p.getByRole("region", { name: section })
     await expect(view).toContainText("投入 ¥81,234")
@@ -67,7 +69,7 @@ test.describe("practice handoff", () => {
     await click(p, "重新试算")
     await expect(view).toContainText("各占 25%")
     await expect(view).toContainText("人民币国债 首日未建仓")
-    expect([...writes]).toEqual(["/api/practice", "/api/lab/allocation/cadence"])
+    expect([...writes]).toEqual(["/api/lab/allocation/cadence"])
   })
 })
 

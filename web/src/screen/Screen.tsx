@@ -16,10 +16,12 @@ import {
   type Ratings,
   type Security,
 } from "./model"
-import { Assumptions, MatchSummary, readPrefs, type Preferences } from "./Match"
+import { Assumptions, MatchSummary } from "./Match"
+import { readPrefs, type Preferences } from "./preferences"
 import { Table, type Sorting } from "./Table"
-import { Tray, useResearch, useSelection } from "./Selection"
-import { DataCenter, EmptyBoard, ProgressLine, Stale, type Actions } from "./Sync"
+import { Tray, useSelection } from "./Selection"
+import { useResearch } from "./useResearch"
+import { DataCenter, EmptyBoard, ProgressLine, Coverage, type Actions } from "./Sync"
 
 const empty: Security[] = []
 const Inspect = lazy(() => import("./Detail").then((m) => ({ default: m.Inspect })))
@@ -54,7 +56,7 @@ export function Screen(p: ScreenProps) {
     [metrics, showMetrics] = useState(false)
   const compare = useSelection("qa-compare-" + kind, 6)
   const basket = p.basket
-  const action = useResearch(() => view([]), prefs)
+  const action = useResearch(() => view([]), prefs, visible, sync)
   const applied = useRef<GridQuery>(undefined)
   useEffect(() => {
     if (!visible) return
@@ -91,7 +93,7 @@ export function Screen(p: ScreenProps) {
   }, [visible, board, p.pick, notify])
   const items = board?.items ?? empty
   const day = board?.day ?? ""
-  const { names, bySymbol, groups, asOf } = useMemo(() => {
+  const { names, bySymbol, groups, asOf, hasReports } = useMemo(() => {
     const groups = new Map<string, Security[]>()
     for (const item of items) {
       const key = groupKey(item)
@@ -105,6 +107,7 @@ export function Screen(p: ScreenProps) {
       bySymbol: new Map(items.map((r) => [r.symbol, r])),
       names: items.map(searchText),
       asOf: dayOf(items),
+      hasReports: items.some((i) => i.period),
     }
   }, [items])
   const all = useMemo(
@@ -197,6 +200,7 @@ export function Screen(p: ScreenProps) {
     inspect([s], m)
   }
   function add(r: Security) {
+    action.clear()
     basket.toggle(r.symbol)
   }
   function peer(r: Security) {
@@ -219,15 +223,20 @@ export function Screen(p: ScreenProps) {
   return (
     <div className="market sc-page" ref={section}>
       <Header title="行情与估值" meta={p.tabs}>
-        <button type="button" className="sc-asof" onClick={() => manage(true)} title="数据来源、时间与覆盖">
-          <i />
-          {asOf ? asOf + " 快照" : "本机资料"}
-        </button>
-        {etf && (
+        {!!items.length && (
+          <span className="sc-asof" title="行情可能延迟，详见数据中心">
+            <i />
+            {asOf ? asOf + " 快照" : "本机资料"}
+          </span>
+        )}
+        {!!items.length && etf && (
           <Button tone="quiet" aria-label="策略偏好" title="策略偏好" onClick={() => configure(true)}>
             <SlidersHorizontal />
             <span>策略偏好</span>
           </Button>
+        )}
+        {board && !!items.length && (
+          <Coverage board={board} asOf={asOf} open={() => manage(true)} job={job} />
         )}
         <Button aria-label="数据中心" title="数据中心" onClick={() => manage(true)}>
           <Database />
@@ -254,24 +263,16 @@ export function Screen(p: ScreenProps) {
           <Button onClick={retry}>重新读取</Button>
         </div>
       )}
-      {job.failed > 0 && !job.running && (
-        <Hint kind="warn">
-          {job.phase}，{job.failed} 条资料未更新。
-          <Button tone="link" onClick={() => manage(true)}>
-            查看明细
-          </Button>
-        </Hint>
-      )}
+
       {!board && !failure && (
         <div role="status" className="sc-empty">
           <LoaderCircle className="spin" />
           读取本机{etf ? " ETF" : "股票"}行情
         </div>
       )}
-      {board && items.length === 0 && <EmptyBoard actions={p} center={() => manage(true)} />}
+      {board && items.length === 0 && <EmptyBoard actions={p} />}
       {board && items.length > 0 && (
         <>
-          <Stale board={board} asOf={asOf} open={() => manage(true)} />
           <FilterBar
             kind={kind}
             items={items}
@@ -293,16 +294,6 @@ export function Screen(p: ScreenProps) {
                 {etf
                   ? "同指数共享估值。参考折溢价可能使用滞后净值，配对日为收盘价与净值共有日期。"
                   : "财务指标按各自已披露的报告期显示，跨公司比较请核对公告日和币种。"}
-              </span>
-              <Button tone="link" onClick={() => manage(true)}>
-                查看来源
-              </Button>
-            </div>
-          )}
-          {etf && tab === "指数估值" && (
-            <div className="sc-warning">
-              <span>
-                同指数共享估值。中证 PE 和股息率按总股本计算，第二组按计算用股本计算。不同来源的口径有别。
               </span>
               <Button tone="link" onClick={() => manage(true)}>
                 查看来源
@@ -341,16 +332,7 @@ export function Screen(p: ScreenProps) {
               limit={() => change({ liquid: true, bounds: { ...filters.bounds, premium: prefs.warning } })}
             />
           )}
-          {action.failure && !inspected.length && (
-            <div className="sc-inline-error">
-              <ErrorLine error={action.failure} />
-              {action.retry && (
-                <Button onClick={action.retry} disabled={busy || action.busy}>
-                  联网核对并继续
-                </Button>
-              )}
-            </div>
-          )}
+          {!inspected.length && action.feedback}
           <Table
             visible={visible}
             kind={kind}
@@ -366,10 +348,15 @@ export function Screen(p: ScreenProps) {
             activeGroup={filters.peer}
             peer={peer}
             selected={compare.chosen}
-            toggle={compare.toggle}
+            toggle={(code) => {
+              action.clear()
+              compare.toggle(code)
+            }}
             open={open}
             basket={basket.chosen}
             add={add}
+            sync={busy || action.busy ? undefined : sync}
+            hasReports={hasReports}
             reset={reset}
             tab={tab}
             choose={(name) => {
@@ -389,6 +376,7 @@ export function Screen(p: ScreenProps) {
           <Tray
             basket={basket}
             compare={compare}
+            change={action.clear}
             rows={all}
             busy={busy || action.busy}
             select={(s) => {
@@ -418,8 +406,7 @@ export function Screen(p: ScreenProps) {
                 configure={() => configure(true)}
                 deep={action.deep}
                 busy={action.busy}
-                failure={action.failure}
-                retry={action.retry}
+                feedback={action.feedback}
                 sync={sync}
                 syncing={busy}
                 watch={watch}

@@ -14,7 +14,8 @@ import {
   type Ratings,
   type Security,
 } from "./model"
-import { estimate, type Preferences } from "./Match"
+import { studyable } from "./Selection"
+import { estimate, type Preferences } from "./preferences"
 
 function SwitchRows({
   items,
@@ -90,6 +91,8 @@ function SwitchRows({
 
 export function ComparisonTable({
   items,
+  testOne,
+  disabled,
   prefs,
   ratings,
   configure,
@@ -97,6 +100,8 @@ export function ComparisonTable({
   asOf,
 }: {
   items: Security[]
+  testOne?: (r: Security) => void
+  disabled: boolean
   prefs: Preferences
   ratings: Ratings
   configure: () => void
@@ -115,7 +120,7 @@ export function ComparisonTable({
   const fields: Column[] = replacing
     ? ["cost", "spread", "premium", "at"]
     : tab === "预算与成本"
-      ? ["cost", "med20", "spread", "premium", "pair", "pairDay", "size", "sizeDay"]
+      ? ["price", "at", "amount", "premium", "spread", "cost", "med20", "pair", "pairDay", "size", "sizeDay"]
       : tab === favorites
         ? custom
         : (base[tab] ?? [])
@@ -128,7 +133,9 @@ export function ComparisonTable({
       : fields
   const single = items.length === 1
   const comparable = !single && !replacing && !scenario
-  const readable = shown.filter((k) => k !== "trend")
+  const readable = shown.filter(
+    (k) => k !== "trend" && (!scenario || items.some((r) => printed(r, k) !== "—")),
+  )
   const displayed =
     comparable && different
       ? readable.filter((k) => new Set(items.map((r) => printed(r, k, ratings))).size > 1)
@@ -188,6 +195,16 @@ export function ComparisonTable({
                   <small>
                     {r.symbol} · {r.currency}
                   </small>
+                  {testOne && studyable(r) && (
+                    <button
+                      className="sc-pick-one"
+                      disabled={disabled}
+                      onClick={() => testOne(r)}
+                      aria-label={"单独回测 " + r.symbol}
+                    >
+                      单独回测
+                    </button>
+                  )}
                 </th>
               ))}
             </tr>
@@ -196,7 +213,7 @@ export function ComparisonTable({
             {replacing && (
               <SwitchRows items={items} baseline={items[baseline]} prefs={prefs} day={day} asOf={asOf} />
             )}
-            {scenario && (
+            {scenario && plans.some(Boolean) && (
               <>
                 <tr>
                   <th>试算买入份额</th>
@@ -212,14 +229,16 @@ export function ComparisonTable({
                     ["annual", "年管理及托管费"],
                     ["spreadCost", "半边价差估算"],
                   ] as const
-                ).map(([key, label]) => (
-                  <tr key={key}>
-                    <th>{label}</th>
-                    {plans.map((p, i) => (
-                      <td key={i}>{money(p?.[key])}</td>
-                    ))}
-                  </tr>
-                ))}
+                )
+                  .filter(([key]) => plans.some((p) => p?.[key] != null))
+                  .map(([key, label]) => (
+                    <tr key={key}>
+                      <th>{label}</th>
+                      {plans.map((p, i) => (
+                        <td key={i}>{money(p?.[key])}</td>
+                      ))}
+                    </tr>
+                  ))}
               </>
             )}
             {!displayed.length && (

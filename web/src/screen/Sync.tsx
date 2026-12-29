@@ -1,5 +1,5 @@
 import { ArrowUpRight, CircleStop, Database, LoaderCircle, RefreshCw } from "lucide-react"
-import { Button, Hint, Modal } from "../ui"
+import { Button, Modal } from "../ui"
 import { stamp } from "../markets/model"
 import { age, countText, iso, type Kind, type List, type Progress, type Sync, type SyncMode } from "./model"
 
@@ -65,8 +65,8 @@ export function DataCenter({
           {date && <small>最近写入 {stamp(date)}</small>}
         </div>
         <Button
-          tone={mode === "all" && !total ? "solid" : ""}
-          disabled={busy || (!total && mode !== "all")}
+          tone={mode === "listings" && !total ? "solid" : ""}
+          disabled={busy || (!total && mode !== "all" && mode !== "listings")}
           onClick={() => void sync(mode)}
         >
           <RefreshCw />
@@ -127,6 +127,14 @@ export function DataCenter({
           </div>
         )}
         {task(
+          "listings",
+          (etf ? "沪深 ETF" : "沪深北股票") + "名单与报价",
+          etf
+            ? "包含新上市 ETF，不下载股票和财报。基金费率、历史日线可另外补齐。"
+            : "包含沪深 B 股和北交所。需要看股票基本面时，可另外更新财报。",
+          meta?.directoryForKind,
+        )}
+        {task(
           "all",
           "全市场名单、快照与最新财报",
           "核对沪深场内 ETF 和沪深北股票，包含沪深 B 股。同步收盘后可验证的增量日线。",
@@ -136,7 +144,7 @@ export function DataCenter({
           "quotes",
           tag + " 行情快照",
           "批量读取最新报价。收盘后复核交易日和昨收，遇到除权或缺口时需单独补历史。",
-          meta?.quote,
+          meta?.quoteForKind,
         )}
         {etf
           ? task(
@@ -222,48 +230,73 @@ export function DataCenter({
   )
 }
 
-export function EmptyBoard({
-  actions: { kind, job, busy, sync },
-  center,
-}: {
-  actions: Actions
-  center: () => void
-}) {
+export function EmptyBoard({ actions: { kind, job, busy, sync } }: { actions: Actions }) {
+  const etf = kind === "etf"
+  const label = etf ? "ETF" : "股票"
+  const updating = job.running && (job.mode === "all" || job.kind === kind)
   return (
-    <div className="card sc-empty">
+    <div className="card sc-empty sc-start">
       <Database />
-      <h2>建立全市场{kind === "etf" ? " ETF " : "股票"}筛选库</h2>
-      <span>先同步沪深 ETF 与沪深北股票名单、报价和财报。随后可以在数据中心按需补全历史。</span>
-      <div>
-        <Button tone="solid" disabled={busy} onClick={() => void sync("all")}>
-          联网同步全市场
-        </Button>{" "}
-        <Button onClick={center}>数据中心</Button>
-      </div>
-      {job.failed > 0 && <Hint kind="warn">{job.issues[0]}</Hint>}
+      <h2>
+        {updating ? "正在获取" : "先获取"}
+        {etf ? "沪深 ETF 名单和报价" : "沪深北股票名单和报价"}
+      </h2>
+      <p>
+        {updating
+          ? "名单就绪后即可筛选，报价会自动填入。可以切换页面，进度会保留。"
+          : etf
+            ? "先按指数、成交额和折溢价筛选。选定后再补历史，比较走势或回测。"
+            : "先按行业、市值和估值筛选。需要盈利和成长指标时，再到数据中心更新财报。"}
+      </p>
+      {!updating && (
+        <div>
+          <Button tone="solid" disabled={busy} onClick={() => void sync("listings")}>
+            <RefreshCw />
+            只同步{etf ? " " : ""}
+            {label}
+          </Button>
+          <Button tone="link" disabled={busy} onClick={() => void sync("all")}>
+            同步全市场和最新财报
+          </Button>
+        </div>
+      )}
+      <small>仅联网获取公开数据，可在数据中心核对来源。</small>
+      {!job.running && job.failed > 0 && <span role="alert">{job.issues[0]}</span>}
     </div>
   )
 }
-export function Stale({ board, asOf, open }: { board: List; asOf: string; open: () => void }) {
-  const stale = age(board.day, asOf) > 4
-  const fresh = board.items.filter((r) => asOf && iso(r.at) === asOf).length
-  const missing = board.items.length - fresh
-  const needs = board.items.filter((r) => !r.end || (r.traded && r.end !== iso(r.at))).length
-  if (!stale && !missing && !needs) return null
+
+export function Coverage({
+  board,
+  asOf,
+  open,
+  job,
+}: {
+  board: List
+  asOf: string
+  open: () => void
+  job: Progress
+}) {
+  const stale = !!asOf && age(board.day, asOf) > 4
+  const missing = board.items.filter((r) => !asOf || iso(r.at) !== asOf).length
+  const issues = !job.running && (job.mode === "all" || job.kind === board.items[0]?.kind) && job.failed > 0
+  if (!stale && !missing && !issues) return null
+  if (!asOf && job.running) return null
+  const headline = !asOf
+    ? "暂无报价"
+    : stale
+      ? "快照超过 4 天，同类评分已暂停"
+      : missing
+        ? countText(missing) + " 只缺最新快照"
+        : job.phase
   return (
-    <div className={"sc-warning" + (stale ? " stale" : "")} role="status">
-      <span>
-        {[
-          !asOf ? "未读取快照" : stale ? "快照超过 4 天，同类评分已暂停" : "",
-          missing ? countText(missing) + " 只缺最新快照" : "",
-          needs ? countText(needs) + " 只日线待补齐" : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </span>
-      <Button tone="link" onClick={open}>
-        查看数据进度
-      </Button>
-    </div>
+    <button
+      type="button"
+      className={"sc-coverage-link" + (stale || !asOf ? " stale" : "")}
+      onClick={open}
+      title="查看数据进度与异常明细"
+    >
+      {headline} · 查看明细
+    </button>
   )
 }

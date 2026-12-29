@@ -122,6 +122,8 @@ export interface Security {
 interface Meta {
   counts?: Record<string, number>
   directory?: string
+  directoryForKind?: string
+  quoteForKind?: string
   quote?: string
   report?: string
   quarters?: string
@@ -130,12 +132,18 @@ interface Meta {
   valuation?: string
   chart?: string
 }
-export type SyncMode = "all" | "quotes" | "history" | "profiles" | "financials" | "valuation" | "quarters"
-export type Sync = (mode: SyncMode, symbols?: string[]) => Promise<void>
+export type SyncMode =
+  "all" | "listings" | "quotes" | "history" | "profiles" | "financials" | "valuation" | "quarters"
+export type Sync = (mode: SyncMode, symbols?: string[]) => Promise<boolean>
 export interface Progress {
+  id?: string
+  complete?: boolean
   running: boolean
   phase?: string
   mode?: SyncMode
+  kind?: Kind
+  listed?: boolean
+  quoted?: boolean
   done?: number
   total?: number
   failed: number

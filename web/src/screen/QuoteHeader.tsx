@@ -23,7 +23,7 @@ export function QuoteHeader({ p, reader, subtitle }: { p: InspectProps; reader: 
   const starred = p.watch.has(first.symbol)
   const overdue = age(p.day, p.asOf) > 4
   const stale = items.filter((r) => !r.at || iso(r.at) !== p.asOf || r.price == null)
-  const incomplete = items.some((r) => r.traded && r.end !== iso(r.at))
+  const incomplete = items.some((r) => r.traded && r.end && r.end !== iso(r.at))
   return (
     <>
       <div className="quote-heading">
@@ -80,7 +80,7 @@ export function QuoteHeader({ p, reader, subtitle }: { p: InspectProps; reader: 
             </>
           ) : (
             <>
-              {items.some(studyable) && <b className="quote-pick-label">选入回测</b>}
+              {items.some(studyable) && <b className="quote-pick-label">点 ＋ 加入待回测</b>}
               {items.map((r, i) => (
                 <span key={r.symbol} className="quote-pick">
                   <button

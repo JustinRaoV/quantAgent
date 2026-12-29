@@ -16,7 +16,8 @@ import { fmt } from "../core/format"
 import { listedTicker, researchable } from "../data"
 import { Button, ErrorLine, Header, Hint, useDesk, useAction } from "../ui"
 import { FundPicker } from "../lab/Editor"
-import { FirstRun } from "./FirstRun"
+import { FirstRun, type BrowseProps } from "./FirstRun"
+import PlanPrices from "./PlanPrices"
 import { Trend } from "./Trend"
 import { Facts, Monitor, type InfoPage } from "./FundDetails"
 import { Insight } from "./Insight"
@@ -239,13 +240,11 @@ export function Markets({
   request,
   tabs,
   browse,
-  registered,
-}: {
+  available: directories,
+}: BrowseProps & {
   visible: boolean
   request?: MarketRequest
   tabs?: React.ReactNode
-  registered: boolean
-  browse: () => void
 }) {
   const { data, notify, navigate, open, ask } = useDesk()
   const { busy: asking, run: submit, error: reviewError } = useAction()
@@ -520,9 +519,6 @@ export function Markets({
   const allInfo = () => {
     if (current) void refresh([current.symbol], "funds")
   }
-  const fetchCommon = () => {
-    if (board) void refresh(board.starters, "funds")
-  }
   const openSearch = () => find("")
   const meta = together
     ? "共同交易日 · " + comparison.length + " 只"
@@ -691,6 +687,9 @@ export function Markets({
               下载缺少的资料
             </Button>
           )}
+          <Button tone="link" onClick={() => navigate(scope === "计划" ? "月度调仓" : "账户持仓")}>
+            {scope === "计划" ? "返回月度调仓" : "返回账户持仓"}
+          </Button>
           <Button
             tone="link"
             onClick={() => {
@@ -702,10 +701,14 @@ export function Markets({
           </Button>
         </div>
       )}
+      {board && scope === "计划" && !!tracked?.length && missingTracked.length === tracked.length && (
+        <PlanPrices plan={data.plan} expanded />
+      )}
       {board && !board.items.length && !tracked && (
         <FirstRun
-          registered={registered}
-          load={fetchCommon}
+          available={directories}
+          symbols={board.starters}
+          load={(symbols) => void refresh(symbols, "funds")}
           disabled={busy}
           search={openSearch}
           browse={browse}

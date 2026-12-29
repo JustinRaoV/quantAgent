@@ -12,7 +12,7 @@ import { sign, tone } from "../markets/model"
 import { adapt } from "./chart"
 import { encode, saveCsv } from "../csv"
 import { type ChartData } from "./model"
-import { type Preferences } from "./Match"
+import { type Preferences } from "./preferences"
 
 type Mode = "price" | "candles" | "total" | "premium" | "drawdown" | "gap"
 
@@ -142,17 +142,7 @@ export function ComparisonChart({
     [list, chart, adjusted],
   )
   const pair = useMemo(() => (etf ? pairedClose(list) : null), [list, etf])
-  if (!complete)
-    return (
-      <Hint kind="warn">
-        缺少{" "}
-        {list
-          .filter((r) => !r.bars.length)
-          .map((r) => r.item.name)
-          .join("、")}{" "}
-        的历史行情。可更新所选历史，现有指标仍可比较。
-      </Hint>
-    )
+  if (!complete) return null
   return (
     <>
       <div className="sc-chart">

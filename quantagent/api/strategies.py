@@ -5,7 +5,6 @@ from __future__ import annotations
 from fastapi import APIRouter, Query
 
 from .. import backtest, parameters, studies
-from ..allocation.practice import Practice, practice
 from .responses import output
 from .schema import ListedQuote, ParameterText
 from .services import Services
@@ -18,14 +17,6 @@ def routes(services: Services) -> APIRouter:
     prices = services.worker.market.prices
     library = services.library
     experiments = services.experiments
-
-    @router.get("/practice")
-    def initial_practice():
-        return output(practice(Practice()))
-
-    @router.post("/practice")
-    def replay_practice(item: Practice):
-        return output(practice(item))
 
     @router.get("/lab")
     def lab():

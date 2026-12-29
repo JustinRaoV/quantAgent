@@ -11,6 +11,7 @@ export function BudgetEditor({
   apply,
   busy,
   error,
+  submitText = "重新试算",
 }: {
   config: Budget
   assets: { name: string; symbol: string }[]
@@ -18,6 +19,7 @@ export function BudgetEditor({
   apply: (config: Budget) => void
   busy: boolean
   error: string
+  submitText?: string
 }) {
   const [capital, invest] = useState(String(config.capital))
   const [weights, allocate] = useState(config.weights.map(String))
@@ -84,7 +86,7 @@ export function BudgetEditor({
         <footer className="modal-footer">
           <Button onClick={cancel}>取消</Button>
           <Button busy={busy} tone="solid" type="submit" disabled={!valid}>
-            重新试算
+            {submitText}
           </Button>
         </footer>
       </form>

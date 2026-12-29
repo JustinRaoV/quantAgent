@@ -117,6 +117,44 @@ test("adding a third rule preserves the existing ratio and the exact budget", ()
 
 test.describe("desktop market reader", () => {
   test.use({ markets: true, screener: true })
+  test("a stale backtest chunk leaves navigation usable and the watch basket survives a refresh", async ({
+    desk: p,
+  }) => {
+    await click(p, "筛选表")
+    await click(p, "纳指 100")
+    await click(p, "加入待回测 " + A)
+    await p.route("**/assets/Lab-*.css", (r) => r.abort(), { times: 1 })
+    await click(p, "策略工作台")
+    await expect(p.getByRole("heading", { name: "策略工作台未能正常显示" })).toBeVisible()
+    await click(p, "账户持仓")
+    await expect(p.getByRole("heading", { name: "账户持仓" })).toBeVisible()
+    await click(p, "策略工作台")
+    await click(p, "重新载入工作台")
+    await expect(p.locator(".rule-workspace")).toBeVisible()
+    await click(p, "行情与估值")
+    if (await button(p, "筛选表").isVisible()) await click(p, "筛选表")
+    await expect(p.getByRole("button", { name: "移除 " + A }).first()).toBeVisible()
+  })
+  test("a first stock backtest shows the selected codes before downloading an exchange history", async ({
+    desk: p,
+  }) => {
+    const downloads: string[] = []
+    p.on("request", (r) => {
+      if (r.url().endsWith("/equity/sync")) downloads.push("sync")
+    })
+    for (const code of [stock, gold]) {
+      await openQuote(p, code)
+      await click(p, "加入回测")
+    }
+    await click(p, "回测 2 只")
+    const codes = p.getByRole("group", { name: "待导入标的" })
+    await expect(codes).toContainText(stock)
+    await expect(codes).toContainText(gold)
+    await expect(p.locator(".eq-setup")).toContainText("临时空间约 5 GB")
+    await click(p, "返回行情调整标的")
+    await expect(button(p, "回测 2 只")).toBeVisible()
+    expect(downloads).toEqual([])
+  })
   test("a fresh symbol tab wins over a saved watchlist as both markets load", async ({ desk: p }) => {
     await openQuote(p, A)
     await click(p, "加入自选")
@@ -195,6 +233,57 @@ test.describe("desktop market reader", () => {
     await expect(p.getByRole("heading", { name: "还没有自选标的" })).toBeVisible()
     await audit(p)
   })
+  test("the comparison and the backtest list stay separate, and a late quote cannot move the investor", async ({
+    desk: p,
+  }) => {
+    await click(p, "筛选表")
+    await click(p, "纳指 100")
+    await click(p, "加入待回测 " + A)
+    await field(p, "对比 " + B).check()
+    const tray = p.getByRole("complementary")
+    await expect(tray.getByRole("button", { name: "移除 " + B })).toBeVisible()
+    await click(p, "待回测 1")
+    await expect(tray.getByRole("button", { name: "移除 " + A })).toBeVisible()
+    await click(p, "对比 1")
+    const requests: unknown[] = []
+    await p.route("**/api/screen/prepare", async (route) => {
+      requests.push(route.request().postDataJSON())
+      await route.fulfill({ json: { issues: [{ symbol: B, reason: "待补齐" }] } })
+    })
+    const task = {
+      id: "test-sync",
+      kind: "etf",
+      mode: "history",
+      failed: 0,
+      issues: [],
+      phase: "核对 ETF 历史",
+    }
+    let finished = false
+    await p.route("**/api/screen/sync", async (route) => {
+      requests.push(route.request().postDataJSON())
+      await route.fulfill({ json: { ...task, running: true } })
+    })
+    await p.route("**/api/screen", async (route) => {
+      const response = await route.fetch()
+      const info = await response.json()
+      const job = { ...task, running: !finished, complete: finished }
+      await route.fulfill({ json: { ...info, job } })
+    })
+    await click(p, "回测 1 只")
+    await click(p, "联网核对并继续")
+    await expect
+      .poll(() => requests)
+      .toEqual([{ symbols: [B] }, { kind: "etf", mode: "history", symbols: [B] }])
+    await click(p, "账户持仓")
+    const completed = p.waitForResponse((r) => r.url().endsWith("/api/screen"))
+    finished = true
+    await completed
+    await expect(p.getByRole("heading", { name: "账户持仓" })).toBeVisible()
+    await click(p, "行情与估值")
+    await expect(button(p, "回测 1 只")).toBeEnabled()
+    expect(requests).toHaveLength(2)
+    await expect(tray.getByRole("button", { name: "移除 " + B })).toBeVisible()
+  })
   test("compare a filtered universe, restore it with system history, run local ETF studies and reopen a 70/30 portfolio", async ({
     desk: p,
   }) => {
@@ -246,7 +335,10 @@ test.describe("desktop market reader", () => {
     await expect(field(p, "单只持有 权重")).toHaveValue("51")
     await expect(field(p, "双标的月频 权重")).toHaveValue("49")
     await field(p, "单只持有 权重").fill("70")
-    await expect(button(p, "运行回测")).toBeDisabled()
+    await expect(field(p, "双标的月频 权重")).toHaveValue("30")
+    await expect(button(p, "运行回测")).toBeEnabled()
+    await field(p, "双标的月频 权重").fill("30.25")
+    await expect(field(p, "单只持有 权重")).toHaveValue("69.75")
     await field(p, "双标的月频 权重").fill("30")
     await click(p, "运行回测")
     await expect(runs(p)).toBeVisible()
@@ -271,6 +363,18 @@ test.describe("desktop market reader", () => {
     await p.reload()
     await expect(p.locator(".lab-switch:visible")).toContainText("两个规则")
     await expect(p.locator(".lab-switch:visible")).not.toContainText("副本")
+    await p.getByRole("button", { name: /合并权重 · 1 只重复/ }).click()
+    await expect(choices.getByRole("row").filter({ hasText: B })).toContainText("85.00%")
+    await expect(choices.getByRole("row").filter({ hasText: A })).toContainText("15.00%")
+    await click(p, "按合并权重另跑月度回测")
+    await closed(p)
+    await expect(runs(p)).toBeVisible()
+    await expect(field(p, B + " 权重")).toHaveValue("85")
+    await expect(field(p, A + " 权重")).toHaveValue("15")
+    await expect(button(p, "生成调仓草稿")).toBeVisible()
+    await click(p, "策略组合")
+    await expect(p.locator(".lab-switch:visible")).toContainText("两个规则")
+    await expect(field(p, "单只持有 权重")).toHaveValue("70")
     expect(requests.filter((x) => /sync|refresh|ledger|orders|transaction/.test(x))).toEqual([])
     expect(p.url()).not.toContain(A)
   })
@@ -407,11 +511,26 @@ test.describe("cross-asset desktop selection", () => {
     expect(rule.frequency).toBe("monthly")
     expect(rule.fixed.map((v: { symbol: string }) => v.symbol)).toEqual([stock, gold])
     await expect(p.locator("#eq-dash .curve")).toBeVisible()
+    await expect(p.locator("#eq-dash .eq-sub")).toContainText("手选标的有事后偏差")
+    await click(p, "成交与成本")
+    await expect(p.locator("#eq-audit .eq-capacity")).toBeInViewport()
+    await expect
+      .poll(() =>
+        p.locator("#eq-audit .eq-tabs").evaluate((el) => {
+          const rect = el.getBoundingClientRect()
+          return el.contains(document.elementFromPoint(rect.left + 5, rect.top + rect.height / 2))
+        }),
+      )
+      .toBe(true)
     await click(p, "加入组合")
     const dialog = p.getByRole("dialog")
     await expect(dialog).not.toContainText("加入当前组合")
     await dialog.getByRole("button", { name: /^红利低波选股/ }).click()
     await closed(p)
+    await field(p, "红利低波选股 资金比例").fill("30.25")
+    await expect(field(p, "手选组合 · 2 只 资金比例")).toHaveValue("69.75")
+    await field(p, "手选组合 · 2 只 资金比例").fill("50")
+    await expect(field(p, "红利低波选股 资金比例")).toHaveValue("50")
     const composed = p.waitForResponse((r) => r.url().endsWith("/equity/compose"))
     await click(p, "运行组合回测")
     const result = await composed

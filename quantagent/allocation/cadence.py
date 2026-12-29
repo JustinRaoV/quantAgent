@@ -9,7 +9,7 @@ from ..backtest import simulate
 from ..db import Problem
 from ..equity.broker import anniversary
 from ..history import History
-from . import practice
+from . import sample
 from .four_assets import BASKET, Budget, Cadence, fixed_rule
 
 Source = Literal["auto", "sample", "local"]
@@ -64,8 +64,8 @@ def compare(
     if synthetic:
         if years:
             raise Problem("离线练习仅支持完整的 24 个模拟月。")
-        start, end, spans = practice.START, practice.END, []
-        dataset = practice.Sample()
+        start, end, spans = sample.START, sample.END, []
+        dataset = sample.Sample()
     else:
         start, end, spans = window(snapshot, years)
         dataset = snapshot

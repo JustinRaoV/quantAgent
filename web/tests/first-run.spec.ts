@@ -24,6 +24,46 @@ async function audit(p: Page) {
   expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 }
 
+test("balance and opening securities use independent cash flows for a new brokerage book", async ({
+  desk: p,
+}) => {
+  await click(p, "账户持仓")
+  await click(p, "添加账户")
+  await field(p, "账户名称").fill("证券试用")
+  await field(p, "期初现金").fill("57000")
+  await p.getByRole("combobox", { name: "账户渠道" }).selectOption("cinda")
+  await expect(field(p, "期初现金")).toHaveValue("57000")
+  await field(p, "期初现金").fill("0")
+  await click(p, "创建账户")
+  await closed(p)
+  await click(p, "录入余额")
+  await expect(p.locator('select[name="kind"]')).toHaveValue("deposit")
+  await field(p, "金额 (CNY)").fill("57000")
+  await click(p, "确认记账")
+  await closed(p)
+  await click(p, "记录期初持仓")
+  await expect(p.locator('select[name="kind"]')).toHaveValue("open")
+  await field(p, "代码").fill("513100.SH")
+  await field(p, "标的名称").fill("示例 ETF")
+  await field(p, "数量").fill("10000")
+  await field(p, "期初估值单价").fill("4.30")
+  await click(p, "确认记账")
+  await closed(p)
+  await expect(p.locator(".metrics")).toContainText("100,000.00")
+  await expect(p.locator(".metrics")).toContainText("57,000.00")
+  await expect(p.locator(".metrics")).not.toContainText("最大回撤")
+  await expect(p.locator(".timeline")).toHaveCount(0)
+  await expect(p.locator(".ledger-day")).toContainText("两个日期")
+  await expect(p.locator(".mix-card")).toContainText("43,000.00")
+  await p.getByLabel("工作台模式").selectOption("ordinary")
+  await expect(p.locator(".qa-assets>strong")).toHaveText("••••••")
+  await expect(p.locator(".personal-details .timeline")).toHaveCount(0)
+  await click(p, "显示金额")
+  await expect(p.locator(".qa-book")).toContainText("57,000.00")
+  await expect(p.locator(".qa-book")).toContainText("43,000.00")
+  await expect(p.locator(".qa-home-kpi")).toContainText("100,000.00")
+})
+
 test("a new installation can stay cash-only with no prescribed plan, model or network", async ({
   desk: p,
 }) => {
@@ -41,6 +81,7 @@ test("a new installation can stay cash-only with no prescribed plan, model or ne
   await audit(p)
   await account(p, "备用现金", "")
   await expect(p.locator(".metrics")).toContainText("1,200.01")
+  await expect(button(p, "联网更新行情")).toHaveCount(0)
   await click(p, "月度调仓")
   await expect(p.getByRole("heading", { name: "创建第一份月度计划" })).toBeVisible()
   await click(p, "策略工作台")
@@ -166,15 +207,103 @@ test.describe("first launch in markets", () => {
     const calls: unknown[] = []
     await p.route("**/api/screen/sync", async (route) => {
       calls.push(route.request().postDataJSON())
-      await route.fulfill({ json: { running: true, phase: "核对沪深北交易所名单", failed: 0, issues: [] } })
+      await route.fulfill({
+        json: {
+          id: "public-test",
+          kind: "etf",
+          mode: "all",
+          running: true,
+          phase: "核对沪深北交易所名单",
+          failed: 0,
+          issues: [],
+        },
+      })
     })
     const step = p.getByRole("button", { name: /联网同步全市场/ })
     await expect(step).toBeVisible()
-    await expect(p.locator(".m-options button").first()).toContainText("先看四类资产")
-    await expect(step).toContainText("不含回测历史库")
+    await expect(p.locator(".m-options button").first()).toContainText("同步沪深 ETF")
+    await expect(step).toHaveAttribute("title", /不含回测历史库/)
     expect(calls).toEqual([])
     await step.click()
-    await expect(p.getByRole("heading", { name: /建立全市场 ETF 筛选库/ })).toBeVisible()
+    await expect(p.getByRole("heading", { name: /正在获取沪深 ETF 名单和报价/ })).toBeVisible()
     expect(calls).toEqual([{ kind: "etf", mode: "all" }])
   })
+})
+
+test("two brokers keep their own fee schedule and a first cash check never assumes a fill", async ({
+  desk: p,
+}) => {
+  await p.setViewportSize({ width: 1366, height: 850 })
+  await p.getByRole("button", { name: /四类资产 · 人民币国债/ }).click()
+  const plan = p.getByRole("dialog", { name: "配置新计划" })
+  await click(p, "填入 4 个场内示例代码")
+  for (let i = 1; i <= 4; i++) await field(p, "第 " + i + " 项权重").fill(i === 1 ? "40" : "20")
+  for (const [name, provider] of [
+    ["甲账户", "cinda"],
+    ["乙账户", "guojin"],
+  ]) {
+    await plan
+      .getByRole("button", { name: provider === "cinda" ? "添加账户并继续" : "添加账户", exact: true })
+      .click()
+    const child = p.getByRole("dialog", { name: "添加账户" })
+    await child.getByLabel("账户名称").fill(name)
+    await child.getByRole("combobox", { name: "账户渠道" }).selectOption(provider)
+    await child.getByRole("button", { name: "创建账户" }).click()
+    await expect(child).toHaveCount(0)
+    await plan.getByRole("checkbox", { name: new RegExp(name) }).check()
+  }
+  for (const label of ["黄金 ETF", "人民币国债 ETF"])
+    await field(p, label + " 账户").selectOption({ label: "乙账户 · CNY" })
+  const first = plan.locator(".route").first()
+  await first.locator("summary").click()
+  await first.getByLabel("佣金（万分之）").fill("1.5")
+  await first.getByLabel("单笔最低费用").fill("5")
+  await click(p, "将佣金和最低费用用于同账户其他 ETF")
+  await first.locator("summary").click()
+  await expect(plan.locator(".route summary")).toHaveText([/最低 5/, "未计佣金", "未计佣金", /最低 5/])
+  await expect(plan).toContainText("已绑定 4 / 4 项")
+  await click(p, "保存为新计划")
+  await closed(p)
+  await expect(p.locator(".connections")).toContainText("信达证券")
+  await expect(p.locator(".connections")).toContainText("国金证券")
+  const row = p.locator(".targets tbody tr").first().locator("[data-label]")
+  await expect(row).toHaveAttribute("data-label", "目标 40%")
+  await expect(row).toHaveText("40,000.00")
+  await click(p, "核对持仓 甲账户")
+  await field(p, "账户现金余额").fill("52000")
+  await click(p, "现金全部可用")
+  const cash = p.getByRole("checkbox", { name: /所列 2 只标的均为空仓/ })
+  await expect(cash).not.toBeChecked()
+  await cash.check()
+  await cash.uncheck()
+  await cash.check()
+  await click(p, "确认核对")
+  await closed(p)
+  await click(p, "核对持仓 甲账户")
+  await expect(cash).toHaveCount(0)
+  await p.keyboard.press("Escape")
+  await closed(p)
+  await click(p, "核对持仓 乙账户")
+  await field(p, "账户现金余额").fill("48000")
+  await click(p, "现金全部可用")
+  await cash.check()
+  await click(p, "确认核对")
+  await closed(p)
+  await expect(button(p, "更新本计划行情")).toBeVisible()
+  const posts: unknown[] = []
+  await p.route("**/api/runs", async (route) => {
+    if (route.request().method() !== "POST") return route.continue()
+    posts.push(route.request().postDataJSON())
+    return route.fulfill({ status: 422, json: { error: "测试环境未连接行情源" } })
+  })
+  await click(p, "更新本计划行情")
+  await expect(p.locator(".agent-card")).toContainText("测试环境未连接行情源")
+  expect(posts).toEqual([expect.objectContaining({ plan_only: true, mode: "sync", online: true })])
+  await expect(p.getByRole("heading", { name: "月度调仓" })).toBeVisible()
+  await p.setViewportSize({ width: 390, height: 844 })
+  await expect(row).toHaveCSS("display", /block|flex|grid/)
+  expect(await row.evaluate((x) => getComputedStyle(x, "::before").content)).toContain("40%")
+  await click(p, "账户持仓")
+  await expect(p.locator(".ledger")).toContainText("100,000")
+  await expect(p.locator(".ledger")).toContainText("当前账本仅有现金")
 })

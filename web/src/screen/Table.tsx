@@ -2,6 +2,7 @@ import { studyable } from "./Selection"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useInspector } from "../Inspector"
 import { Preview } from "./Preview"
+import { MetricUpdate } from "./MetricUpdate"
 import { Spark } from "./Spark"
 import "./preview.css"
 import {
@@ -35,6 +36,7 @@ import {
   type Kind,
   type Ratings,
   type Security,
+  type Sync,
 } from "./model"
 import { EmptyList } from "./Filters"
 import { ColumnEditor, favorites, useColumns, withDates } from "./Columns"
@@ -87,6 +89,8 @@ interface TableProps {
   open: (s: string, metrics?: boolean) => void
   basket: string[]
   add: (r: Security) => void
+  sync?: Sync
+  hasReports: boolean
   reset: () => void
 }
 export function Table(p: TableProps) {
@@ -345,6 +349,14 @@ export function Table(p: TableProps) {
           <span>导出 CSV</span>
         </Button>
       </div>
+      <MetricUpdate
+        page={subset}
+        selected={p.selected}
+        tab={tab}
+        day={p.day}
+        sync={p.sync}
+        hasReports={p.hasReports}
+      />
       {!rows.length ? (
         <EmptyList reset={p.reset} />
       ) : (
@@ -511,6 +523,7 @@ export function Table(p: TableProps) {
             <Preview
               key={current.symbol}
               row={current}
+              history={p.sync ? (symbol) => void p.sync?.("history", [symbol]) : undefined}
               asOf={p.asOf}
               starred={p.watch.has(current.symbol)}
               months={months}
