@@ -105,6 +105,13 @@ def local_day(ms):
 
 
 def net_worth(provider, symbol, *, rights=None, since=None):
+    series, rows = nav_observations(provider, symbol)
+    if rights is not None:
+        verify_rights(series.values, rows, rights, since or series.values[0].day)
+    return series
+
+
+def nav_observations(provider, symbol):
     """Only read the exact JSON array and ticker literals. Ignore all executable code."""
     text = provider._get(f"{NET_WORTH}/{symbol[:6]}.js", raw=True)
     ids = re.findall(r'var\s+fS_code\s*=\s*"([0-9]{6})"\s*;', text)
@@ -131,9 +138,7 @@ def net_worth(provider, symbol, *, rights=None, since=None):
     series = NetWorth(
         symbol=symbol, values=values, fetched=now(), unpaired=unpaired_days(values, rows)
     )
-    if rights is not None:
-        verify_rights(values, rows, rights, since or values[0].day)
-    return series
+    return series, rows
 
 
 def unpaired_days(values, rows):

@@ -18,8 +18,8 @@ from .history import (
     Series,
     Split,
     check_volume,
+    checked_events,
     events_url,
-    parse_events,
     post_split_source,
     reconcile_splits,
     rights_citations,
@@ -50,7 +50,7 @@ def sources(entry):
         result["基金概况"] = f"{funds.FUND}/jbgk_{s[:6]}.html"
         result["基金公告"] = f"{funds.FUND}/jjgg_{s[:6]}.html"
         if not entry["cash"]:
-            result["基金分红与折算"] = events_url(s)
+            result["基金分红与折算"] = events_url(s, entry.get("eventsByCode", False))
             result["单位净值"] = f"{funds.FUND}/jjjz_{s[:6]}.html"
         if entry.get("volumeChecks"):
             result["成交量复核"] = (
@@ -381,6 +381,7 @@ def to_series(chart, info):
         name=info["name"],
         fetched=info["historyRead"],
         source_length=LENGTH,
+        events_by_code=info.get("eventsByCode", False),
         bars=[
             dict(
                 day=b[0],
@@ -401,10 +402,11 @@ def to_series(chart, info):
     )
 
 
-def download_chart(provider, entry, current, *, nav=None, events=None):
+def download_chart(provider, entry, current):
     symbol = entry["symbol"]
     prices = provider._get(SINA, daily_params(symbol))
-    factors = None
+    nav = events = factors = None
+    by_code = False
     confirmed = {}
     if entry["kind"] == "stock":
         factors = parse_factors(provider._get(factor_url(symbol), raw=True), symbol)
@@ -418,24 +420,18 @@ def download_chart(provider, entry, current, *, nav=None, events=None):
         }
         if pending:
             confirmed = {str(k): str(v) for k, v in check_volume(provider, symbol, pending).items()}
-        if events is None:
-            events = parse_events(
-                provider._get(events_url(symbol), raw=True),
-                symbol,
-                listed=date.fromisoformat(entry["listed"]),
-            )
-        if not nav:
-            nav = funds.net_worth(
-                provider,
-                symbol,
-                rights=events,
-                since=max(
-                    date.fromisoformat(prices[0]["day"]), date.fromisoformat(entry["listed"])
-                ),
-            )
+        listed = date.fromisoformat(entry["listed"])
+        events, nav, by_code = checked_events(
+            provider,
+            symbol,
+            listed=listed,
+            since=max(date.fromisoformat(prices[0]["day"]), listed),
+        )
     stats, chart = build_chart(
         entry, prices, current, now(), events=events, factors=factors, nav=nav, confirmed=confirmed
     )
+    if by_code:
+        stats["eventsByCode"] = True
     if factors == []:
         secondary_adjust(provider, entry, stats, chart)
     return stats, chart

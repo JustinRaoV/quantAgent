@@ -6,6 +6,7 @@ from decimal import Decimal as D
 import pytest
 from fastapi.testclient import TestClient
 
+from quantagent import screen_series
 from quantagent.api import create_app
 from quantagent.db import TZ, Problem
 from quantagent.history import History, parse_bars, parse_events, volume_queries
@@ -70,6 +71,67 @@ class Provider:
             )
         assert url == "https://fundf10.eastmoney.com/fhsp_510300.html" and raw
         return self.html
+
+
+class MixedTable(Provider):
+    """A real failure mode: the correct page heading with another fund's rows."""
+
+    def __init__(self, second):
+        super().__init__()
+        self.second = second
+        self.html = HTML.replace("每10份派现金1.5000元", "每10份派现金1.4000元")
+
+    def _get(self, url, params=None, raw=False):
+        if url == SINA and params["datalen"] == screen_series.LENGTH:
+            self.calls.append((url, params, raw))
+            return self.bars
+        if "fhsp_" in url and params:
+            assert params == {"fundCode": CODE[:6]} and raw
+            self.calls.append((url, params, raw))
+            return self.second
+        return super()._get(url, params, raw)
+
+
+def test_screen_and_backtest_recheck_mismatched_events_with_the_same_nav_and_keep_sources(tmp_path):
+    cache = History(tmp_path)
+    clean = cache.refresh(Provider(), CODE)
+    assert "?" not in clean["events_url"]
+    source = MixedTable(HTML)
+    refreshed = cache.refresh(source, CODE)
+    assert refreshed["fingerprint"] == clean["fingerprint"]
+    assert refreshed["events_url"].endswith("fhsp_510300.html?fundCode=510300")
+    assert [params for url, params, _ in source.calls if "fhsp_" in url] == [
+        None,
+        {"fundCode": "510300"},
+    ]
+    assert sum(url.startswith(NET_WORTH) for url, *_ in source.calls) == 1
+    saved, _ = cache.get(CODE)
+    assert saved.events_by_code
+    screen = MixedTable(HTML)
+    entry = dict(symbol=CODE, listed=DAY, name="测试", kind="etf", cash=False)
+    stats, chart = screen_series.download_chart(screen, entry, None)
+    tape = screen_series.to_series(chart, entry | stats)
+    assert tape.dividends == saved.dividends and tape.splits == saved.splits
+    assert tape.metadata()["events_url"] == refreshed["events_url"]
+    assert screen_series.sources(entry | stats)["基金分红与折算"] == refreshed["events_url"]
+    assert sum(url.startswith(NET_WORTH) for url, *_ in screen.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "bad, reason",
+    [
+        (HTML.replace("1.5000", "1.3000"), "重新核对后"),
+        (HTML.replace("510300", "510500"), "代码不符"),
+    ],
+)
+def test_unresolved_event_conflicts_never_overwrite_last_verified_prices(tmp_path, bad, reason):
+    cache = History(tmp_path)
+    ok = cache.refresh(Provider(), CODE)
+    source = MixedTable(bad)
+    with pytest.raises(Unavailable, match=reason):
+        cache.refresh(source, CODE)
+    assert sum("fhsp_" in url for url, *_ in source.calls) == 2
+    assert cache.get(CODE)[1] == ok
 
 
 def test_source_rejects_unknown_schemas_wrong_symbol_and_intraday():

@@ -118,6 +118,7 @@ class Series(Model):
     name: Name
     fetched: str
     source_length: int | None = Field(default=None, ge=2, le=2300)
+    events_by_code: bool = False
     bars: list[Bar] = Field(min_length=2, max_length=10000)
     dividends: list[Dividend] = Field(max_length=500)
     splits: list[Split] = Field(max_length=100)
@@ -172,6 +173,7 @@ class Series(Model):
                 "fetched": True,
                 "name": True,
                 "source_length": True,
+                "events_by_code": True,
                 "bars": {"__all__": {"high", "low", "volume", "volume_source"}},
             },
             exclude_none=True,
@@ -193,7 +195,7 @@ class Series(Model):
             "quotes_url": SINA
             + "?"
             + urlencode(params(self.symbol) | {"datalen": self.source_length or 2300}),
-            "events_url": events_url(self.symbol),
+            "events_url": events_url(self.symbol, self.events_by_code),
             "rights_citations": rights_citations(self.symbol, self.splits),
             "volume_checks": [
                 {"days": days, "url": TENCENT + "?" + urlencode(args)}
@@ -211,8 +213,13 @@ def params(symbol):
     return {"symbol": symbol[-2:].lower() + symbol[:6], "scale": 240, "ma": "no", "datalen": 2300}
 
 
-def events_url(symbol):
-    return f"{FUND}/fhsp_{symbol[:6]}.html"
+def events_url(symbol, by_code=False):
+    url = f"{FUND}/fhsp_{symbol[:6]}.html"
+    return url + "?" + urlencode(event_query(symbol)) if by_code else url
+
+
+def event_query(symbol):
+    return {"fundCode": symbol[:6]}
 
 
 def volume_queries(symbol, dates):
@@ -346,6 +353,26 @@ def parse_events(html, symbol, *, listed=None):
     return sorted(dividends, key=lambda x: x.ex), reconcile_splits(symbol, splits, listed)
 
 
+def checked_events(provider, symbol, *, listed, since):
+    """Verify an entire distribution table against one fixed snapshot of NAV returns."""
+    url = events_url(symbol)
+    events = parse_events(provider._get(url, raw=True), symbol, listed=listed)
+    nav, rows = funds.nav_observations(provider, symbol)
+    try:
+        funds.verify_rights(nav.values, rows, events, since)
+    except Unavailable:
+        # A page can carry the correct title but another fund's table. Retry once
+        # with the ticker in the query. Never combine rows or loosen tolerances.
+        html = provider._get(url, event_query(symbol), raw=True)
+        events = parse_events(html, symbol, listed=listed)
+        try:
+            funds.verify_rights(nav.values, rows, events, since)
+        except Unavailable as exc:
+            raise Unavailable(f"重新核对后分红或折算仍与净值不符（{exc}），请稍后重试") from exc
+        return events, nav, True
+    return events, nav, False
+
+
 def download(provider: PublicData, symbol: str) -> Series:
     try:
         directory = provider.fund_search(symbol)
@@ -355,17 +382,16 @@ def download(provider: PublicData, symbol: str) -> Series:
         at = datetime.now(TZ)
         raw = provider._get(SINA, params(symbol))
         bars = parse_bars(raw, at, provider=provider, symbol=symbol)
-        divs, splits = parse_events(
-            provider._get(events_url(symbol), raw=True),
-            symbol,
-            listed=bars[0].day if bars and len(raw) < 2300 else None,
+        if len(bars) < 2:
+            raise Unavailable(f"{symbol} 缺少两个可核对的交易日")
+        (divs, splits), _, by_code = checked_events(
+            provider, symbol, listed=bars[0].day if len(raw) < 2300 else None, since=bars[0].day
         )
-        if bars:
-            funds.net_worth(provider, symbol, rights=(divs, splits), since=bars[0].day)
         return Series(
             symbol=symbol,
             name=fund["name"],
             fetched=now(),
+            events_by_code=by_code,
             bars=bars,
             dividends=divs,
             splits=splits,
