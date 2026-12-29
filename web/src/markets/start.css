@@ -1,6 +1,6 @@
 .market-start {
   width: min(100%, 1150px);
-  margin: clamp(15px, calc(31vh - 162px), 158px) auto 36px;
+  margin: 15px auto 0;
   display: grid;
   grid-template-columns: minmax(318px, 0.77fr) minmax(455px, 1.15fr);
   align-items: center;
@@ -237,6 +237,37 @@
   .starter-schedule label {
     flex-wrap: wrap;
     gap: 6px;
+  }
+}
+@media (min-width: 981px) {
+  .market-start {
+    min-height: min(850px, calc(100dvh - var(--toolbar-height) - 122px));
+  }
+}
+@media (min-width: 901px) and (max-height: 728px) {
+  .m-options {
+    margin-top: 12px;
+  }
+  .m-options button {
+    padding-block: 9px;
+  }
+  .starter-budget {
+    padding-block: 15px;
+  }
+  .starter-distribution {
+    margin-block: 12px;
+  }
+  .starter-assets button {
+    padding-block: 5px;
+  }
+  .starter-distribution .ring {
+    max-width: 190px;
+  }
+  .starter-schedule {
+    padding-top: 9px;
+  }
+  .starter-budget p {
+    margin-block: 7px 11px;
   }
 }
 @media (max-width: 900px) {
