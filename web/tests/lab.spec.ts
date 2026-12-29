@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import AxeBuilder from "@axe-core/playwright"
 import { test, click, field, button, closed } from "./fixture"
-import type { Result, Study } from "../src/lab/model"
+import type { Result, Source, Study } from "../src/lab/model"
 
 test.use({ monthly: false, cache: true, legacyBook: true })
 const curve = async (p: Page) => {
@@ -238,6 +238,39 @@ test.describe("first run", () => {
     await expect(p.locator('.starter-pool [data-state="未成功"]')).toHaveCount(5)
     await expect(p.locator(".curve")).toHaveCount(0)
   })
+})
+
+test("after a conflicting distribution, retry only the missing fund before showing any return", async ({
+  desk: p,
+}) => {
+  await curve(p)
+  const requested: string[] = []
+  let sources: Source[] = []
+  await p.route("**/api/lab", async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    sources = body.series
+    await route.fulfill({ response, json: { ...body, series: [] } })
+  })
+  await p.route("**/api/lab/history", async (route) => {
+    const { symbol } = route.request().postDataJSON()
+    const fail = symbol === "511010.SH" && !requested.includes(symbol)
+    requested.push(symbol)
+    if (fail) return route.fulfill({ status: 422, json: { error: "分红与单位净值不符" } })
+    const json = sources.find((s) => s.symbol === symbol)
+    expect(json).toBeDefined()
+    await route.fulfill({ json })
+  })
+  await p.reload()
+  await click(p, "获取公开行情并回测")
+  await expect(p.locator(".lab-primary")).toContainText("分红与单位净值不符")
+  await expect(p.locator(".starter-pool [data-state]")).toHaveCount(1)
+  await expect(p.locator(".curve")).toHaveCount(0)
+  const count = requested.length
+  expect(count).toBe(5)
+  await click(p, "重试 1 只并回测")
+  await curve(p)
+  expect(requested.slice(count)).toEqual(["511010.SH"])
 })
 
 test("open a month, compare the same allocation, and inspect the decisions of saved strategies", async ({

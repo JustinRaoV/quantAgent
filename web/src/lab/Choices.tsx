@@ -195,6 +195,7 @@ export function Starter({
   disabled: boolean
 }) {
   const symbols = required(study)
+  const retry = missing.some((symbol) => downloads[symbol] === "未成功")
   return (
     <section className="card starter">
       <div className="starter-art">
@@ -223,7 +224,7 @@ export function Starter({
         ) : missing.length ? (
           <>
             <Database />
-            获取公开行情并回测
+            {retry ? "重试 " + missing.length + " 只并回测" : "获取公开行情并回测"}
           </>
         ) : (
           "运行回测"
@@ -232,9 +233,11 @@ export function Starter({
       <small role="status">
         {busy
           ? "已获取的行情会保存在本机，部分失败后可只补缺失项。"
-          : missing.length
-            ? "联网查询基金目录、公开日线和分红。只发送证券代码。"
-            : "使用本机已缓存行情，无需连接账户。"}
+          : retry
+            ? "仅重新获取未成功的标的。已缓存的行情保留在本机。"
+            : missing.length
+              ? "联网查询基金目录、公开日线和分红。只发送证券代码。"
+              : "使用本机已缓存行情，无需连接账户。"}
       </small>
     </section>
   )
