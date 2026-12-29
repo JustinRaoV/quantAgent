@@ -1,10 +1,8 @@
 import { readFileSync } from "node:fs"
-import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [
-    react(),
     {
       name: "font-license",
       buildStart() {
@@ -23,6 +21,14 @@ export default defineConfig({
     rolldownOptions: {
       checks: { circularDependency: true },
       onLog(level, log, fallback) {
+        // This build runs entirely in the browser. Lucide also labels its
+        // icons for React Server Components, which this bundle never emits.
+        if (
+          log.code === "MODULE_LEVEL_DIRECTIVE" &&
+          log.message.includes('"use client"') &&
+          log.message.includes("lucide-react/")
+        )
+          return
         if (log.code === "CIRCULAR_DEPENDENCY") throw new Error(log.message)
         fallback(level, log)
       },

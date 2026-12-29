@@ -1,13 +1,11 @@
 // Compile the read-only research reader separately. No development server or network is required.
 import { build, runnerImport } from "vite"
-import react from "@vitejs/plugin-react"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 const cycles = process.argv[3] === "cycles"
 const result = await build({
   configFile: false,
-  plugins: [react()],
   publicDir: false,
   logLevel: "error",
   define: { "process.env.NODE_ENV": JSON.stringify("production") },

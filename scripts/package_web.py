@@ -118,7 +118,13 @@ def bundle(stage: Path):
     compose = (ROOT / "compose.yaml").read_bytes()
     if compose.count(b"PACKAGE: source") != 1:
         raise ValueError("Docker build path changed. Check the release smoke test.")
+    setup = (ROOT / "web/setup.html").read_text(encoding="utf-8")
+    setup = setup.replace("{{wheel}}", WHEEL).replace("{{version}}", __version__)
+    setup = setup.replace("<!-- logo -->", (ROOT / "web/src/mark.svg").read_text(encoding="utf-8"))
+    if WHEEL not in setup or "<svg " not in setup:
+        raise ValueError("The offline installation page was not rendered.")
     contents = {
+        "开始使用.html": setup.encode("utf-8"),
         "compose.yaml": compose.replace(b"PACKAGE: source", b"PACKAGE: release"),
         ".dockerignore": (ROOT / ".dockerignore").read_bytes(),
         "Dockerfile": (ROOT / "Dockerfile").read_bytes(),

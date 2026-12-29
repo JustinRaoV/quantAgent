@@ -125,4 +125,4 @@ QA_BROWSER_ENGINE=webkit npm test
 .venv/bin/python -I scripts/smoke_install.py dist/quantagent-*.whl
 ```
 
-打包脚本校验前后端版本、入口资源与允许分发的文件，输出 wheel、Docker 解压包和 SHA256SUMS。安装测试在新目录和独立 Python 环境执行，验证访问控制、离线试算、记账和备份。发布时同步更新 Python 包版本、pyproject.toml、npm 元数据和安装文档中的固定版本链接。由维护者在通过检查的提交上推送匹配版本的标签，再由[发布工作流](../.github/workflows/web.yml)上传经过验证的同一批产物。只有版本标签的发布步骤需要仓库写权限。
+打包脚本校验前后端版本、入口资源与允许分发的文件，输出 wheel、网页版 ZIP 与 SHA256SUMS。ZIP 内的「开始使用.html」由 [web/setup.html](../web/setup.html) 写入当前版本、图标和 wheel 文件名生成，在断网时也能打开。安装测试在新目录和独立 Python 环境执行，验证访问控制、离线试算、记账和备份。发布时同步更新 Python 包版本、pyproject.toml、npm 元数据和安装文档中的固定版本链接。由维护者在通过检查的提交上推送匹配版本的标签，再由[发布工作流](../.github/workflows/web.yml)上传经过验证的同一批产物。只有版本标签的发布步骤需要仓库写权限。

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>开始使用 · QuantAgent</title>
+    <style>
+      :root {
+        --paper: #fff;
+        --bg: #f4f5f8;
+        --text: #17191f;
+        --muted: #5f6470;
+        --line: #dfe3eb;
+        --accent: #0063ce;
+        --blue: #0065d3;
+        --soft: #eaf3ff;
+        font:
+          15px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #212329;
+          --bg: #141518;
+          --text: #f6f7fc;
+          --muted: #b9bdc8;
+          --line: #383c47;
+          --accent: #7abaff;
+          --soft: #192f4a;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        margin: auto;
+        width: min(760px, 100%);
+        padding: clamp(22px, 6vh, 64px) 18px;
+      }
+      header,
+      footer,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        font-size: 18px;
+        font-weight: 660;
+        letter-spacing: -0.04em;
+      }
+      header svg {
+        width: 37px;
+        height: 37px;
+        display: block;
+      }
+      header small,
+      footer {
+        font-size: 13px;
+        color: var(--muted);
+        letter-spacing: normal;
+        font-weight: 400;
+      }
+      h1 {
+        margin: 28px 0 6px;
+        font-size: clamp(24px, 4vw, 32px);
+        line-height: 1.4;
+        letter-spacing: -0.04em;
+      }
+      p {
+        margin: 4px 0;
+        color: var(--muted);
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .sheet {
+        margin-block: 22px 12px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: clamp(16px, 4vw, 30px);
+        background: var(--paper);
+        box-shadow: 0 8px 36px -18px #17234515;
+      }
+      button,
+      select {
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        color: var(--text);
+        font: inherit;
+        border-radius: 11px;
+        padding: 7px 13px;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .choice {
+        flex: 1 1 190px;
+        text-align: left;
+        font-size: 16px;
+        line-height: 1.5;
+        font-weight: 600;
+        padding: 14px 16px;
+      }
+      .choice small {
+        display: block;
+        font-weight: 400;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      button[aria-pressed="true"] {
+        background: var(--soft);
+        border-color: var(--accent);
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px var(--accent);
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 26px minmax(0, 1fr);
+        gap: 12px;
+        margin-top: 23px;
+      }
+      .step > span {
+        border-radius: 50%;
+        width: 26px;
+        height: 26px;
+        text-align: center;
+        color: var(--accent);
+        background: var(--soft);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 26px;
+        margin-top: 1px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .step p {
+        font-size: 14px;
+      }
+      select {
+        padding: 5px 9px;
+        font-size: 13px;
+      }
+      .row h2 {
+        margin-right: auto;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin: 12px 0;
+        padding: 15px 17px;
+        border-radius: 12px;
+        background: var(--bg);
+        font:
+          13px/1.65 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        user-select: all;
+      }
+      #copy {
+        border: 0;
+        background: var(--blue);
+        color: white;
+        font-size: 14px;
+        font-weight: 540;
+        min-width: 112px;
+      }
+      #copy:hover {
+        background: #0053ad;
+      }
+      #status {
+        font-size: 13px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--accent);
+        font-weight: 500;
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding-top: 15px;
+        margin-top: 20px;
+        font-size: 14px;
+      }
+      footer {
+        justify-content: space-between;
+        gap: 6px;
+        padding: 4px 5px;
+      }
+      @media (max-width: 510px) {
+        .choice {
+          padding: 10px 12px;
+        }
+        .row {
+          gap: 8px;
+        }
+        main {
+          padding: 20px 12px;
+        }
+        header svg {
+          width: 31px;
+          height: 31px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span aria-hidden="true"><!-- logo --></span> QuantAgent <small>v{{version}} · 本机网页版</small>
+      </header>
+      <h1>在这台电脑上启动工作台</h1>
+      <p>选择一种方式即可。已有账本请沿用原来的方式，升级前先在设置中下载备份。</p>
+      <section class="sheet" aria-label="启动步骤">
+        <div class="row" role="group" aria-label="运行方式">
+          <button class="choice" id="uv" aria-pressed="true">
+            按需打开 · uv<small>日常研究，账本保存在本机目录</small>
+          </button>
+          <button class="choice" id="docker" aria-pressed="false">
+            后台运行 · Docker<small>定时月检，账本保存在独立数据卷</small>
+          </button>
+        </div>
+        <noscript>请在解压目录中打开 README.md，按文中命令启动。</noscript>
+        <div class="step">
+          <span>1</span>
+          <div>
+            <h2>准备运行工具</h2>
+            <p data-for="uv">
+              已安装 uv 可跳过。否则先按
+              <a
+                href="https://docs.astral.sh/uv/getting-started/installation/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >uv 官方指引 ↗</a
+              >
+              安装并重新打开终端。无需另装 Python、Node 或 Git。
+            </p>
+            <p data-for="docker" hidden>
+              安装并启动
+              <a
+                href="https://docs.docker.com/get-started/get-docker/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Docker Desktop ↗</a
+              >，或使用已运行的 Docker Engine 和 Compose 插件。
+            </p>
+          </div>
+        </div>
+        <div class="step">
+          <span>2</span>
+          <div>
+            <div class="row">
+              <h2 id="instruction">打开终端，粘贴并回车</h2>
+              <select id="platform" aria-label="操作系统">
+                <option value="mac">macOS</option>
+                <option value="win">Windows</option>
+                <option value="linux">Linux</option>
+              </select>
+            </div>
+            <p id="location">请先完整解压，勿在压缩包中直接运行。</p>
+            <pre id="command" tabindex="0" aria-label="启动命令"></pre>
+            <div class="row">
+              <button id="copy">复制启动命令</button>
+              <span id="status" role="status"></span>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <span>3</span>
+          <div>
+            <h2>打开个人账本</h2>
+            <p data-for="uv">浏览器会自动打开。使用时保留终端，按 Ctrl+C 停止。关闭服务后月度检查会暂停。</p>
+            <p data-for="docker" hidden>
+              打开终端最后一行的本机链接，5 分钟内限用一次，请勿转发。可关闭终端，定时检查需要电脑和 Docker
+              保持运行。
+            </p>
+            <p>首次进入可在「设置与备份」中设置个人口令。请勿输入券商密码。</p>
+          </div>
+        </div>
+        <details>
+          <summary>遇到启动问题？</summary>
+          <p>
+            提示找不到命令时，先完成第 1
+            步。首次启动需联网准备依赖。找不到账本时，确认上次使用的启动方式和数据目录，不要删除旧数据。
+          </p>
+          <p data-for="uv">
+            浏览器没有自动打开时，在启动命令末尾加上 <code> --print-url</code>，使用输出的一次性链接。
+          </p>
+          <p data-for="docker" hidden>
+            链接过期时，在解压目录中运行
+            <code>docker compose exec -T app quantagent link</code>。提示连接失败时先检查 Docker 是否已启动。
+          </p>
+          <p>口令重设、端口占用、更新和迁移请查看同目录中的 README.md。</p>
+        </details>
+      </section>
+      <footer>
+        <span>本页离线可用，复制命令不会启动服务。</span>
+        <a href="http://127.0.0.1:8765/" target="_blank" rel="noopener noreferrer"
+          >已运行？打开本机工作台 ↗</a
+        >
+      </footer>
+    </main>
+    <script>
+      const el = (id) => document.getElementById(id)
+      const platform = el("platform")
+      platform.value = /Windows/.test(navigator.userAgent)
+        ? "win"
+        : /Mac/.test(navigator.userAgent)
+          ? "mac"
+          : "linux"
+      function render(mode) {
+        const win = platform.value === "win"
+        for (const name of ["docker", "uv"]) el(name).setAttribute("aria-pressed", String(mode === name))
+        document.querySelectorAll("[data-for]").forEach((item) => (item.hidden = item.dataset.for !== mode))
+        el("instruction").textContent = win ? "打开 PowerShell，粘贴并回车" : "打开终端，粘贴并回车"
+        el("status").textContent = ""
+        const wheel = "dist/{{wheel}}"
+        // The folder may contain shell metacharacters. Only use an absolute local
+        // path with plain filename characters. Otherwise show a relative command.
+        let folder = ""
+        if (location.protocol === "file:" && !location.host) {
+          try {
+            const path = decodeURIComponent(location.pathname.slice(0, location.pathname.lastIndexOf("/")))
+            const windowsDrive = /^\/[a-zA-Z]:\//.test(path)
+            if (
+              windowsDrive === win &&
+              /^\/[\p{L}\p{N} ._/():+@,（）-]+$/u.test(path) &&
+              !path.startsWith("//")
+            )
+              folder = win ? path.slice(1) : path
+          } catch {}
+        }
+        el("location").textContent = folder
+          ? "命令已带上当前文件夹路径。首次启动需联网，请等待下载完成。"
+          : "先完整解压，在包含 compose.yaml 的目录打开终端。"
+        const start = "docker compose up -d --build --wait"
+        const ticket = "docker compose exec -T app quantagent link"
+        const prefix = folder
+          ? win
+            ? "Set-Location -LiteralPath '" + folder + "' -ErrorAction Stop; "
+            : "cd '" + folder + "' && "
+          : ""
+        const container =
+          prefix + start + (win ? "; if ($LASTEXITCODE -eq 0) { " + ticket + " }" : " && " + ticket)
+        el("command").textContent =
+          mode === "uv"
+            ? "uvx --python 3.12 --from '" + (folder ? folder + "/" : "./") + wheel + "' quantagent"
+            : container
+      }
+      for (const mode of ["uv", "docker"]) el(mode).onclick = () => render(mode)
+      platform.onchange = () => render(el("uv").getAttribute("aria-pressed") === "true" ? "uv" : "docker")
+      el("copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(el("command").textContent)
+          el("status").textContent = "已复制，请在终端运行"
+        } catch {
+          window.getSelection().selectAllChildren(el("command"))
+          el("status").textContent = "命令已选中，请手动复制"
+        }
+      }
+      render("uv")
+    </script>
+  </body>
+</html>

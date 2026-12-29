@@ -1,7 +1,53 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { pathToFileURL } from "node:url"
 import { expect, type Page } from "@playwright/test"
 import { test, button, click, closed, field } from "./fixture"
 
 test.use({ markets: true })
+
+test("the unpacked start page needs no network and quotes the local wheel and compose paths", async ({
+  page: p,
+}) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "试用 Web-"))
+  const file = path.join(dir, "开始使用.html")
+  try {
+    const requests: string[] = []
+    p.on("request", (r) => {
+      if (/^https?:/.test(r.url())) requests.push(r.url())
+    })
+    const source = (await readFile("setup.html", "utf8")).replace("{{wheel}}", "quantagent-test.whl")
+    await writeFile(file, source)
+    await p.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }))
+    await p.goto(pathToFileURL(file).href)
+    const os = p.getByLabel("操作系统")
+    await os.selectOption("mac")
+    const command = p.locator("#command")
+    await expect(command).toHaveText(
+      "uvx --python 3.12 --from '" + dir + "/dist/quantagent-test.whl' quantagent",
+    )
+    await p.locator("#copy").click()
+    await expect(p.getByRole("status")).toContainText("手动复制")
+    await p.locator("#docker").click()
+    await expect(command).toHaveText(
+      "cd '" + dir + "' && docker compose up -d --build --wait && docker compose exec -T app quantagent link",
+    )
+    await os.selectOption("win")
+    await expect(command).toContainText("if ($LASTEXITCODE -eq 0)")
+    await expect(command).not.toContainText(dir)
+    await p.setViewportSize({ width: 340, height: 700 })
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    const unsafe = await mkdtemp(path.join(dir, "don't use $-"))
+    const fallback = path.join(unsafe, "开始使用.html")
+    await writeFile(fallback, source)
+    await p.goto(pathToFileURL(fallback).href)
+    await expect(command).toHaveText("uvx --python 3.12 --from './dist/quantagent-test.whl' quantagent")
+    expect(requests).toEqual([])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
 
 async function launchLink(page: Page) {
   return await page.evaluate(async () => {
@@ -42,7 +88,7 @@ test("a bookmark has no credential, an in-page link is consumed once and the man
   expect(manifest).toEqual({ sizes: [192, 512], start: "/", mode: "standalone" })
   const link = await launchLink(p)
   await view.goto(link)
-  await expect(view.getByRole("heading", { name: "建立本机行情库" })).toBeVisible()
+  await expect(view.getByRole("heading", { name: "从行情开始" })).toBeVisible()
   expect(view.url()).toBe(base)
   const reuse = await p.context().newPage()
   await reuse.goto(link)
@@ -52,33 +98,28 @@ test("a bookmark has no credential, an in-page link is consumed once and the man
   await view.close()
 })
 
-test("offline practice adjusts real rules but carries only chosen parameters into an unsaved draft", async ({
+test("first visit shows allocation amounts and carries settings into a draft without price downloads", async ({
   desk: p,
 }) => {
   const writes: string[] = []
   p.on("request", (r) => {
     if (r.method() !== "GET") writes.push(new URL(r.url()).pathname)
   })
-  const practice = p.getByRole("region", { name: "离线练习" })
-  await expect(practice).toContainText("合成行情")
-  const curve = practice.getByRole("slider", { name: "查看每日模拟累计收益" })
-  await curve.press("Home")
-  await expect(curve).toHaveAttribute("aria-valuetext", /第 1 月/)
-  await curve.press("End")
-  await expect(curve).toHaveAttribute("aria-valuetext", /第 24 月/)
-  await click(p, "回撤")
-  await expect(practice.getByRole("slider", { name: "查看每日模拟回撤" })).toBeVisible()
+  const budget = p.getByRole("region", { name: "配置试算" })
+  await expect(budget).toContainText("¥100,000")
+  await expect(budget).not.toContainText("收益")
+  await expect(budget.getByText("¥25,000", { exact: true })).toHaveCount(4)
   await field(p, "模拟调仓周期").selectOption("quarterly")
   await expect(field(p, "模拟调仓周期")).toHaveValue("quarterly")
   await click(p, "调整配置")
   await field(p, "模拟本金（元）").fill("13000")
   await field(p, "黄金模拟权重").fill("45")
-  await expect(button(p, "重新试算")).toBeDisabled()
+  await expect(button(p, "应用配置")).toBeDisabled()
   await field(p, "纳指模拟权重").fill("5")
-  await click(p, "重新试算")
+  await click(p, "应用配置")
   await closed(p)
-  await expect(practice).toContainText("人民币国债 未建仓")
-  await expect(practice).toContainText("¥13,000")
+  await expect(budget).toContainText("¥5,850")
+  await expect(budget).toContainText("¥13,000")
   await click(p, "带入策略工作台")
   await expect(p.getByRole("dialog")).toContainText("518880.SH 45%")
   await click(p, "打开为草稿")
@@ -86,11 +127,11 @@ test("offline practice adjusts real rules but carries only chosen parameters int
   await expect(field(p, "初始资金（元）")).toHaveValue("13000")
   await expect(field(p, "513100.SH 权重")).toHaveValue("5")
   await expect(field(p, "518880.SH 权重")).toHaveValue("45")
-  expect(writes).toEqual(["/api/practice", "/api/practice"])
+  expect(writes).toEqual([])
 })
 
-test("chart labels stay on one line on a laptop or a narrow screen", async ({ desk: p }) => {
-  const tick = p.locator(".practice-tick span")
+test("starter budget fits laptop and phone widths", async ({ desk: p }) => {
+  const tick = p.locator(".starter-assets strong")
   await expect(tick.first()).toBeVisible()
   for (const width of [1440, 1024, 840, 390, 320]) {
     await p.setViewportSize({ width, height: 760 })

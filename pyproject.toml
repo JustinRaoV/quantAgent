@@ -1,6 +1,6 @@
 [project]
 name = "quantagent"
-version = "4.2.0"
+version = "4.3.0"
 description = "Local-first personal investing platform for market research, backtests and portfolio management"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -48,7 +48,6 @@ Issues = "https://github.com/JustinRaoV/quantAgent/issues"
 dev = [
     "pytest>=9,<10",
     "ruff>=0.14",
-    "pytest-cov>=7",
     "hypothesis>=6.140",
     "httpx2>=2.18.1",
 ]

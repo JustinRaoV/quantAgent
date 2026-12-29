@@ -4,13 +4,20 @@
 
 **[下载网页版](https://github.com/JustinRaoV/quantAgent/releases/latest/download/QuantAgent-Web.zip)** · [安装与升级](docs/install.md) · [使用手册](docs/guide.md) · [二次开发](docs/development.md) · [MIT 许可](LICENSE)
 
-![新账本里的行情入口和离线配置练习，图中使用合成行情](docs/assets/start.png)
+![空白工作台，可选择下载范围或用四只 ETF 试分配本金](docs/assets/start.png)
 
 ## 开始使用
 
+下载上方 ZIP，完整解压后双击 **开始使用.html**。它会按当前电脑和解压路径生成启动命令。选一种方式即可。已有账本请沿用原来的方式，升级前先在「设置与备份」下载完整备份。
+
+| 使用习惯 | 运行方式 | 关掉终端后 |
+| --- | --- | --- |
+| 按需打开 | 安装 uv，运行打包好的网页 | 服务停止后月度检查暂停 |
+| 定期检查 | 启动 Docker，用 Compose 运行 | 容器运行且电脑唤醒时可继续检查 |
+
 ### 有 Docker
 
-下载 [QuantAgent-Web.zip](https://github.com/JustinRaoV/quantAgent/releases/latest/download/QuantAgent-Web.zip)，解压。在包含 `compose.yaml` 的目录打开终端，依次执行
+也可直接在解压后包含 `compose.yaml` 的目录打开终端，依次执行
 
 ```sh
 docker compose up -d --build --wait
@@ -24,24 +31,24 @@ docker compose exec -T app quantagent link
 [安装 uv](https://docs.astral.sh/uv/getting-started/installation/) 后，一条命令打开浏览器。运行期间保留终端，用 Control+C 停止。
 
 ```sh
-uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.2.0/quantagent-4.2.0-py3-none-any.whl quantagent
+uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.3.0/quantagent-4.3.0-py3-none-any.whl quantagent
 ```
 
-**已有本机账本请先备份。** 在「设置与备份 → 备份与迁移」下载。新安装可在同一位置预览，确认后恢复到空账本。 uv 和源码版默认共用同一份本机 SQLite 账本，Docker 版使用独立持久卷。切换安装方式时按[迁移说明](docs/install.md#迁移恢复和校验)操作。相同安装方式升级请关闭旧服务。更早的 MySQL 版不能直接读取，请保留原数据及配置。
+uv 和源码版默认共用同一份本机 SQLite 账本，Docker 版使用独立持久卷。备份可在「设置与备份 → 备份与迁移」预览，确认后恢复到空账本。切换安装方式时按[迁移说明](docs/install.md#迁移恢复和校验)操作。相同安装方式升级请关闭旧服务。更早的 MySQL 版不能直接读取，请保留原数据及配置。
 
 ## 完成第一次研究
 
 | 目标 | 在工作台中的操作 |
 | --- | --- |
-| 先了解流程 | 在「行情与估值」的离线练习里改变本金、权重和调仓周期，观察整手买入、现金余款和回撤。练习使用合成数据。 |
-| 比较调仓方式 | 点「对比调仓方式」，用同一笔本金分别模拟每月、每季度和买入持有。可只下载用到的 ETF，切到真实历史。示例中的 511010 是人民币国债 ETF。 |
-| 挑选标的 | 同步沪深 ETF、沪深北股票，按跟踪指数和类别筛选。对照折溢价、费用、流动性和实际披露日期。 |
-| 验证组合 | 把选中的标的带到「策略工作台」，核对日期、成本、规则和数据覆盖。支持 ETF、按公告时点选股、混合组合与多策略回测。 |
-| 复核真实资产 | 登记现金、证券、基金或积存金。录入流水或按模板预览 CSV。可建立暂停的月度计划，核对实际持仓后生成清单。 |
+| 先试分本金 | 在「行情与估值」调整本金、比例和调仓周期。默认用 10 万元试分四份，511010 是人民币国债 ETF。金额不写入账本。 |
+| 选出候选标的 | 先同步沪深 ETF 或沪深北股票，按指数、行业、费率或成交额筛选，按需补齐历史和估值。 |
+| 同类对比 | 勾选 2–6 只，比较共同区间走势、折溢价、整手余款和费用。用「＋」把入选标的加入待回测列表。 |
+| 验证组合 | 按「回测」核对数据覆盖、成本、回撤和首次建仓。保存规则后可在「策略组合」分配本金，分别查看策略贡献。 |
+| 记账与调仓 | 登记现金和已有持仓，或预览导入 CSV。月度固定权重回测可生成暂停的调仓草稿，绑定账户、核对实际余额和报价后复核。 |
 
 ![行情阅读与横向比较。界面展示开发预览的合成行情](docs/assets/quotes.png)
 
-普通模式聚焦组合比较、收益和风险，专业模式开放筛选、回测、因子研究、计划和账本编辑。两者共用数据，无独立用户权限。[配置实验](docs/asset-allocation.md)和[长周期对照](docs/long-history.md)解释数据来源和研究限制。新装不含历史行情库，需在工作台按需获取。
+普通模式只读查看资产、收益、风险和本月状态，金额默认隐藏。专业模式开放筛选、回测、因子研究、计划和账本编辑。两者共用数据，无独立用户权限。[配置实验](docs/asset-allocation.md)和[长周期对照](docs/long-history.md)解释数据来源和研究限制。新装不含历史行情库，需在工作台按需获取。
 
 ## 从源码开发
 

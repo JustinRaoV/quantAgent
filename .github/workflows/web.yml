@@ -127,7 +127,9 @@ jobs:
           sha256sum --check SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
             --title "QuantAgent $GITHUB_REF_NAME · 个人投研工作台" \
-            --notes "个人用户请下载 **QuantAgent-Web.zip** 并解压，用 Docker 启动。也可以用 uv 直接运行 wheel。两种方式均已包含网页，不需要保留源码目录。首次打开为空账本，可离线练习。默认仅在本机访问，不会下单。
+            --notes "个人用户请下载 **QuantAgent-Web.zip**，完整解压后双击 **开始使用.html**，按引导选择 uv 或 Docker 并复制命令。已打包网页，无需保留源码目录。升级前请先备份账本。
+
+          可按市场下载行情，对照同类标的，把候选列表送入回测。账户支持分别核对现金、持仓和手续费。按月生成的清单仅供复核，不会下单或转账。
 
           [安装、登录与升级](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/install.md) · [使用手册](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/guide.md) · [二次开发](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/development.md)" \
             QuantAgent-Web.zip quantagent-*.whl SHA256SUMS
