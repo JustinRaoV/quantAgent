@@ -1,0 +1,65 @@
+button.file-command {
+  padding-inline: 7px;
+  flex-shrink: 0;
+}
+.study-files {
+  display: grid;
+  gap: 16px;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.file-preview {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.file-preview small,
+.file-preview dt,
+.study-files p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.file-preview h3 {
+  font-size: 19px;
+  margin: 4px 0 12px;
+}
+.file-preview dl {
+  display: grid;
+  gap: 5px;
+}
+.file-preview dl div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.file-preview dd {
+  text-align: right;
+  margin-left: auto;
+}
+.file-preview ul {
+  margin: 12px 0 0;
+  border-block: 1px solid var(--border);
+  padding: 0;
+  max-height: 32dvh;
+  overflow: auto;
+  list-style: none;
+}
+.file-preview li {
+  padding: 10px 0;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+.file-preview li + li {
+  border-top: 1px solid var(--faint);
+}
+.study-files label,
+.file-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.file-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}

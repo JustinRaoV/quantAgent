@@ -1,0 +1,163 @@
+dialog.finder {
+  width: min(610px, calc(100% - 30px));
+  max-height: min(620px, 82dvh);
+  margin: min(13dvh, 106px) auto auto;
+  background: var(--surface);
+  padding: 0;
+  border-radius: 25px;
+  overflow: hidden;
+  scroll-padding: 0;
+}
+dialog.finder[open] {
+  display: flex;
+  flex-direction: column;
+}
+.find-bar,
+.find-list [role="option"],
+.find-status {
+  display: flex;
+  align-items: center;
+}
+.find-bar {
+  gap: 6px;
+  color: var(--muted);
+  padding: 10px 14px 10px 21px;
+  border-bottom: 1px solid var(--border);
+  background: var(--soft);
+}
+.find-bar > svg.lucide {
+  width: 23px;
+  height: 23px;
+}
+.find-bar > input:not([type="checkbox"]) {
+  font-size: 19px;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  flex: 1;
+  box-shadow: none;
+  border: none;
+  padding-inline: 6px;
+}
+.find-bar:focus-within {
+  box-shadow: inset 0 -2px 0 var(--brand);
+}
+.find-bar button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.find-bar button:hover {
+  color: var(--ink);
+  background: var(--faint);
+}
+.find-list {
+  padding: 7px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 7px;
+  scrollbar-width: thin;
+}
+.find-list [role="option"] {
+  cursor: pointer;
+  padding: 8px 12px;
+  gap: 12px;
+  border-radius: 15px;
+}
+.find-list [role="option"]:hover {
+  background: var(--soft);
+}
+.find-list [aria-selected="true"],
+.find-list [aria-selected="true"]:hover {
+  background: var(--tint);
+}
+.find-list [role="option"] > span {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 580;
+  background: var(--soft);
+  border-radius: 12px;
+  color: var(--brand);
+}
+.find-list [aria-selected="true"] > span {
+  background: var(--surface);
+}
+.find-list [role="option"] > div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.find-list [role="option"] > svg:last-child {
+  color: var(--muted);
+}
+.find-list [role="option"] strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.find-list [role="option"] .sc-spark {
+  width: 76px;
+  height: 26px;
+  vertical-align: middle;
+  overflow: visible;
+}
+.find-list small {
+  font-size: 12px;
+}
+.find-price {
+  text-align: right;
+  min-width: 78px;
+}
+.find-price small.positive {
+  color: var(--up);
+}
+.find-price small.negative {
+  color: var(--down);
+}
+.find-status {
+  padding: 12px 22px;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12.5px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 619px) {
+  dialog.finder {
+    margin-top: max(10px, env(safe-area-inset-top));
+    width: calc(100% - 16px);
+    max-height: 85dvh;
+    border-radius: 21px;
+  }
+  .find-list {
+    padding-inline: 5px;
+  }
+  .find-list [role="option"] {
+    gap: 7px;
+    padding: 9px;
+  }
+  .find-bar {
+    padding: 6px 9px 6px 17px;
+    gap: 3px;
+  }
+  .find-bar > input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+  .find-list [role="option"] strong {
+    font-size: 14px;
+  }
+  .find-status span,
+  .find-list [role="option"] .sc-spark,
+  .find-list [role="option"] > svg:last-child {
+    display: none;
+  }
+  .find-price {
+    min-width: 0;
+  }
+  .find-list [role="option"] small {
+    font-size: 11px;
+  }
+}

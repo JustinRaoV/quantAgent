@@ -1,0 +1,9 @@
+#!/bin/sh
+# A separate process, random port and disposable ledger. Never use ./start here.
+set -eu
+umask 077
+cd "$(dirname "$0")"
+PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+export PATH
+./scripts/prepare dev
+exec .venv/bin/python -m scripts.develop "$@"

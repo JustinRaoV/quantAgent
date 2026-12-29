@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "$(dirname "$0")"
+PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+export PATH
+if [ "${1-}" = --mac ]; then
+  if [ "$#" != 1 ] || [ "$(uname -s)" != Darwin ]; then
+    echo "Mac 桌面版用法  ./start --mac" >&2
+    exit 1
+  fi
+  if ! xcrun --find swiftc >/dev/null 2>&1; then
+    echo "请用 xcode-select --install 安装 Xcode 命令行工具，然后重试。" >&2
+    exit 1
+  fi
+  ./scripts/prepare
+  ./macos/build
+  # A new explicit data directory must reach the child process. Launch
+  # Services may otherwise activate a copy already using a different book.
+  if [ -n "${QUANTAGENT_HOME-}" ]; then
+    exec "$PWD/QuantAgent.app/Contents/MacOS/QuantAgent"
+  fi
+  exec open "$PWD/QuantAgent.app"
+fi
+./scripts/prepare
+exec .venv/bin/python -m quantagent "$@"

@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline';script-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"
+    />
+    <title>10 万元组合与 A 股因子研究 · QuantAgent</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f6fa;
+        --card: white;
+        --text: #13223a;
+        --ink: #3c4e66;
+        --muted: #586b84;
+        --line: #dee5ef;
+        --blue: #1e53c4;
+        --tint: #eff4ff;
+        --green: #006b58;
+        --amber: #95561c;
+        --wash: #f7f9fc;
+        --warn: #fff5e1;
+        --pad: clamp(15px, 2vw, 25px);
+        font:
+          15px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        font-variant-numeric: tabular-nums;
+        scroll-padding-top: 78px;
+      }
+      :root.dark {
+        color-scheme: dark;
+        --bg: #0d1523;
+        --card: #162235;
+        --text: #eaf2ff;
+        --ink: #c6d4ec;
+        --muted: #a4b5cf;
+        --line: #304058;
+        --blue: #94b8ff;
+        --tint: #203454;
+        --green: #56dcba;
+        --amber: #ffd59d;
+        --wash: #1b2a40;
+        --warn: #3c2b13;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      figure,
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        background: var(--card);
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 14px;
+        min-height: 38px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button:hover,
+      a:hover,
+      button[aria-pressed="true"] {
+        color: var(--blue);
+        background: var(--tint);
+      }
+      button[aria-pressed="true"] {
+        border-color: var(--blue);
+      }
+      :focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      a {
+        color: var(--blue);
+        text-decoration: none;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+        z-index: 6;
+      }
+      main,
+      header > div {
+        max-width: 1320px;
+        margin: auto;
+        padding: 0 clamp(14px, 3vw, 36px);
+      }
+      header > div,
+      .row,
+      .links,
+      .actions,
+      nav,
+      .brand,
+      .legend,
+      .explore,
+      .tag {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header > div {
+        height: 63px;
+        flex-wrap: nowrap;
+      }
+      nav {
+        margin-right: auto;
+        gap: 20px;
+      }
+      .brand {
+        gap: 8px;
+        font-weight: 710;
+        font-size: 20px;
+        letter-spacing: -0.8px;
+        margin-right: 20px;
+      }
+      .brand svg {
+        width: 31px;
+      }
+      nav a {
+        color: var(--ink);
+        font-weight: 550;
+        font-size: 14px;
+      }
+      h1 {
+        font-size: clamp(26px, 3vw, 37px);
+        letter-spacing: -0.05em;
+        line-height: 1.3;
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: -0.025em;
+        line-height: 1.4;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      p {
+        color: var(--ink);
+        margin-top: 9px;
+      }
+      .hint,
+      small,
+      .tag,
+      label {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .row {
+        justify-content: space-between;
+      }
+      .row h2 span {
+        font-size: 14px;
+        letter-spacing: 0;
+        color: var(--muted);
+        font-weight: 500;
+        margin-left: 10px;
+      }
+      .hero {
+        margin: 34px 0 25px;
+      }
+      .hero p {
+        font-weight: 480;
+        color: var(--muted);
+      }
+      .tag {
+        font-weight: 600;
+        color: var(--blue);
+        letter-spacing: 0.04em;
+        margin-bottom: 8px;
+      }
+      .tag:before {
+        content: "";
+        width: 16px;
+        height: 3px;
+        background: var(--blue);
+      }
+      .actions {
+        gap: 8px;
+      }
+      .stats,
+      .pair,
+      .triplet {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 17px;
+      }
+      .box,
+      .stats article {
+        background: var(--card);
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        padding: var(--pad);
+        box-shadow: 0 2px 5px #101d3504;
+        min-width: 0;
+      }
+      .stats article {
+        display: grid;
+        gap: 2px;
+      }
+      .stats strong {
+        font-size: 28px;
+        letter-spacing: -1px;
+        color: var(--blue);
+      }
+      .stats small {
+        font-size: 14px;
+      }
+      .stats b {
+        font-size: 14px;
+      }
+      .box {
+        margin-top: 18px;
+      }
+      .box > .row {
+        margin-bottom: 14px;
+      }
+      .pair {
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 0.55fr);
+        gap: 25px;
+        margin-top: 10px;
+      }
+      legend,
+      figcaption {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .legend {
+        font-size: 13px;
+        gap: 8px 20px;
+        min-height: 30px;
+      }
+      .legend b {
+        color: var(--blue);
+      }
+      .legend span {
+        color: var(--muted);
+      }
+      .chart {
+        touch-action: pan-y;
+        cursor: crosshair;
+        position: relative;
+      }
+      .chart svg {
+        display: block;
+        width: 100%;
+        fill: var(--muted);
+        font-family: inherit;
+        font-size: 12px;
+      }
+      #readout {
+        display: grid;
+        align-content: center;
+        gap: 9px;
+        padding: 18px 21px;
+        background: var(--wash);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      #readout strong {
+        font-size: 32px;
+        letter-spacing: -1px;
+        line-height: 1.32;
+      }
+      #readout p {
+        font-size: 13px;
+        margin-top: 0;
+      }
+      #readout .row span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .scroll {
+        overflow: auto;
+        margin: 18px calc(-1 * var(--pad)) 0;
+        overscroll-behavior-x: contain;
+      }
+      table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+        white-space: nowrap;
+        font-size: 13.5px;
+      }
+      caption {
+        text-align: left;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 4px var(--pad) 10px;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 10px 13px;
+        border-bottom: 1px solid var(--line);
+        font-weight: 450;
+        background: var(--card);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        padding-left: var(--pad);
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        font-weight: 570;
+      }
+      tr > :last-child {
+        padding-right: var(--pad);
+      }
+      thead th {
+        background: var(--wash);
+        font-weight: 550;
+        color: var(--muted);
+        font-size: 13px;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        border-top: 1px solid var(--line);
+      }
+      thead th:first-child {
+        z-index: 3;
+      }
+      tr.picked > *,
+      tbody tr:hover > * {
+        background: var(--tint);
+      }
+      tr.picked th:first-child {
+        box-shadow: inset 3px 0 var(--blue);
+        color: var(--blue);
+      }
+      th button {
+        padding: 0;
+        border: none;
+        min-height: 23px;
+        background: transparent;
+        text-align: inherit;
+        font-size: inherit;
+      }
+      th small {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 400;
+      }
+      tr:has(button) {
+        cursor: pointer;
+      }
+      .explore {
+        padding: 6px 0 0;
+        gap: 8px;
+      }
+      #factorRows {
+        max-height: 550px;
+      }
+      .blue {
+        color: var(--blue);
+        font-weight: 620;
+      }
+      .warn {
+        margin-top: 15px;
+        padding: 12px 16px;
+        border-radius: 9px;
+        font-size: 13px;
+        background: var(--warn);
+        color: var(--amber);
+      }
+      .good {
+        color: var(--green);
+        font-weight: 600;
+      }
+      .score {
+        width: 80px;
+        display: inline-block;
+        border-radius: 3px;
+        padding: 3px 7px;
+        background: linear-gradient(
+          to right,
+          color-mix(in srgb, var(--blue) 12%, transparent) var(--pc),
+          transparent var(--pc)
+        );
+      }
+      #detail {
+        padding: 14px 17px;
+        margin-top: 14px;
+        border-radius: 10px;
+        background: var(--tint);
+        font-size: 14px;
+      }
+      #detail p {
+        margin: 5px 0 0;
+      }
+      #detail .row {
+        justify-content: start;
+      }
+      #checks {
+        margin: 11px 0 0;
+      }
+      #checks td,
+      #checks th {
+        font-size: 13px;
+        padding: 8px 10px;
+      }
+      #checks table {
+        overflow: hidden;
+        border-radius: 6px;
+      }
+      .para {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-top: 20px;
+      }
+      .para p {
+        font-size: 14px;
+      }
+      .para p button {
+        font-size: 13px;
+        background: var(--wash);
+        margin: 0 0 5px;
+        padding: 6px 9px;
+        min-height: 33px;
+        color: var(--blue);
+      }
+      .para p button:hover {
+        background: var(--tint);
+        border-color: var(--blue);
+      }
+      #headToHead {
+        font-size: 14px;
+      }
+      #detail {
+        scroll-margin-top: 16px;
+      }
+      details {
+        padding: 13px 0 3px;
+        border-top: 1px solid var(--line);
+        margin-top: 16px;
+      }
+      summary {
+        font-weight: 580;
+      }
+      .links a {
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      footer {
+        padding: 20px 0 45px;
+        color: var(--muted);
+        font-size: 12.5px;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 920px) {
+        .pair,
+        .para {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          gap: 10px;
+        }
+        .stats article {
+          padding: 14px;
+        }
+        .stats strong {
+          font-size: 23px;
+        }
+        nav {
+          gap: 10px;
+        }
+        .brand {
+          margin-right: 6px;
+        }
+        header > div {
+          gap: 8px;
+        }
+        nav a {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 760px) {
+        :root {
+          font-size: 14px;
+          scroll-padding-top: 108px;
+        }
+        header > div {
+          height: auto;
+          padding-block: 8px;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        nav {
+          order: 3;
+          flex-basis: 100%;
+          justify-content: space-between;
+        }
+        header .brand {
+          margin-right: auto;
+          font-size: 17px;
+        }
+        .brand svg {
+          width: 25px;
+        }
+        header button,
+        header select {
+          font-size: 12px;
+          min-height: 34px;
+          padding: 5px 9px;
+        }
+        .stats {
+          grid-template-columns: 1fr;
+        }
+        .stats article {
+          grid-template-columns: 1fr auto;
+          align-items: center;
+          gap: 0;
+        }
+        .stats small {
+          grid-column: 1/-1;
+          font-size: 13px;
+        }
+        .hero {
+          margin: 20px 0;
+        }
+        .box {
+          margin-top: 14px;
+        }
+        .box > .row {
+          align-items: start;
+          gap: 10px;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        .actions {
+          gap: 6px;
+        }
+        .actions button,
+        .actions select {
+          font-size: 13px;
+          padding: 6px 8px;
+        }
+        .row h2 span {
+          font-size: 13px;
+        }
+        th,
+        td,
+        th:first-child,
+        td:first-child {
+          padding: 9px;
+          font-size: 12.5px;
+        }
+        th:first-child,
+        td:first-child {
+          box-shadow: 1px 0 var(--line);
+        }
+        .chart svg {
+          font-size: 11px;
+        }
+        .pair {
+          gap: 14px;
+        }
+        .explore * {
+          font-size: 13px;
+        }
+        #detail {
+          padding: 12px;
+        }
+        #detail .scroll {
+          margin: 12px -12px 0;
+        }
+        #readout strong {
+          font-size: 25px;
+        }
+        .legend {
+          gap: 6px;
+        }
+      }
+      @media (max-width: 380px) {
+        .brand {
+          letter-spacing: -1px;
+          gap: 4px;
+        }
+        .brand svg {
+          width: 22px;
+        }
+        header select {
+          max-width: 100px;
+        }
+        .row h2 span {
+          display: block;
+          margin: 3px 0;
+        }
+        nav a {
+          font-size: 12px;
+        }
+      }
+      @media print {
+        header,
+        .actions,
+        .explore,
+        .links,
+        #files {
+          display: none;
+        }
+        :root {
+          font-size: 12px;
+          background: white;
+        }
+        .scroll,
+        #factorRows {
+          overflow: visible;
+          max-height: none;
+        }
+        .box {
+          border: 0;
+          padding: 0;
+          box-shadow: none;
+        }
+        .scroll {
+          margin: 10px 0;
+        }
+        th,
+        td,
+        th:first-child,
+        td:first-child,
+        tr > :last-child {
+          font-size: 9px;
+          padding: 4px;
+        }
+        tr,
+        .stats,
+        .pair,
+        .para > div {
+          break-inside: avoid;
+        }
+        .chart {
+          max-width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <div class="brand">
+          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect width="40" height="40" rx="11" fill="#285bea" />
+            <path
+              d="M29.9 21.8a10.6 10.6 0 1 0-5.2 6.8"
+              stroke="white"
+              stroke-width="4.1"
+              stroke-linecap="round"
+            />
+            <path d="m21.6 21.4 8.6 8.6" stroke="#abd6ff" stroke-width="4.15" stroke-linecap="round" /></svg
+          >QuantAgent
+        </div>
+        <nav aria-label="报告">
+          <a href="#portfolios">组合</a><a href="#signals">因子</a><a href="#mix">权重</a
+          ><a href="#years">逐年</a><a href="#how">方法</a><a href="#files">明细表</a>
+        </nav>
+        <select aria-label="股票池" id="pool">
+          <option value="main">沪深主板</option>
+          <option value="all">沪深全市场</option>
+        </select>
+        <button id="theme">深色</button>
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="tag">A 股研究　/　2016.02 – 2026.11</div>
+        <h1>10 万元组合与 60 项因子检验</h1>
+        <p>沪深股票与场内 ETF · 按月调仓 · 按公告日回看 · 使用历史模拟，本报告不含个人持仓或订单。</p>
+      </section>
+      <div class="stats" id="stats"></div>
+      <section class="box" id="portfolios">
+        <div class="row">
+          <h2>组合实测<span id="interval"></span></h2>
+          <div class="actions" id="splits">
+            <button data-id="validation">验证期</button><button data-id="holdout">留出期</button
+            ><button data-id="continuous">跨年连续持仓</button>
+          </div>
+        </div>
+        <div class="pair">
+          <figure>
+            <div class="row">
+              <select id="pick" aria-label="主要方案"></select
+              ><select id="base" aria-label="参照方案"></select
+              ><select id="plot" aria-label="曲线指标">
+                <option value="1">模拟资产</option>
+                <option value="2">回撤</option>
+              </select>
+            </div>
+            <div class="legend" id="legend"></div>
+            <div
+              class="chart"
+              id="chart"
+              role="slider"
+              tabindex="0"
+              aria-label="按交易日查看走势"
+              aria-valuemin="0"
+              aria-valuemax="1"
+              aria-valuenow="1"
+            ></div>
+            <figcaption>从投入日开始计量。移动指针或按左右键核对交易日。</figcaption>
+          </figure>
+          <aside id="readout"></aside>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>模拟方案</th>
+                <th>累计收益</th>
+                <th>压力收益</th>
+                <th>最大回撤</th>
+                <th>最差单月</th>
+                <th>年化波动</th>
+                <th>交易摩擦</th>
+                <th>期末资产</th>
+              </tr>
+            </thead>
+            <tbody id="strategyRows"></tbody>
+          </table>
+        </div>
+        <p class="hint" id="which"></p>
+        <p id="headToHead"></p>
+        <details id="compareNote" open>
+          <summary>如何读这七组结果</summary>
+          <div class="para" style="margin-top: 8px">
+            <div>
+              <h3>高收益能跨阶段延续吗</h3>
+              <p id="reversal"></p>
+            </div>
+            <div>
+              <h3>换成优化权重有多大把握</h3>
+              <p id="advantage"></p>
+            </div>
+            <div>
+              <h3>组合里加入股票后发生了什么</h3>
+              <p id="diversification"></p>
+            </div>
+            <div>
+              <h3>保留什么做长期对照</h3>
+              <p>
+                保留四等份 ETF 观察多资产组合，沪深 300 ETF
+                观察股票市场，同组因子等权检验权重优化的增量。先固定每月规则、预算与回撤容忍度，再用 2026 年
+                11 月后的新数据检验。反复看同一留出期不增加独立证据。
+              </p>
+            </div>
+          </div>
+        </details>
+        <p class="warn">
+          四等份用 513100 纳指、518880 黄金、511010 国内国债和 512890 红利低波，各 25%。511010
+          不代表美债。混合组是 40% 选股，其余三份各 20% 配给纳指、黄金和国内国债。ETF
+          是今天选择的历史参照，存在事后选择偏差。
+        </p>
+      </section>
+      <section class="box" id="signals">
+        <div class="row">
+          <h2>哪些因子有重复证据<span id="count"></span></h2>
+          <select id="model" aria-label="切换控制口径"></select>
+        </div>
+        <p>
+          排名 IC
+          衡量预设方向的得分和随后一个月收益的秩相关，数值越大表示方向越一致。下方“通过次数”横跨两个股票池和五种处理，共用大量股票与月份，不能视作十次独立验证。
+        </p>
+        <div class="scroll">
+          <table>
+            <caption>
+              按因子类别看可重复性 · 行业与市值调整后
+            </caption>
+            <thead>
+              <tr>
+                <th>类别</th>
+                <th>库中数量</th>
+                <th>主板通过</th>
+                <th>全市场通过</th>
+                <th>两池均通过</th>
+                <th>十组均通过</th>
+              </tr>
+            </thead>
+            <tbody id="families"></tbody>
+          </table>
+        </div>
+        <p class="hint">
+          主板、全市场与两池均通过三列使用行业与市值调整。最后一列同时考察两个股票池各自的行业与市值、严格披露日历、仅行业、仅市值和原始值。按方向和组差筛选后再看检验结果，分类本身不参与逐类调参。
+        </p>
+        <div class="para">
+          <div>
+            <h3>按原方向反复出现的信号</h3>
+            <p id="winners"></p>
+            <p class="hint">点名称查看口径。估值类包含股息率和多个价格比率。一起打分前应检查重复暴露。</p>
+          </div>
+          <div>
+            <h3>与原方向相反的信号</h3>
+            <p id="losers"></p>
+            <p class="hint">
+              两池在行业和市值调整后均出现留出 IC 为负、BH q ≤ 0.10。反转方向再测同一段会利用已看过的结果。
+            </p>
+          </div>
+        </div>
+        <p class="hint">
+          追加复核取每项留出 IC 双侧检验中最大的 p 值，缺测按 1 处理，再对 60
+          项校正。结果见「跨设置」列，仍需单独核对方向及组差。
+        </p>
+        <div class="explore">
+          <input id="query" type="search" placeholder="搜索名称、公式或代码" aria-label="搜索因子" />
+          <select id="family" aria-label="类别"></select>
+          <select id="filter" aria-label="条件">
+            <option value="all">全部 60 项</option>
+            <option value="stable">十组均通过 BH</option>
+            <option value="bh">当前口径通过 BH</option>
+            <option value="by">当前口径也通过 BY</option>
+            <option value="picked">训练入选</option>
+            <option value="neg">留出 IC 为负</option>
+            <option value="weighted">市值加权组差通过</option>
+          </select>
+          <select id="sort" aria-label="排序">
+            <option value="total">按通过次数</option>
+            <option value="train">按训练 IC</option>
+            <option value="ic">按留出 IC</option>
+            <option value="q">按 BH q</option>
+            <option value="weighted">按加权组差</option>
+          </select>
+        </div>
+        <div id="detail"></div>
+        <div class="scroll" id="factorRows" tabindex="0" aria-label="因子检验结果">
+          <table>
+            <thead>
+              <tr>
+                <th>指标与方向</th>
+                <th>通过次数</th>
+                <th>跨设置 BH</th>
+                <th>跨设置 BY</th>
+                <th>训练 IC</th>
+                <th>验证 IC</th>
+                <th>留出 IC</th>
+                <th>BH q</th>
+                <th>BY q</th>
+                <th>等权组差</th>
+                <th>加权组差</th>
+                <th>加权 q</th>
+                <th>覆盖率</th>
+              </tr>
+            </thead>
+            <tbody id="signalsBody"></tbody>
+          </table>
+        </div>
+        <p class="hint">
+          点因子名看五种设置。组差为高分组减低分组的月均毛收益，单位为百分点。市值加权以沪深主板 20% 和 80%
+          分位为界，至少需要 100 个主板观测，两端各 10 个有效收益。两类检验各自校正。
+        </p>
+        <p class="hint">上方控制口径只影响因子表。下面的组合与权重始终采用预设的行业和市值中性化。</p>
+      </section>
+      <section id="mix" class="box">
+        <div class="row">
+          <h2>哪些信号适合放在一起</h2>
+          <span class="hint">2016.02 – 2020.11 训练 · 2021.01 起冻结</span>
+        </div>
+        <p>
+          每类取不超过两项，优先训练期月度 ICIR 较高的指标，剔除秩相关绝对值达到 0.65
+          的重复信号。收缩后的权重只用于股票评分，不等于资产配置比例。
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>入选项</th>
+                <th>权重</th>
+                <th>最相近的其他入选项</th>
+                <th>相关性</th>
+                <th>验证贡献</th>
+                <th>留出贡献</th>
+                <th>留出月差 95% 区间</th>
+                <th>留出 BH q</th>
+              </tr>
+            </thead>
+            <tbody id="mixRows"></tbody>
+          </table>
+        </div>
+        <p class="hint">
+          贡献来自追加的逐项移除检验，完整组合减去剔除该项后按比例重分权重的结果。贡献按累计收益差计算，区间按月收益差分块抽样，均以百分点计。两段各自对移除项校正，此结果不参与再训练。
+        </p>
+        <p id="related"></p>
+        <p class="hint">
+          若想进一步研究组合，可把一个估值比率、现金流或盈利稳定性、价格波动作为不同维度。先看关联和单项移除，再与同样规则的等权组比较。这里没有按照留出成绩重选因子，也没有把这个想法列为已验证的新策略。
+        </p>
+      </section>
+      <section id="years" class="box">
+        <div class="row">
+          <h2>逐年向前验证</h2>
+          <span class="hint">每年独立从 10 万元重新开始</span>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>评估年</th>
+                <th>训练截至</th>
+                <th>沪深 300</th>
+                <th>重选等权</th>
+                <th>重选加权</th>
+                <th>混合</th>
+                <th>本年入选</th>
+              </tr>
+            </thead>
+            <tbody id="annual"></tbody>
+          </table>
+        </div>
+        <p class="hint">
+          每年 1 月重估，训练截至上年 11 月，12 月隔离。2026 年只计至 11
+          月。表内每行都重新建仓，不能把年度收益连乘。选顶部“跨年连续持仓”可查看持仓和现金真正连续的回放。
+        </p>
+      </section>
+      <section id="how" class="box">
+        <h2>如何解读这次研究</h2>
+        <div class="para">
+          <div>
+            <h3>01　先定规则，再看留出期</h3>
+            <p>
+              指标方向沿用原目录。筛选和权重只看 2016 年 2 月至 2020 年 11 月的 58 个月。2021 年 1 月至 2023
+              年 11 月验证，2024 年 1 月至 2026 年 11 月留出。两段开始前各隔一个整月。起始资金分别重置为 10
+              万元。历史数据已存在，这是按时间隔离的回放，今后调参再回看也不会产生新的样本外数据。
+            </p>
+          </div>
+          <div>
+            <h3>02　先查当时能知道什么</h3>
+            <p>
+              沪深 A 股按当日上市区间纳入，包含后续退市股票。剔除风险警示、上市不足 253 个交易日及过去 20
+              日平均成交低于 3,000
+              万元的股票。财报按已知公告版本延后至后续交易日可见，缺披露日历时使用源公告日。严格口径只收日历核对过的披露。历史版本遗漏、分类更新滞后和供应商事后更正仍可能影响回放。
+            </p>
+          </div>
+          <div>
+            <h3>03　区分选股证据与换仓成本</h3>
+            <p>
+              用月初前一个交易日的收盘信息打分，观察下个开盘至当月末的毛收益。无法开仓的按现金计，权益不明的单列。全体收益相同时不算
+              IC。2024 年 10 月全市场基础池全部触发开盘限制，留出段最多只有 34 个有效
+              IC。组差没有扣除交易成本，无法直接按组合收益解释。
+            </p>
+          </div>
+          <div>
+            <h3>04　中性化能解释什么</h3>
+            <p>
+              按中位数和 3 倍缩放 MAD 缩尾，退化时改用两端 2.5%
+              分位数。用当时的行业分类与总市值对数回归，标准化残差再排位。同行不足五家跳过，市值不对自身回归。原值与单独控制项分别作为复核。中性化只作用于因子分数，十只股票的实际组合仍可能偏向某些行业。
+            </p>
+          </div>
+          <div>
+            <h3>05　一次看 60 项要多严格</h3>
+            <p>
+              按连续三个月循环分块重采样 8,192 次，给出 95% 区间和双侧检验。每个股票池、每种口径分别对 60 项做
+              BH 校正，以 q ≤ 0.10、三段 IC 均正、留出等权组差为正判定通过。BY
+              对相关性更保守。市值加权组差另作检验。十种组合高度重叠，追加复核只作敏感性分析，未在所有衍生实验间统一校正。
+            </p>
+          </div>
+          <div>
+            <h3>06　权重和实测方式</h3>
+            <p>
+              训练至少 36 个月，有效月份 ≥80%、覆盖率 ≥50%、IC ≥0.01、正 IC 年度 ≥60%、组差为正。按 IC
+              均值除以标准差排序，去重后至多五项。将协方差向对角收缩一半，取非负最大 ICIR
+              权重，再向等权收缩一半并限制集中度。对照用低 PE、高 ROE、高利润现金含量和低 60
+              日波动等权。连续持仓和移除检验为追加分析。
+            </p>
+          </div>
+        </div>
+        <p class="warn">
+          历史行业档案在 2021 年三季度后存在缺口，下一份可用分类发布于 2024 年 2 月 8
+          日。期间沿用已知分类，未知行业不回填。验证 IC
+          另提供仅用分类发布未满一年的结果。价格和财报均以此次本机快照为准。主板是默认研究范围，未推定账户具备创业板或科创板权限。
+        </p>
+        <details>
+          <summary>10 万元模拟交易的边界</summary>
+          <p>
+            按月选 10 只股票等权，单个行业最多 3 只，保留仍在前 20
+            的合格旧仓，按预算过滤不够一笔的标的。以此前 20 日均量的 0.1%
+            限制交易量。涨跌停、停牌、买入较参考价超过 2%
+            等情况不成交。需要卖出时先卖，收盘再定量，下一开盘尝试买入。不加杠杆，不给现金计息。
+          </p>
+          <p>
+            按整手与余股规则计量，佣金万二、每笔最低 5
+            元，滑点万二，加入历史过户费、卖出印花税、分红与持有期税费估算。压力情景将佣金、最低收费和滑点翻倍，法定费率不变。日线无法确认排队、部分成交、实际交易费率和冲击。期末市值没有假设清仓。模拟不会连接交易账户。
+          </p>
+        </details>
+        <details>
+          <summary>研究依据与可复核资料</summary>
+          <p>
+            对照<a
+              href="https://github.com/JoinQuant/jqfactor_analyzer/blob/master/jqfactor_analyzer/preprocess.py"
+              >聚宽预处理源码</a
+            >、<a href="https://github.com/JoinQuant/jqfactor_analyzer">单因子分析</a>及米筐的<a
+              href="https://rqopen.ricequant.com/doc/rqfactor/manual/example"
+              >行业与风格调整</a
+            >、<a href="https://rqopen.ricequant.com/doc/rqfactor/api/factor-test">因子检验</a>、<a
+              href="https://rqopen.ricequant.com/doc/rqoptimize/doc/example"
+              >组合约束</a
+            >。这里采用本机按月截面与撮合模块，未调用平台的私有数据或优化器。
+          </p>
+          <p>
+            规模敏感性参考<a href="https://www.nber.org/papers/w24458">中国市场的规模和价值效应</a>及<a
+              href="https://ira.lib.polyu.edu.hk/handle/10397/115240?mode=simple"
+              >中国股票异象复现研究</a
+            >。多重检验参考<a href="https://www.nber.org/papers/w20592">因子发现的统计门槛</a>与
+            <a
+              href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.false_discovery_control.html"
+              >BH 和 BY 定义</a
+            >。跨设置复核参考<a href="https://www.math.tau.ac.il/~yekutiel/eBayes/BH%202008.pdf#page=3"
+              >交并检验的最大 p 值规则</a
+            >。分块长度、门槛和执行条件均是本次研究设置。
+          </p>
+          <p>
+            <a href="https://link.springer.com/article/10.1057/s41260-021-00218-0">中国低波动效应研究</a>和<a
+              href="https://www.sciencedirect.com/science/article/pii/S0927538X21001141"
+              >2000–2019 年 A 股异象研究</a
+            >提供了低风险和估值信号的历史依据。样本、持有期、分组和可交易约束均有不同，不能将文献中的组合收益套用到这次十只股票的模拟。
+          </p>
+          <p>
+            历史交易及权益取自
+            <a href="https://github.com/ricequant/rqalpha/blob/master/docs/source/intro/install.rst"
+              >RQAlpha 日级数据</a
+            >。分类见<a href="https://www.csrc.gov.cn/csrc/c100103/common_list.shtml">证监会</a>、<a
+              href="https://www.capco.org.cn/#/services/articleList?parentId=147&amp;categoryId=127&amp;expanded=86,152,116"
+              >中国上市公司协会</a
+            >。详细公告、时间及摘要见 method.json。<a
+              href="https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-10-27/511010_20261027_RYVD.pdf#page=2"
+              >核对 511010 基金报告</a
+            >。
+          </p>
+        </details>
+      </section>
+      <section id="files" class="box">
+        <div class="row">
+          <h2>导出与复核</h2>
+          <span class="hint">解压完整资料后打开，所有表格均为 UTF-8</span>
+        </div>
+        <div class="links">
+          <a href="factors.csv" download>因子汇总</a><a href="conjunction.csv" download>跨设置检验</a
+          ><a href="paired.csv" download>逐对月差</a><a href="monthly.csv" download>逐月检验</a
+          ><a href="correlations.csv" download>训练相关矩阵</a><a href="strategies.csv" download>方案对照</a
+          ><a href="omissions.csv" download>逐项移除</a><a href="years.csv" download>年度重估</a
+          ><a href="daily.csv" download>逐日资产</a><a href="method.json" download>参数与来源</a
+          ><a href="sha256.txt" download>文件校验</a>
+        </div>
+        <p class="hint">
+          空白表示没有可比较的观测。图表不联网。明细表来自同一份历史快照，保留与页面对应的实验编号及回放编号。
+        </p>
+      </section>
+      <footer id="stamp"></footer>
+    </main>
+    <script type="application/json" id="evidence">
+      __PUBLIC_RESULTS__
+    </script>
+    <script>
+      "use strict"
+      const $ = (id) => document.getElementById(id)
+      const { results, joint, pools, variants, catalog, sha } = JSON.parse($("evidence").textContent)
+      const esc = (v) =>
+        String(v)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+      const opt = (id, label) => '<option value="' + esc(id) + '">' + esc(label) + "</option>"
+      const num = (v, p = 2, sign = false, s = "") =>
+        Number.isFinite(v) ? (v > 0 && sign ? "+" : "") + v.toFixed(p) + s : "—"
+      const pct = (v) => num(v, 2, true, "%")
+      const diff = (v) => num(v, 2, true)
+      const ic = (v) => num(v, 3, true)
+      const q = (v) => (v != null && v < 0.001 ? "&lt;0.001" : num(v, 3))
+      const cash = (v) => v.toLocaleString("zh-CN", { maximumFractionDigits: 0 })
+      const tds = (values) => values.map((v) => "<td>" + v + "</td>").join("")
+      const name = (k) => esc(catalog[k][0])
+      const up = (k) => (catalog[k][1] === "high" ? "偏高" : "偏低")
+      const fields = results.main.base.fields
+      const cases = Object.values(results).flatMap((p) => Object.values(p))
+      const score = (f, test) => cases.reduce((sum, r) => sum + Number(test(r.metrics[f])), 0)
+      const passes = (x) => x.confirmed
+      const by = (x) => x.confirmed && x.by != null && x.by <= 0.1
+      const vw = (x) => x.weighted_q != null && x.weighted_q <= 0.1 && x.weighted > 0
+      const totals = Object.fromEntries(fields.map((k) => [k, score(k, passes)]))
+      const stable = fields.filter((k) => totals[k] === cases.length).sort((a, b) => joint[a].q - joint[b].q)
+      const peers = (k) => fields.indexOf(k)
+      const mark = (v, ok) => (ok ? '<span class="good">' + v + "</span>" : v)
+      let phase = "holdout",
+        focus = "selected_shrunk",
+        base = "four_etfs",
+        signal = "dividend365"
+      const scope = () => results[$("pool").value]
+      const preset = () => scope().base
+      const values = () => preset().portfolios[phase]
+      const split = () => values().find((r) => r.key === focus)
+      const other = () => values().find((r) => r.key === base)
+      function summary() {
+        const ms = Object.values(preset().metrics)
+        const c = (title, v, label) =>
+          "<article><b>" + title + "</b><strong>" + v + "</strong><small>" + label + "</small></article>"
+        const ok = ms.filter(passes).length
+        $("stats").innerHTML =
+          c(
+            "控制行业和市值后 · 留出期",
+            ok + " / " + ms.filter((x) => x.valid > 0).length + " 项通过",
+            "通过 BH 和方向检验，" + ms.filter(by).length + " 项也通过 BY",
+          ) +
+          c(
+            "跨 10 种设置 · 留出期",
+            stable.length + " 项均通过 BH",
+            fields.filter((k) => score(k, by) === cases.length).length + " 项同时通过更严格的 BY 检验",
+          ) +
+          c("主板分界 · 留出期", ms.filter(vw).length + " 项通过", "市值加权组差为正且 BH q ≤ 0.10")
+        const links = (keys) =>
+          keys
+            .map((k) => '<button data-goto="' + esc(k) + '">' + name(k) + " · " + up(k) + "</button>")
+            .join(" ")
+        $("winners").innerHTML = links(stable)
+        $("losers").innerHTML = links(
+          fields.filter((k) =>
+            Object.values(results).every((p) => {
+              const x = p.base.metrics[k]
+              return x.ic < 0 && x.q != null && x.q <= 0.1
+            }),
+          ),
+        )
+        $("families").innerHTML = Array.from(new Set(fields.map((k) => catalog[k][4])))
+          .map((f) => {
+            const items = fields.filter((k) => catalog[k][4] === f)
+            const hit = (s, k) => results[s].base.metrics[k].confirmed
+            const qty = (fn) => items.filter(fn).length
+            return (
+              '<tr><th scope="row">' +
+              esc(f) +
+              "</th>" +
+              tds([
+                items.length,
+                qty((k) => hit("main", k)),
+                qty((k) => hit("all", k)),
+                qty((k) => hit("main", k) && hit("all", k)),
+                qty((k) => stable.includes(k)),
+              ]) +
+              "</tr>"
+            )
+          })
+          .join("")
+        const record = preset()
+        const ret = (key, stage) => record.portfolios[stage].find((x) => x.key === key)
+        const two = (k) => ["validation", "holdout"].map((s) => pct(ret(k, s).return_pct)).join(" 和 ")
+        const pair = ret("selected_shrunk", "holdout")
+        const relative = record.pairs.holdout.find(
+          (v) => v.key === "selected_shrunk" && v.other === "selected_equal",
+        )
+        $("reversal").textContent =
+          "按验证、留出的顺序，固定四因子用原始分数的累计收益为 " +
+          two("fixed_raw") +
+          "，调整后为 " +
+          two("fixed_neutral") +
+          "。只看留出期赢家会忽略风格反转。收益差同时受入选股票、仓位、换手和持仓集中度影响。"
+        $("advantage").textContent =
+          "留出期收缩加权为 " +
+          pct(pair.return_pct) +
+          "，同因子等权为 " +
+          pct(ret("selected_equal", "holdout").return_pct) +
+          "。两者配对月差的 95% 区间为 [" +
+          diff(relative.low) +
+          ", " +
+          diff(relative.high) +
+          "] 个百分点。两池跨年重估的优劣顺序也会变化。"
+        const desc = (k) => {
+          const a = ret(k, "continuous")
+          return pct(a.return_pct) + "，最大回撤 " + pct(a.max_drawdown)
+        }
+        $("diversification").textContent =
+          "2021 年起连续持有，四等份 ETF 收益 " +
+          desc("four_etfs") +
+          "。混合组收益 " +
+          desc("mixed_shrunk") +
+          "。混合组同时更换了红利低波仓位和其他 ETF 比例，差异不能全部归于选股。"
+        $("stamp").textContent =
+          "QuantAgent　·　历史模拟仅供研究　·　数据指纹 " + sha + "　·　当前实验 " + preset().id
+      }
+      function chart() {
+        const a = split(),
+          b = other(),
+          col = +$("plot").value,
+          money = col === 1
+        const series = [a.curve, b.curve],
+          el = $("chart"),
+          w = Math.round(el.getBoundingClientRect().width) || 700,
+          h = w < 520 ? 232 : 285
+        const n = series[0].length,
+          l = w < 420 ? 37 : 47,
+          r = 12,
+          t = 15,
+          bt = h - 30
+        const xpos = (i) => l + ((w - l - r) * i) / (n - 1)
+        const ys = series.flatMap((path) => path.map((x) => x[col]))
+        const hi = Math.max(...ys, money ? 100000 : 0),
+          lo = Math.min(...ys, money ? 100000 : 0)
+        const step = Math.max(1, Math.ceil((hi - lo) / (money ? 40000 : 4))) * (money ? 10000 : 1)
+        const top = Math.ceil(hi / step) * step,
+          bottom = Math.floor(lo / step) * step
+        const ypos = (v) => t + ((bt - t) * (top - v)) / (top - bottom || 1)
+        const text = (x, y, value, anchor = "middle") =>
+          '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '">' + value + "</text>"
+        const line = (x1, x2, y1, y2, c) =>
+          '<path d="M' + x1 + "," + y1 + " L" + x2 + "," + y2 + '" stroke="' + c + '"/>'
+        let svg = '<svg viewBox="0 0 ' + w + " " + h + '" aria-hidden="true">'
+        for (let v = bottom; v <= top; v += step) {
+          const y = ypos(v)
+          svg +=
+            line(l, w - r, y, y, v === (money ? 100000 : 0) ? "var(--muted)" : "var(--line)") +
+            text(l - 7, y + 4, money ? v / 10000 + "万" : v + "%", "end")
+        }
+        const steps = Math.max(2, Math.min(6, Math.floor((w - 52) / 85)))
+        for (let i = 0; i <= steps; i++) {
+          const k = Math.round(((n - 1) * i) / steps)
+          svg += text(
+            xpos(k),
+            h - 6,
+            a.curve[k][0].slice(0, 7),
+            i === 0 ? "start" : i === steps ? "end" : "middle",
+          )
+        }
+        const colors = ["var(--blue)", "var(--green)"]
+        for (const j of [1, 0]) {
+          const d = series[j]
+            .map((x, i) => (i ? "L" : "M") + xpos(i).toFixed(1) + "," + ypos(x[col]).toFixed(1))
+            .join("")
+          svg +=
+            '<path stroke="' +
+            colors[j] +
+            '" stroke-linejoin="round" fill="none" stroke-width="' +
+            (j === 0 ? 2.2 : 1.8) +
+            '" d="' +
+            d +
+            '"/>'
+        }
+        el.innerHTML = svg + '<g id="marker"></g></svg>'
+        let k = n - 1
+        function markAt(i) {
+          k = Math.min(n - 1, Math.max(0, i))
+          const day = a.curve[k][0]
+          const val = (j) => (money ? cash(series[j][k][col]) + " 元" : pct(series[j][k][col]))
+          $("legend").innerHTML =
+            "<span>" +
+            day +
+            "</span><b>● " +
+            esc(a.label) +
+            " " +
+            val(0) +
+            '</b><b style="color:var(--green)">● ' +
+            esc(b.label) +
+            " " +
+            val(1) +
+            "</b>"
+          $("marker").innerHTML =
+            line(xpos(k), xpos(k), t, bt, "var(--muted)") +
+            series
+              .map(
+                (s, j) =>
+                  '<circle r="4" fill="' +
+                  colors[j] +
+                  '" stroke="var(--card)" stroke-width="1.5" cx="' +
+                  xpos(k) +
+                  '" cy="' +
+                  ypos(s[k][col]) +
+                  '"/>',
+              )
+              .join("")
+          el.setAttribute("aria-valuetext", $("legend").innerText)
+          el.setAttribute("aria-valuenow", k)
+        }
+        el.setAttribute("aria-valuemax", n - 1)
+        el.onpointermove = el.onpointerdown = (e) =>
+          markAt(Math.round(((e.clientX - el.getBoundingClientRect().left - l) * (n - 1)) / (w - r - l)))
+        el.onpointerleave = (e) => {
+          if (e.pointerType === "mouse") markAt(n - 1)
+        }
+        el.onkeydown = (e) => {
+          const move = {
+            ArrowLeft: k - 1,
+            ArrowRight: k + 1,
+            Home: 0,
+            End: n - 1,
+            PageUp: k + 20,
+            PageDown: k - 20,
+          }
+          if (e.key in move) {
+            e.preventDefault()
+            markAt(move[e.key])
+          }
+        }
+        markAt(n - 1)
+      }
+      function compare() {
+        const vals = values()
+        if (!split()) focus = "selected_shrunk"
+        if (!other() || focus === base) base = focus === "four_etfs" ? "benchmark" : "four_etfs"
+        const s = split(),
+          ref = other(),
+          continuous = phase === "continuous"
+        document
+          .querySelectorAll("#splits button")
+          .forEach((el) => el.setAttribute("aria-pressed", el.dataset.id === phase))
+        $("interval").textContent = s.start + " — " + s.end
+        for (const [k, v] of [
+          ["pick", focus],
+          ["base", base],
+        ]) {
+          $(k).innerHTML = vals
+            .filter((x) => k === "pick" || x.key !== focus)
+            .map((x) => opt(x.key, (k === "base" ? "对比 · " : "") + x.label))
+            .join("")
+          $(k).value = v
+        }
+        const line = (x, y) => '<div class="row"><span>' + x + "</span><b>" + y + "</b></div>"
+        const paired = preset().pairs[phase].find(
+          (z) => (z.key === s.key && z.other === ref.key) || (z.other === s.key && z.key === ref.key),
+        )
+        const positive = paired.key === s.key
+        const lo = positive ? paired.low : -paired.high,
+          hi = positive ? paired.high : -paired.low
+        const wins = positive ? paired.wins : paired.n - paired.ties - paired.wins
+        const text =
+          "较所选参照月均相差 " +
+          num(paired.mean * (positive ? 1 : -1), 3, true) +
+          " 个百分点，95% 区间 [" +
+          diff(lo) +
+          ", " +
+          diff(hi) +
+          "]。" +
+          (lo <= 0 && hi >= 0 ? "区间跨零，无法确认差异。" : "另看多方案校正和其他阶段。")
+        $("headToHead").innerHTML =
+          "<b>" +
+          esc(s.label) +
+          " 对 " +
+          esc(ref.label) +
+          "</b>　" +
+          wins +
+          " / " +
+          paired.n +
+          " 个月跑赢，月收益相关 " +
+          ic(paired.corr) +
+          "。本期共 " +
+          preset().pairs[phase].length +
+          " 对比较，月收益差校正后 BH q 值为 " +
+          q(paired.q) +
+          "，BY q 值为 " +
+          q(paired.by) +
+          "。"
+        $("readout").innerHTML =
+          "<h3>" +
+          esc(s.label) +
+          "</h3><strong>" +
+          cash(s.ending) +
+          " 元</strong>" +
+          line("期末累计收益", pct(s.return_pct)) +
+          line("较所选参照", diff(s.return_pct - ref.return_pct) + " 个百分点") +
+          line("最大回撤", pct(s.max_drawdown)) +
+          line("年化双边换手", num(s.turnover_year) + " 倍") +
+          line("成交费用和滑点", num(s.trade_cost) + " 元") +
+          (s.frozen == null ? "" : line("若不重估因子", pct(s.frozen))) +
+          "<p>" +
+          text +
+          "</p>"
+        $("strategyRows").innerHTML = vals
+          .map(
+            (x) =>
+              '<tr data-plan="' +
+              esc(x.key) +
+              '" class="' +
+              (x === s ? "picked" : "") +
+              '"><th scope="row"><button aria-pressed="' +
+              (x === s) +
+              '">' +
+              esc(x.label) +
+              "</button></th>" +
+              tds([
+                pct(x.return_pct),
+                pct(x.stress),
+                pct(x.max_drawdown),
+                pct(x.worst_month),
+                num(x.volatility, 2, false, "%"),
+                num(x.trade_cost) + " 元",
+                cash(x.ending) + " 元",
+              ]) +
+              "</tr>",
+          )
+          .join("")
+        $("which").textContent =
+          (continuous
+            ? "追加回放只投入一次，年度重估入选名单和权重，现金和股票连续结转。"
+            : "每个阶段独立投入 10 万元，入选因子和权重沿用首次训练结果。") +
+          "压力情景将佣金、最低佣金和滑点翻倍。单击行查看走势。"
+        chart()
+      }
+      function weights() {
+        const r = preset(),
+          rows = r.selected
+        const cor = (f, g) => r.matrix[peers(f)][peers(g)]
+        $("mixRows").innerHTML = rows
+          .map((f) => {
+            const near = rows
+              .filter((g) => g !== f && cor(f, g) != null)
+              .sort((a, b) => Math.abs(cor(f, b)) - Math.abs(cor(f, a)))[0]
+            const x = r.removed.holdout[f],
+              v = r.removed.validation[f]
+            return (
+              '<tr><th scope="row">' +
+              name(f) +
+              " · " +
+              up(f) +
+              "</th>" +
+              tds([
+                '<b class="blue">' + num(r.metrics[f].weight, 2, false, "%") + "</b>",
+                near ? name(near) : "—",
+                near ? ic(cor(f, near)) : "—",
+                diff(v.added),
+                diff(x.added),
+                "[" + diff(x.low) + ", " + diff(x.high) + "]",
+                q(x.q),
+              ]) +
+              "</tr>"
+            )
+          })
+          .join("")
+        $("related").textContent =
+          "滚动市盈率与扣非市盈率的训练相关为 " +
+          ic(cor("pe_ttm", "pe_core")) +
+          "，重复叠加会把同一估值信息放大。可把估值、现金流、分红、盈利稳定性和价格风险分开研究，优先比较等权和少量有上限的权重。"
+        $("annual").innerHTML = r.annual
+          .map(
+            (x) =>
+              '<tr><th scope="row">' +
+              x.year +
+              "</th>" +
+              tds([
+                x.through,
+                pct(x.net.benchmark),
+                pct(x.net.selected_equal),
+                pct(x.net.selected_shrunk),
+                pct(x.net.mixed_shrunk),
+                '<div style="white-space:normal;text-align:left;min-width:290px">' + esc(x.desc) + "</div>",
+              ]) +
+              "</tr>",
+          )
+          .join("")
+      }
+      const tests = {
+        all: () => true,
+        stable: (_, f) => totals[f] === cases.length,
+        bh: passes,
+        by,
+        picked: (x) => x.weight != null,
+        neg: (x) => x.ic != null && x.ic < 0,
+        weighted: vw,
+      }
+      function signals(keep = false) {
+        const scopeData = scope(),
+          model = $("model").value,
+          ms = scopeData[model].metrics
+        const family = $("family").value,
+          query = $("query").value.trim().toLowerCase(),
+          test = tests[$("filter").value],
+          sort = $("sort").value
+        const match = (f) =>
+          (!family || catalog[f][4] === family) &&
+          test(ms[f], f) &&
+          (f + " " + catalog[f].join(" ")).toLowerCase().includes(query)
+        const rank = (k) =>
+          sort === "total"
+            ? totals[k]
+            : ms[k][sort] == null
+              ? -Infinity
+              : ms[k][sort] * (sort === "q" ? -1 : 1)
+        const list = fields
+          .filter(match)
+          .sort((a, b) => rank(b) - rank(a) || (ms[b].ic ?? -2) - (ms[a].ic ?? -2))
+        if (!list.includes(signal)) signal = list[0]
+        $("count").textContent = list.length + " / " + fields.length + " 项"
+        $("signalsBody").innerHTML = list
+          .map((k) => {
+            const x = ms[k],
+              sel = k === signal
+            return (
+              '<tr data-field="' +
+              esc(k) +
+              '" class="' +
+              (sel ? "picked" : "") +
+              '"><th scope="row"><button aria-pressed="' +
+              sel +
+              '">' +
+              name(k) +
+              "</button><small>" +
+              catalog[k][4] +
+              " · " +
+              up(k) +
+              "</small></th>" +
+              tds([
+                '<span class="score" style="--pc:' +
+                  (totals[k] * 100) / cases.length +
+                  '%">' +
+                  totals[k] +
+                  " / " +
+                  cases.length +
+                  "</span>",
+                q(joint[k].q),
+                q(joint[k].by),
+                ic(x.train),
+                ic(x.val),
+                mark(ic(x.ic), passes(x)),
+                mark(q(x.q), passes(x)),
+                mark(q(x.by), by(x)),
+                diff(x.spread),
+                mark(diff(x.weighted), vw(x)),
+                q(x.weighted_q),
+                num(x.coverage, 1, false, "%"),
+              ]) +
+              "</tr>"
+            )
+          })
+          .join("")
+        if (!keep) $("factorRows").scrollTop = 0
+        $("factorRows").hidden = !list.length
+        if (!signal) {
+          $("detail").textContent = "没有同时满足这些条件的因子。可以清空关键词或切换类别。"
+          return
+        }
+        const x = ms[signal]
+        const caption =
+          signal === "market_cap" && ["base", "size", "strict"].includes(model)
+            ? "市值不对自身回归，请看原始值或仅行业。"
+            : "留出 " +
+              x.valid +
+              " 个有效月，IC 的 95% 区间为 [" +
+              ic(x.low) +
+              ", " +
+              ic(x.high) +
+              "]。剔除市值最小的 30% 后 IC 为 " +
+              ic(x.ex_small) +
+              "，仅看能买入的股票为 " +
+              ic(x.entered) +
+              "。"
+        $("detail").innerHTML =
+          '<div class="row"><h3>' +
+          name(signal) +
+          " · " +
+          up(signal) +
+          '</h3><b class="blue">' +
+          esc(x.note) +
+          "</b><small>" +
+          esc(signal) +
+          "</small></div><p>" +
+          esc(catalog[signal][5]) +
+          "。" +
+          esc(catalog[signal][2]) +
+          "</p><p>" +
+          caption +
+          "</p><p>跨设置复核 · " +
+          joint[signal].n +
+          " 组有检验值。最大 p 来自 " +
+          esc(joint[signal].weakest) +
+          "，BH q 为 " +
+          q(joint[signal].q) +
+          "，BY q 为 " +
+          q(joint[signal].by) +
+          "。" +
+          (joint[signal].sign ? "十组均满足正向要求。" : "部分设置方向或组差不支持，或样本不足。") +
+          '</p><div class="scroll" id="checks"><table><thead><tr><th>同一股票池</th><th>验证 IC</th><th>验证 IC · 分类 ≤1 年</th><th>留出 IC</th><th>BH q</th><th>BY q</th><th>加权组差</th><th>加权 q</th><th>方向及 BH</th></tr></thead><tbody>' +
+          ["base", "strict", "industry", "size", "raw"]
+            .map((c) => {
+              const v = scopeData[c].metrics[signal]
+              return (
+                '<tr class="' +
+                (model === c ? "picked" : "") +
+                '"><th scope="row">' +
+                esc(variants[c]) +
+                "</th>" +
+                tds([
+                  ic(v.val),
+                  ic(v.val_recent),
+                  ic(v.ic),
+                  q(v.q),
+                  q(v.by),
+                  diff(v.weighted),
+                  q(v.weighted_q),
+                  v.ic == null ? "—" : mark(passes(v) ? "通过" : "未通过", passes(v)),
+                ]) +
+                "</tr>"
+              )
+            })
+            .join("") +
+          "</tbody></table></div>"
+      }
+      function render() {
+        summary()
+        compare()
+        weights()
+        signals()
+      }
+      $("model").innerHTML = ["base", "strict", "industry", "size", "raw"]
+        .map((x) => opt(x, variants[x]))
+        .join("")
+      $("family").innerHTML =
+        opt("", "全部类别") +
+        Array.from(new Set(fields.map((k) => catalog[k][4])))
+          .map((x) => opt(x, x))
+          .join("")
+      for (const id of ["winners", "losers"])
+        $(id).onclick = (e) => {
+          if (!e.target.dataset.goto) return
+          signal = e.target.dataset.goto
+          $("query").value = $("family").value = ""
+          $("filter").value = "all"
+          $("model").value = "base"
+          signals()
+          const current = $("signalsBody").querySelector(".picked")
+          $("factorRows").scrollTop = current.offsetTop - $("signalsBody").offsetTop
+          $("detail").scrollIntoView({ block: "start" })
+          current.querySelector("button").focus({ preventScroll: true })
+        }
+      $("pool").onchange = render
+      for (const id of ["query", "family", "filter", "sort", "model"]) $(id).oninput = () => signals()
+      $("pick").onchange = (e) => {
+        const v = e.target.value
+        if (v === base) base = focus
+        focus = v
+        compare()
+      }
+      $("base").onchange = (e) => {
+        base = e.target.value
+        compare()
+      }
+      $("plot").onchange = chart
+      $("splits").onclick = (e) => {
+        if (e.target.dataset.id) {
+          phase = e.target.dataset.id
+          compare()
+        }
+      }
+      $("strategyRows").onclick = (e) => {
+        const row = e.target.closest("tr")
+        if (!row) return
+        if (row.dataset.plan === base) base = focus
+        focus = row.dataset.plan
+        compare()
+        if (e.detail === 0) $("strategyRows").querySelector(".picked button").focus({ preventScroll: true })
+      }
+      $("signalsBody").onclick = (e) => {
+        const row = e.target.closest("tr")
+        if (!row) return
+        signal = row.dataset.field
+        signals(true)
+        if (e.detail === 0) $("signalsBody").querySelector(".picked button").focus({ preventScroll: true })
+      }
+      $("theme").onclick = () => {
+        $("theme").textContent = document.documentElement.classList.toggle("dark") ? "浅色" : "深色"
+      }
+      for (const a of document.querySelectorAll("a[href^=https]")) {
+        a.target = "_blank"
+        a.rel = "noopener noreferrer"
+      }
+      window.addEventListener("resize", () => requestAnimationFrame(chart))
+      render()
+    </script>
+  </body>
+</html>

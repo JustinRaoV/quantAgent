@@ -1,0 +1,129 @@
+/* In the Mac app use the system window toolbar. Don't leave a second
+   navigation strip, status region or phone safe area inside the web view. */
+html[data-appkit] .rail {
+  display: none;
+}
+html[data-appkit] {
+  --top: 0px;
+  --margin: clamp(14px, 1.7vw, 28px);
+  scroll-padding-block: 12px;
+}
+html[data-appkit] .content {
+  padding: 14px var(--margin) 22px;
+}
+html[data-appkit] .toast {
+  bottom: 18px;
+}
+@media (min-width: 981px) {
+  :root {
+    --margin: clamp(16px, 1.65vw, 28px);
+    --radius: 13px;
+    --gap: 16px;
+  }
+}
+.desk-options {
+  inset: auto;
+  margin: 0;
+  position: fixed;
+  color: var(--ink);
+  width: 222px;
+  max-height: min(320px, 55vh);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  padding: 5px;
+  box-shadow: var(--float);
+  font-size: 13px;
+}
+.desk-options:popover-open {
+  display: grid;
+  gap: 1px;
+}
+.desk-options .button {
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 10px;
+  box-shadow: none;
+  justify-content: flex-start;
+  color: var(--ink);
+  font-size: 13px;
+  min-height: 31px;
+}
+.desk-options .button:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--solid);
+  color: white;
+}
+.desk-options .button svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+
+.qa-plan-start,
+.qa-book-start {
+  width: min(100%, 800px);
+  margin: clamp(24px, 7vh, 120px) auto 32px;
+  text-align: center;
+}
+.qa-book-start {
+  margin-top: clamp(60px, 19vh, 230px);
+}
+.qa-plan-start > svg.lucide,
+.qa-book-start > svg.lucide {
+  width: 42px;
+  height: 42px;
+  stroke-width: 1.5;
+  color: var(--brand);
+}
+.qa-plan-start h2,
+.qa-book-start h2 {
+  margin: 14px 0 6px;
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+.qa-plan-start > p,
+.qa-book-start > p {
+  margin: 0 auto 25px;
+  max-width: 490px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.qa-book-start .actions {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.qa-book-start small {
+  color: var(--muted);
+}
+.qa-plan-start .template-grid {
+  gap: 0 32px;
+  text-align: left;
+}
+.qa-plan-start .template-grid > button {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  align-items: center;
+  padding: 16px 4px;
+}
+.qa-plan-start .template-grid > button:hover {
+  color: var(--brand);
+}
+
+.qa-dev {
+  position: sticky;
+  top: var(--top);
+  z-index: 12;
+  padding: 5px 12px;
+  background: #fff0c2;
+  color: #644100;
+  font-size: 12px;
+  font-weight: 550;
+  text-align: center;
+}
+[data-theme="dark"] .qa-dev {
+  background: #443518;
+  color: #ffdb88;
+}

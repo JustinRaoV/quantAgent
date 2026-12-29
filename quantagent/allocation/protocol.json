@@ -1,0 +1,75 @@
+{
+  "version": "cn-allocation-1",
+  "capital": 100000,
+  "market": "418dd241ec3b602f357a228a537d146f95e35bfc2522c358d972bc30a5792cb2",
+  "stock_study": "bb50baf67ab8d6b374d6ef98067ff1ce58b8d3b9f4ce524dd16c9e6925aaad0b",
+  "known": "The 2021-26 market and earlier QuantAgent equity experiments, including the monthly reference and mixed40, have been seen. This fixes a new comparison, not a fresh blind data set. No post-test optimization.",
+  "windows": {
+    "early": ["2021-01-01", "2023-11-30"],
+    "late": ["2024-01-01", "2026-11-30"],
+    "full": ["2021-01-01", "2026-11-30"]
+  },
+  "frequency": ["monthly", "quarterly", "semiannual", "annual"],
+  "reference": "equal.monthly",
+  "symbols": {
+    "us": "513100.SH", "gold": "518880.SH", "gov": "511010.SH", "div": "512890.SH",
+    "cn": "510300.SH", "long": "511260.SH", "ultra": "511090.SH",
+    "metal": "159980.SZ", "energy": "159981.SZ", "soy": "159985.SZ"
+  },
+  "families": {
+    "equal": {"name": "四等份", "group": "core", "mix": {"us": 25, "gold": 25, "gov": 25, "div": 25}},
+    "eq30": {"name": "权益 30%", "group": "mix", "mix": {"us": 15, "gold": 25, "gov": 45, "div": 15}},
+    "eq40": {"name": "权益 40%", "group": "mix", "mix": {"us": 20, "gold": 25, "gov": 35, "div": 20}},
+    "eq60": {"name": "权益 60%", "group": "mix", "mix": {"us": 30, "gold": 25, "gov": 15, "div": 30}},
+    "eq70": {"name": "权益 70%", "group": "mix", "mix": {"us": 35, "gold": 25, "gov": 5, "div": 35}},
+    "gold15": {"name": "黄金 15%", "group": "mix", "mix": {"us": 25, "gold": 15, "gov": 35, "div": 25}},
+    "gold35": {"name": "黄金 35%", "group": "mix", "mix": {"us": 25, "gold": 35, "gov": 15, "div": 25}},
+    "balanced": {"name": "股债 60/40", "group": "core", "mix": {"cn": 60, "gov": 40}},
+    "permanent": {"name": "永久组合 · 境内", "group": "core", "mix": {"cn": 25, "gold": 25, "long": 25, "cash": 25}},
+    "split": {"name": "永久组合 · 双市场", "group": "core", "mix": {"us": 12.5, "div": 12.5, "gold": 25, "long": 25, "cash": 25}},
+    "weather": {"name": "全天候 · 本地版", "group": "core", "mix": {"us": 15, "div": 15, "long": 40, "gov": 15, "gold": 7.5, "metal": 2.5, "energy": 2.5, "soy": 2.5}},
+    "weather4": {"name": "全天候 · 简化版", "group": "core", "mix": {"us": 15, "div": 15, "long": 40, "gov": 15, "gold": 15}},
+    "erc": {"name": "风险平价", "group": "risk", "rule": {"method": "risk_budget", "lookback": 126, "shrink_pct": 25}},
+    "erc252": {"name": "风险平价 · 长窗", "group": "risk", "rule": {"method": "risk_budget", "lookback": 252, "shrink_pct": 25}},
+    "inverse": {"name": "波动率倒数", "group": "risk", "rule": {"method": "inverse_vol", "lookback": 126}},
+    "rotate": {"name": "相对强度轮动", "group": "trend", "rule": {"method": "relative", "lookback": 126, "top": 2}},
+    "dual": {"name": "双动量轮动", "group": "trend", "rule": {"method": "momentum", "lookback": 126, "top": 2}},
+    "dual252": {"name": "双动量 · 长窗", "group": "trend", "rule": {"method": "momentum", "lookback": 252, "top": 2}},
+    "trend": {"name": "十月均线", "group": "trend", "rule": {"method": "trend", "months": 10}},
+    "stock10": {"name": "选股增强 10%", "group": "stock", "mix": {"us": 25, "gold": 25, "gov": 25, "div": 15, "stock": 10}, "pair": "index10"},
+    "stock20": {"name": "选股增强 20%", "group": "stock", "mix": {"us": 25, "gold": 25, "gov": 25, "div": 5, "stock": 20}, "pair": "index20"},
+    "stock25": {"name": "选股增强 25%", "group": "stock", "mix": {"us": 25, "gold": 25, "gov": 25, "stock": 25}, "pair": "index25"},
+    "mixed40": {"name": "选股增强 40%", "group": "stock", "mix": {"us": 20, "gold": 20, "gov": 20, "stock": 40}, "pair": "index40"},
+    "index10": {"name": "宽基替代 10%", "group": "control", "mix": {"us": 25, "gold": 25, "gov": 25, "div": 15, "cn": 10}},
+    "index20": {"name": "宽基替代 20%", "group": "control", "mix": {"us": 25, "gold": 25, "gov": 25, "div": 5, "cn": 20}},
+    "index25": {"name": "宽基替代 25%", "group": "control", "mix": {"us": 25, "gold": 25, "gov": 25, "cn": 25}},
+    "index40": {"name": "宽基替代 40%", "group": "control", "mix": {"us": 20, "gold": 20, "gov": 20, "cn": 40}}
+  },
+  "exceptions": {
+    "hold": {"name": "四等份 · 只建仓", "source": "equal", "frequency": "once"},
+    "band3": {"name": "四等份 · 偏差 3 点", "source": "equal", "frequency": "monthly", "drift_pct": 3},
+    "band5": {"name": "四等份 · 偏差 5 点", "source": "equal", "frequency": "monthly", "drift_pct": 5}
+  },
+  "baskets": {
+    "satellite": {"name": "四等份 + 轮动", "parts": {"equal.quarterly": 80, "dual.monthly": 20}},
+    "defensive": {"name": "四等份 + 风险平价", "parts": {"equal.quarterly": 70, "erc.monthly": 30}},
+    "blend": {"name": "永久 + 全天候", "parts": {"permanent.annual": 50, "weather.quarterly": 50}},
+    "plus": {"name": "四等份 + 股票增强", "parts": {"equal.quarterly": 50, "mixed40.monthly": 50}}
+  },
+  "trading": {"fee_bps": 2, "min_fee": 5, "slippage_bps": 2, "buy_gap_pct": 2, "participation_pct": 0.1},
+  "stock": {
+    "through": "2020-11-30", "not_before": "2021-01-01",
+    "weights": {"dividend365": 30.1, "pe_core": 17.8, "cash_margin": 19.98, "volatility60": 15.26, "q_core_yoy": 16.86},
+    "selection": "Pre-2021 frozen main board portfolio. 10 equal names, 10 rank buffer, max 3 per industry, industry and size neutralization, affordable lots. Keep original 3.5 settings. No retraining from evaluation dates in primary grid."
+  },
+  "rules": "Use the equal pool for dynamic methods; only previous closes with distributions and splits. Trailing session sample covariance shrunk toward its diagonal. Positive risk budgeting by coordinate descent, no leverage or concentration cap. Equal seats for rotation, unfilled seats earn zero, positive return required for momentum only. Trend last close vs mean of last ten monthly total return marks. Per-line drift thresholds. No pooling or transferring cash across sleeves.",
+  "inference": {
+    "seed": 20261228, "resamples": 8192, "block_months": [3, 6], "alpha": 0.05,
+    "endpoint": "Mean paired net monthly excess in late window, all alternatives vs equal.monthly plus each stock replacement vs matching index at same frequency. Shared circular moving block bootstrap, joint two-sided max absolute standardized statistic. Familywise simultaneous intervals. Report both lengths; descriptive only. No risk-adjusted ranking.",
+    "consistency": "Call no return improvement robust unless both windows positive vs control, late simultaneous lower bounds positive at both block lengths, positive after double fees in both windows, and at least 4 of 6 independent funded years positive vs control. Report all cells and drawdowns even when none qualifies."
+  },
+  "diagnostics": {
+    "costs": "Double commissions, minima and slippage, keep statutory rates. Both separate windows and continuous. Compare funded years 2021 through 2026 (last stops November), rolling 12 and 24 months, calendar returns, worst drawdown and costs. Do not chain restarted experiments.",
+    "additional": "Descriptive checks only: replace long sleeve with 511090 in late window, remove US or gold to cash for equal weights, hold cash for missing components. Extend earlier history on 510300 replacing 512890 in equal, 60/40 and 10y permanent where available. Annual expanding fits on monthly stock models with one full month purge. Separate post-November ETF mark if available, never append it to the common backtest."
+  }
+}

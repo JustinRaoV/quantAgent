@@ -1,0 +1,711 @@
+/* Quotes stay at window height. Neither the scroll position of the list
+   nor a long financial statement may move the search box off screen. */
+.content:has(> div:not([hidden]) .sc-hub > div:not([hidden]) > .watch) {
+  padding: 0;
+  max-width: none;
+}
+.content > div:has(.sc-hub > div:not([hidden]) > .watch) {
+  max-width: none;
+}
+.watch {
+  --watch-head: var(--toolbar-height);
+  --watch-pad: clamp(18px, 2.5vw, 40px);
+  display: grid;
+  grid-template-columns: clamp(295px, 24vw, 376px) minmax(0, 1fr);
+  height: calc(100dvh - var(--watch-head));
+  min-height: 384px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.watch-sidebar {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--soft);
+  border-right: 1px solid var(--border);
+  padding: 15px 0 0;
+}
+.watch-search {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 0 9px;
+  margin: 0 14px;
+  border-radius: 9px;
+  background: var(--hover);
+  height: 34px;
+}
+.watch-search:focus-within {
+  outline: 2px solid var(--focus-ring);
+  background: var(--surface);
+}
+.watch-search > svg.lucide,
+.watch-scope svg.lucide {
+  height: 16px;
+  width: 16px;
+  flex: none;
+  color: var(--muted);
+}
+.watch-search .icon-button,
+.watch-search .icon-button svg.lucide {
+  height: 17px;
+  width: 17px;
+  color: var(--muted);
+}
+.watch-search input {
+  height: 30px;
+  flex: 1;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  outline: none;
+  padding: 0;
+  font-size: 14px;
+}
+.watch-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.watch-scope {
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.watch-scope label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 30px;
+  width: 30px;
+  flex: none;
+}
+.watch-scope label:hover {
+  background: var(--hover);
+  border-radius: 8px;
+}
+.watch-scope label:focus-within {
+  outline: 2px solid var(--focus-ring);
+  border-radius: 8px;
+}
+.watch-scope > select {
+  height: 30px;
+  max-width: calc(100% - 40px);
+  font-size: 14px;
+  font-weight: 650;
+  padding-block: 0;
+  padding-left: 3px;
+  border: 0;
+  background-color: transparent;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.watch-scope label select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.watch-list {
+  min-height: 0;
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline-offset: -2px;
+  padding: 0 9px;
+  scrollbar-width: thin;
+}
+.watch-list:focus-visible {
+  outline: none;
+}
+.watch-row {
+  cursor: pointer;
+  position: absolute;
+  inset-inline: 9px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(38px, 21%) minmax(69px, auto);
+  align-items: center;
+  gap: 10px;
+  border-radius: 9px;
+  padding: 0 11px;
+  user-select: none;
+}
+.watch-row:not([aria-selected="true"]):hover {
+  background: var(--hover);
+}
+.watch-row:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  inset-inline: 12px;
+  height: 1px;
+  background: var(--border);
+}
+.watch-row[aria-selected="true"] {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.watch-row[aria-selected="true"]:after,
+.watch-row:has(+ .watch-row[aria-selected="true"]):after {
+  display: none;
+}
+.watch-list:focus-visible .watch-row[data-current] {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.watch-row > span {
+  display: grid;
+  gap: 1px;
+  line-height: 1.42;
+  min-width: 0;
+}
+.watch-row > span:last-child {
+  text-align: right;
+  justify-items: end;
+}
+.watch-row b {
+  letter-spacing: -0.018em;
+  display: block;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.watch-row > span:last-child b {
+  font-size: 15.5px;
+  letter-spacing: 0;
+}
+.watch-row small {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.watch-row small svg.lucide {
+  width: 12px;
+  height: 12px;
+  color: var(--brand);
+}
+.watch-row .sc-spark {
+  display: block;
+  width: 100%;
+  height: 28px;
+}
+.watch-row > span:last-child small {
+  padding: 1px 5px;
+  font-size: 12px;
+  justify-content: center;
+  border-radius: 5px;
+  font-weight: 570;
+  min-width: 59px;
+}
+.watch-row small.positive {
+  --movement: var(--up);
+}
+.watch-row small.negative {
+  --movement: var(--down);
+}
+.watch-row small:is(.positive, .negative) {
+  color: white;
+  background: color-mix(in srgb, var(--movement) 94%, black);
+}
+:root[data-theme="dark"] .watch-row small:is(.positive, .negative) {
+  color: #111318;
+  background: var(--movement);
+}
+.watch-sidebar footer {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 8px 12px 10px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
+.watch-main {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.watch-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 57px;
+}
+.watch .sc-detail {
+  padding: 0 var(--watch-pad) 28px;
+  gap: 12px;
+  max-width: 1680px;
+  margin: auto;
+}
+.watch-controls,
+.watch .sc-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 50px;
+  background: var(--surface);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+.watch-controls {
+  padding-inline: var(--watch-pad);
+}
+.watch .sc-detail-actions {
+  position: sticky;
+  grid-row: 1;
+  top: 0;
+  z-index: 3;
+}
+.watch .sc-detail-actions .button,
+.watch .quote-actions .button,
+.watch .quote-heading .button {
+  border-radius: 8px;
+  min-height: 30px;
+  padding: 4px 9px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.watch .sc-detail-actions > .button:first-child {
+  margin-left: -8px;
+  color: var(--brand);
+}
+.watch .sc-detail-actions .icon-button,
+.watch .sc-detail-actions .overflow-btn {
+  width: 30px;
+  height: 30px;
+  color: var(--brand);
+  border-radius: 50%;
+}
+.watch .sc-detail-actions .icon-button svg.lucide {
+  width: 20px;
+  height: 20px;
+}
+.watch .sc-switch {
+  background: none;
+  gap: 1px;
+  padding: 0;
+}
+.watch .sc-switch:before {
+  content: "";
+  height: 15px;
+  width: 1px;
+  background: var(--stroke);
+  margin: 0 9px 0 2px;
+}
+.watch .sc-switch button {
+  font-size: 13px;
+  min-height: 29px;
+  border-radius: 7px;
+  padding: 3px 11px;
+}
+.watch .sc-switch button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--faint);
+  box-shadow: none;
+}
+.watch .sc-detail-actions .button.quiet {
+  color: var(--brand);
+}
+.watch .sc-detail-actions .button.quiet:hover {
+  background: var(--faint);
+}
+.watch-gap {
+  flex: 1;
+}
+.quote-heading,
+.quote-title > div,
+.quote-actions,
+.quote-pick,
+.quote-pick > button:first-child,
+.quote-last > div {
+  display: flex;
+  align-items: center;
+}
+.quote-heading {
+  gap: 12px;
+  justify-content: space-between;
+  padding: 9px 0 3px;
+}
+.quote-title {
+  min-width: 0;
+}
+.quote-title > div {
+  gap: 9px;
+}
+.quote-title h2 {
+  font-size: clamp(24px, 2.05vw, 36px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+}
+.quote-title .icon-button {
+  flex: none;
+  color: var(--muted);
+  height: 28px;
+  width: 28px;
+}
+.quote-title .icon-button svg.lucide {
+  height: 19px;
+  width: 19px;
+}
+.quote-title p,
+.quote-last button {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 6px;
+  line-height: 1.48;
+}
+.quote-title p button {
+  margin-left: 10px;
+  color: var(--brand);
+  font-weight: 550;
+}
+.quote-title p button:hover,
+.quote-last button:hover {
+  text-decoration: underline;
+}
+.quote-last {
+  flex-shrink: 0;
+  text-align: right;
+  line-height: 1.14;
+}
+.quote-last > div {
+  justify-content: flex-end;
+  gap: 12px;
+}
+.quote-last b {
+  font-weight: 675;
+  font-size: clamp(25px, 2.1vw, 36px);
+  letter-spacing: -0.022em;
+}
+.quote-last strong {
+  font-size: 17px;
+  font-weight: 620;
+}
+.quote-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+.quote-pick {
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--soft);
+  gap: 3px;
+}
+.quote-pick > button:first-child {
+  white-space: nowrap;
+  font-size: 12px;
+  gap: 6px;
+  padding: 5px 4px 5px 10px;
+  min-height: 30px;
+  border-radius: 7px;
+}
+.quote-pick > button[aria-pressed="true"] {
+  color: var(--brand);
+  background: var(--tint);
+}
+.quote-pick > button:first-child:hover:not(:disabled) {
+  color: var(--brand);
+}
+.quote-pick > button svg.lucide {
+  height: 14px;
+  width: 14px;
+}
+.quote-pick button i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.quote-pick .icon-button {
+  height: 25px;
+  width: 25px;
+  color: var(--muted);
+}
+.quote-caution {
+  text-align: left;
+  color: var(--amber);
+  font-weight: 540;
+}
+.watch .sc-risk {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  line-height: 1.5;
+}
+.watch .sc-risk p {
+  margin: 1px 0 0;
+  font-size: 12px;
+}
+.watch .sc-chart-controls {
+  border-bottom: 0;
+  margin: 0;
+  align-items: center;
+}
+.watch .m-nav button {
+  font-size: 13px;
+  padding: 4px 0;
+}
+.watch .m-range {
+  gap: 4px;
+}
+.watch .m-range button {
+  font-size: 12.5px;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 4px 10px;
+}
+.watch .m-range button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--faint);
+  font-weight: 620;
+}
+.watch .m-legend {
+  font-size: 12px;
+}
+.watch .sc-chart-foot {
+  margin-top: 5px;
+}
+.quote-facts {
+  padding: 14px 0 2px;
+  border-top: 1px solid var(--border);
+}
+.quote-facts dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-template-rows: repeat(3, auto);
+  row-gap: 6px;
+  column-gap: clamp(22px, 3.6vw, 60px);
+}
+.quote-facts dl > div {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: baseline;
+  position: relative;
+}
+.quote-facts dl > div:not(:nth-child(-n + 3)):after {
+  content: "";
+  position: absolute;
+  width: 1px;
+  top: -3px;
+  bottom: -3px;
+  left: clamp(-30px, -1.8vw, -11px);
+  background: var(--border);
+}
+.quote-facts dt {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.quote-facts dd {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 560;
+}
+.quote-facts p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 14px 0 0;
+}
+.watch .sc-tray {
+  position: static;
+  min-height: 53px;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 8px var(--watch-pad);
+}
+.tray-count {
+  flex: none;
+  font-size: 13px;
+}
+.sc-tray .sc-tray-ops small {
+  max-width: 155px;
+  color: var(--amber);
+}
+.watch .sc-tray .button {
+  min-height: 30px;
+  border-radius: 8px;
+  padding: 5px 9px;
+}
+.watch-empty,
+.watch-no-match {
+  padding: 40px 15px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.watch-empty h2 {
+  font-size: 19px;
+  color: var(--ink);
+}
+.watch-empty button {
+  margin: 20px 6px;
+}
+html[data-appkit] .watch {
+  grid-template-columns: minmax(0, 1fr);
+  --watch-head: 0px;
+}
+html[data-appkit] .content:has(> div:not([hidden]) .sc-hub > div:not([hidden]) > .watch) {
+  padding: 0;
+}
+.watch-main {
+  container: quote / inline-size;
+}
+@container quote (max-width:850px) {
+  .watch .sc-detail {
+    --watch-pad: 18px;
+  }
+  .watch .sc-detail-actions {
+    gap: 3px;
+  }
+  .watch .sc-detail-actions > .button {
+    padding-inline: 7px;
+  }
+  .watch .sc-detail-actions .sc-switch {
+    display: flex;
+    max-width: 100%;
+    width: auto;
+  }
+  .watch .sc-chart-controls {
+    column-gap: 8px;
+  }
+  .watch .sc-chart-controls .m-nav {
+    gap: 12px;
+  }
+  .watch .sc-chart-controls .m-range {
+    gap: 2px;
+  }
+  .watch .sc-switch button {
+    padding-inline: 7px;
+  }
+  .quote-facts dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    gap: 5px 18px;
+  }
+  .quote-facts dl > div:not(:nth-child(-n + 3)):after {
+    display: none;
+  }
+  .watch .sc-chart-controls .m-range button {
+    padding: 4px 7px;
+  }
+}
+@container quote (max-width:600px) {
+  .watch .sc-detail {
+    gap: 9px;
+  }
+  .watch .sc-detail-actions {
+    position: static;
+    gap: 5px;
+  }
+  .watch .sc-detail-actions > .sc-switch {
+    order: 5;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+  .watch .sc-switch:before {
+    display: none;
+  }
+  .watch .sc-detail-actions > .button:first-child {
+    margin-right: auto;
+  }
+  .quote-facts dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(6, auto);
+  }
+  .quote-title h2,
+  .quote-last b {
+    font-size: 22px;
+  }
+  .quote-last strong {
+    font-size: 15px;
+  }
+  .quote-title p,
+  .quote-last button {
+    font-size: 11.5px;
+  }
+  .quote-heading {
+    align-items: start;
+  }
+}
+@media (min-width: 645px) and (max-width: 980px) and (pointer: fine) {
+  .watch {
+    --watch-head: 63px;
+    grid-template-columns: 265px minmax(0, 1fr);
+  }
+}
+@media (max-width: 807px) {
+  html:not([data-appkit]) .watch {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  .watch-sidebar {
+    max-height: 36dvh;
+    gap: 3px;
+    padding: 6px 0 0;
+    border-bottom: 1px solid var(--stroke);
+  }
+  .watch-sidebar footer {
+    display: none;
+  }
+  html:not([data-appkit]) .watch-scroll {
+    overflow: visible;
+  }
+  html:not([data-appkit]) .watch-main {
+    display: block;
+  }
+}
+
+@media (max-height: 660px) and (pointer: fine) {
+  .watch .sc-detail {
+    gap: 8px;
+  }
+  .watch .sc-detail-actions {
+    padding-block: 4px;
+    min-height: 42px;
+  }
+  .watch .quote-heading {
+    padding-block: 4px 0;
+  }
+  .watch .quote-title p,
+  .watch .quote-last button {
+    margin-top: 2px;
+  }
+  .watch .sc-detail .sc-risk {
+    padding: 7px 10px;
+    line-height: 1.35;
+  }
+  .watch .sc-risk p {
+    margin-top: 2px;
+  }
+  .watch .sc-chart-controls .m-nav button {
+    min-height: 29px;
+  }
+}
+@container quote (max-width:600px) {
+  .watch .sc-detail-actions > .sc-switch button {
+    white-space: nowrap;
+  }
+  .watch .sc-detail-actions > .sc-switch {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .watch .quote-pick > button:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

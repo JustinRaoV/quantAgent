@@ -1,0 +1,126 @@
+.aa-walk {
+  border-block: 1px solid var(--rule);
+}
+.walk-choices,
+.walk-trip {
+  display: grid;
+  gap: 16px;
+  margin-inline: var(--pad);
+}
+.walk-choices {
+  scroll-margin-top: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 650px;
+}
+.walk-choices label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 510;
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.walk-choices select {
+  flex: 1;
+  min-height: 36px;
+  padding-block: 6px;
+  font-size: 13px;
+  background-color: var(--paper);
+}
+.walk-trip {
+  grid-template-columns: minmax(0, 1fr) auto repeat(2, minmax(0, 1fr));
+  align-items: center;
+  padding-block: 18px 8px;
+}
+.walk-trip article {
+  height: 100%;
+  border-radius: 15px;
+  background: var(--soft);
+  padding: 16px 18px;
+  font-variant-numeric: tabular-nums;
+}
+.walk-trip article:nth-of-type(2) {
+  background: var(--tint);
+}
+.walk-gap {
+  display: grid;
+  justify-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 4px;
+}
+.walk-trip article > span,
+.walk-trip small {
+  color: var(--muted);
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.walk-trip small {
+  margin-top: 10px;
+}
+.walk-trip h4 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  line-height: 1.45;
+  color: var(--ink);
+  margin: 6px 0 14px;
+}
+.walk-trip p {
+  display: flex;
+  justify-content: space-between;
+  column-gap: 5px;
+  margin-top: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+.walk-trip b {
+  color: var(--ink);
+  font-weight: 580;
+}
+.aa-walk .aa-table th:first-child {
+  min-width: auto;
+}
+.aa-walk .aa-table th:nth-child(2),
+.aa-walk .aa-table td:nth-child(2) {
+  text-align: left;
+}
+@media (max-width: 1080px) {
+  .walk-trip {
+    gap: 10px;
+  }
+  .walk-trip article {
+    padding: 13px;
+  }
+}
+@media (max-width: 940px) {
+  .walk-trip {
+    grid-template-columns: 1fr;
+  }
+  .walk-gap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .walk-gap svg {
+    width: 16px;
+    height: 16px;
+    transform: rotate(90deg);
+  }
+}
+@media (max-width: 700px) {
+  .walk-choices {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .walk-choices label {
+    display: grid;
+    grid-template-columns: 4em minmax(0, 1fr);
+    gap: 6px;
+  }
+  .walk-choices select {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}

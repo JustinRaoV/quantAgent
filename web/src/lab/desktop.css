@@ -1,0 +1,598 @@
+/* The open study is the title. Keep the chart, the editable rules and
+   the run control in view together, even with a short laptop window. */
+.rule-workspace .return-title {
+  flex-wrap: wrap;
+}
+.rule-workspace .return-title > span {
+  margin-right: auto;
+}
+.rule-workspace .return-title .icon-button {
+  margin-left: 0;
+}
+.rule-workspace .return-title .button {
+  white-space: nowrap;
+  font-size: 13px;
+  min-height: 30px;
+}
+@media (min-width: 951px) {
+  :root:has(.content > :not([hidden]) > .simulation-frame:not([hidden])) {
+    --bg: var(--surface);
+  }
+  .content:has(> :not([hidden]) > .simulation-frame:not([hidden])) {
+    padding-block: 0 8px;
+  }
+  .content :is(.rule-workspace, .mixed-workspace) {
+    --row-h: 56px;
+    --gutter: 14px;
+  }
+  .content :is(.rule-workspace, .mixed-workspace) > .titlebar {
+    min-height: var(--row-h);
+    margin: 0;
+    flex-wrap: nowrap;
+    gap: 14px;
+    position: sticky;
+    inset-block-start: var(--toolbar-height);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 6;
+  }
+  .content :is(.rule-workspace, .mixed-workspace) > .titlebar::before {
+    display: none;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .heading {
+    gap: 14px;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap !important;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar h1 {
+    position: absolute;
+    white-space: nowrap;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .actions {
+    flex-wrap: nowrap;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .actions :is(.button, .icon-button) {
+    min-height: 30px;
+    height: 32px;
+    border-radius: 8px;
+    box-shadow: none;
+    font-size: 13px;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .actions .icon-button {
+    background: transparent;
+    border: none;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .actions .button {
+    padding: 4px 10px;
+    gap: 5px;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .actions svg.lucide {
+    width: 16px;
+    height: 16px;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .lab-switch {
+    border: 0;
+    padding-inline: 0;
+    gap: 6px;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .lab-switch svg {
+    flex: none;
+    width: 15px;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .lab-switch b {
+    max-width: 34vw;
+    letter-spacing: -0.025em;
+    font-size: clamp(17px, 1.55vw, 22px);
+    font-weight: 635;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .engine-switch {
+    padding: 2px;
+    border-radius: 8px;
+    flex: none;
+    background: var(--soft);
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .engine-switch button {
+    padding: 3px clamp(7px, 0.8vw, 13px);
+    min-height: 26px;
+    font-size: 12.5px;
+    border-radius: 6px;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar + .hint,
+  .rule-workspace > .hint + .hint {
+    margin-block: 8px;
+  }
+  .rule-workspace .lab-grid .card:is(.lab-editor, .returns, .lab-panels, .starter) {
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .rule-workspace .lab-primary {
+    padding: 10px 10px 0 0;
+  }
+  .rule-workspace .lab-grid[data-pane="closed"] > .lab-primary {
+    padding-right: 0;
+  }
+  .rule-workspace .returns {
+    --pad: 0px;
+    padding-top: 0;
+  }
+  .rule-workspace .return-title {
+    min-height: 34px;
+    gap: 9px;
+  }
+  .rule-workspace .return-title h2 {
+    font-size: 15px;
+  }
+  .rule-workspace .lab-metrics {
+    margin: 12px 0 17px;
+  }
+  .rule-workspace .lab-metrics dd {
+    margin-top: 3px;
+    letter-spacing: -0.028em;
+  }
+  .rule-workspace .lab-plot {
+    padding-top: 10px;
+  }
+  .rule-workspace .plot-key {
+    margin-block: 9px;
+  }
+  .rule-workspace .lab-panels {
+    border-top: 1px solid var(--border) !important;
+  }
+  .rule-workspace .lab-tabs {
+    padding: 0;
+    gap: 22px;
+  }
+  .rule-workspace .lab-tabs button {
+    height: 40px;
+  }
+  .rule-workspace .lab-detail {
+    padding: 14px 0;
+  }
+  .rule-workspace .lab-output {
+    gap: 10px;
+  }
+  .rule-workspace .lab-next {
+    padding: 0 0 20px;
+  }
+  .rule-workspace .lab-side {
+    --panel-h: calc(100dvh - var(--row-h) - var(--toolbar-height));
+    position: sticky;
+    top: calc(var(--row-h) + var(--toolbar-height));
+    padding-left: 9px;
+    min-height: var(--panel-h);
+  }
+  :is(.rule-workspace, .mixed-workspace) .inspector-divider::before {
+    background: var(--border);
+    width: 1px;
+  }
+  :is(.rule-workspace, .mixed-workspace) .inspector-divider:hover::before {
+    background: var(--highlight);
+  }
+  :is(.rule-workspace, .mixed-workspace) .inspector-divider i {
+    width: 3px;
+    margin-left: -2px;
+  }
+  .rule-workspace .lab-editor {
+    height: var(--panel-h);
+    padding: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rule-workspace .editor-title {
+    padding-block: 16px 12px;
+    margin: 0;
+  }
+  .rule-workspace .editor-title h2 {
+    font-size: 15px;
+  }
+  .rule-workspace .editor-title svg.lucide {
+    display: none;
+  }
+  .rule-workspace .lab-editor fieldset {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    scroll-padding-block: 8px;
+    padding: 3px 8px 10px;
+    margin: 0 -8px;
+  }
+  .rule-workspace .lab-submit {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding-top: 10px;
+    padding-bottom: 7px;
+  }
+  .rule-workspace .lab-submit > .button.solid {
+    height: 36px;
+    font-size: 13px;
+    min-height: 34px;
+    border-radius: 9px;
+    box-shadow: none;
+  }
+  .rule-workspace .lab-submit .lab-cache {
+    margin-top: 4px;
+  }
+  .rule-workspace .sample-caption {
+    margin-top: 9px;
+    font-size: 12px;
+  }
+  .rule-workspace .lab-options {
+    margin-top: 9px;
+    padding-top: 11px;
+  }
+  .rule-workspace .pool-row {
+    padding-block: 5px;
+  }
+  .rule-workspace .pool-head {
+    margin-block: 10px 5px;
+  }
+  .rule-workspace .lab-options > .pool-head:first-child {
+    margin-top: 0;
+  }
+  .rule-workspace .lab-form :is(input[type], select),
+  .rule-workspace .date-pair input[type="date"] {
+    min-height: 33px;
+    padding-block: 4px;
+  }
+}
+@media (min-width: 951px) and (max-width: 1199px) {
+  .rule-workspace .rule-import span {
+    display: none;
+  }
+  :is(.rule-workspace, .mixed-workspace) > .titlebar .actions .rule-import {
+    width: 32px;
+    padding: 3px;
+  }
+  .rule-workspace .return-footer {
+    gap: 8px 12px;
+  }
+}
+@media (min-width: 951px) and (max-height: 510px) {
+  .rule-workspace .lab-side {
+    position: static;
+  }
+  .rule-workspace .lab-editor {
+    height: auto;
+  }
+  .rule-workspace .lab-submit {
+    position: sticky;
+    bottom: 0;
+  }
+}
+@media (max-width: 620px) {
+  .rule-workspace .return-title {
+    gap: 6px;
+  }
+  .rule-workspace .return-title .button svg.lucide {
+    display: none;
+  }
+  .rule-workspace .return-title .button {
+    padding: 3px;
+  }
+}
+
+/* Charts and orders for mixed portfolios share the same column edges as
+   the ETF editor. Keep factor research and allocation views independent. */
+@media (min-width: 951px) {
+  .content .mixed-workspace > .titlebar > .heading > .engine-switch {
+    margin-left: 0;
+  }
+  .content .mixed-workspace .eq-tools .button {
+    border-radius: 8px;
+    min-height: 29px;
+    padding: 5px 8px;
+    box-shadow: none;
+  }
+  .mixed-workspace .eq-grid .card:is(.eq-dash, .eq-audit, .eq-editor, .eq-setup) {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    border-radius: 0;
+  }
+  .mixed-workspace .eq-grid .eq-primary {
+    --eq-pad: 2px;
+    padding-right: 10px;
+  }
+  .mixed-workspace .eq-grid .eq-primary .eq-banner {
+    padding: 9px 11px;
+  }
+  .mixed-workspace .eq-grid .eq-audit {
+    border-top: 1px solid var(--border);
+  }
+  .mixed-workspace .eq-grid .eq-dash-head {
+    padding-block: 12px 11px;
+  }
+  .mixed-workspace .eq-grid .eq-metrics {
+    padding: 12px 0;
+  }
+  .mixed-workspace .eq-grid .eq-method {
+    border-top: 1px solid var(--border);
+  }
+  .mixed-workspace .eq-grid .eq-sub {
+    margin-top: 2px;
+  }
+  .mixed-workspace .eq-grid .eq-plot {
+    padding-top: 10px;
+  }
+  .mixed-workspace .eq-grid .eq-metrics dd {
+    letter-spacing: -0.025em;
+  }
+  .mixed-workspace .eq-grid .eq-run > .button {
+    border-radius: 9px;
+    height: 36px;
+    min-height: 34px;
+    box-shadow: none;
+  }
+  .mixed-workspace .eq-grid .eq-editor-heading h2 svg {
+    display: none;
+  }
+  .mixed-workspace .eq-grid .eq-editor-heading h2 {
+    font-size: 15px;
+  }
+  .mixed-workspace .eq-grid .eq-editor-heading {
+    padding-block: 13px;
+  }
+}
+@media (min-width: 1081px) {
+  .mixed-workspace .eq-grid .eq-editor {
+    --eq-tight: 10px;
+    top: calc(var(--row-h) + var(--toolbar-height));
+    height: calc(100dvh - var(--row-h) - var(--toolbar-height));
+    max-height: none;
+    margin-right: -9px;
+  }
+  .mixed-workspace .eq-form {
+    overscroll-behavior: contain;
+  }
+  .mixed-workspace .eq-form section {
+    padding-block: 12px;
+  }
+}
+@media (min-width: 951px) and (max-height: 795px) {
+  .rule-workspace .lab-grid .editor-title {
+    padding-block: 11px 6px;
+  }
+  .rule-workspace .lab-grid .pool-row {
+    padding-block: 2px;
+  }
+  .rule-workspace .lab-grid .pool-row small {
+    margin: 0;
+    font-size: 11px;
+  }
+  .rule-workspace .lab-grid .pool-foot {
+    margin-block: 2px;
+  }
+  .rule-workspace .lab-grid .lab-compare-markets {
+    margin-block: 2px;
+  }
+  .rule-workspace .lab-grid .pool-head {
+    margin-block: 5px 2px;
+  }
+  .rule-workspace .lab-grid .lab-options {
+    padding-top: 3px;
+    margin-top: 4px;
+  }
+  .rule-workspace .lab-grid .lab-submit {
+    padding: 6px 0 1px;
+  }
+  .rule-workspace .lab-grid .cost-toggle {
+    padding-block: 7px;
+  }
+  .rule-workspace .lab-grid .lab-cache {
+    margin-top: 1px;
+  }
+}
+@media (min-width: 951px) and (max-width: 1120px) {
+  .content .mixed-workspace > .titlebar .actions {
+    gap: 3px;
+  }
+  .content .mixed-workspace > .titlebar .actions > .button {
+    padding-inline: 6px;
+  }
+  .content .mixed-workspace > .titlebar .actions > .button > svg {
+    display: none;
+  }
+  .content .mixed-workspace .eq-tools .button svg {
+    display: none;
+  }
+}
+
+.join-options {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.join-options summary {
+  font-size: 13px;
+  color: var(--brand);
+  font-weight: 550;
+  cursor: pointer;
+  line-height: 28px;
+}
+.join-options p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 5px 0 10px;
+}
+.join-options .picker-list button > span:last-child {
+  white-space: nowrap;
+}
+.join-options .picker-list button > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lab input.weight-control[type="range"] {
+  display: block;
+  appearance: none;
+  cursor: ew-resize;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 1px 0;
+  border: none;
+  border-radius: 0;
+  height: 26px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 7px;
+  background-color: transparent;
+  box-shadow: none;
+}
+.lab .weight-control::-webkit-slider-runnable-track {
+  height: 7px;
+  background: transparent;
+}
+.lab .weight-control::-webkit-slider-thumb {
+  appearance: none;
+  background: white;
+  box-shadow: 0 1px 5px #13192142;
+  outline: 1px solid #1729361a;
+  border-radius: 50%;
+  height: 19px;
+  width: 19px;
+  margin-top: -6px;
+}
+.lab input.weight-control[type="range"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.lab .weight-control::-moz-range-thumb {
+  background: white;
+  box-shadow: 0 1px 5px #13192142;
+  border: 1px solid #1729361a;
+  border-radius: 50%;
+  height: 19px;
+  width: 19px;
+}
+.lab .weight-control:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.eq-editor .allocation-bar {
+  background: var(--soft);
+}
+
+/* In a split-screen window switch the inspector in place. Edits stay
+   mounted, and a large results table never separates the two views. */
+.rule-workspace[data-view="result"] .lab-side,
+.rule-workspace[data-view="rules"] .lab-primary {
+  display: none;
+}
+@media (max-width: 950px) {
+  .rule-workspace[data-view] .lab-submit {
+    position: sticky;
+    bottom: 0;
+    padding-block: 6px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .rule-workspace[data-view] .lab-editor {
+    padding-inline: 4px;
+    overflow: visible;
+  }
+  .rule-workspace[data-view] .lab-editor .editor-title {
+    padding-top: 0;
+  }
+  .rule-workspace[data-view] .lab-grid {
+    display: block;
+  }
+  html[data-appkit]:has(.content > :not([hidden]) > .simulation-frame:not([hidden])) {
+    --bg: var(--surface);
+  }
+  html[data-appkit] :is(.rule-workspace, .mixed-workspace) > .titlebar h1 {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  html[data-appkit] .content:has(> :not([hidden]) > .simulation-frame:not([hidden])) {
+    padding-block-start: 6px;
+  }
+  html[data-appkit] :is(.rule-workspace, .mixed-workspace) .titlebar {
+    column-gap: 8px;
+    row-gap: 6px;
+    padding-bottom: 7px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  html[data-appkit]
+    :is(.rule-workspace, .mixed-workspace)
+    :is(.lab-grid, .eq-grid)
+    .card:is(.returns, .lab-panels, .starter, .lab-editor, .eq-dash, .eq-editor, .eq-audit) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  html[data-appkit] .rule-workspace .lab-primary .returns {
+    padding: 0;
+    --pad: 1px;
+  }
+  html[data-appkit] .rule-workspace .lab-metrics {
+    margin: 10px 0;
+  }
+  html[data-appkit] .rule-workspace .lab-plot {
+    padding-top: 10px;
+  }
+  html[data-appkit] .rule-workspace .lab-switch {
+    padding: 0;
+    border: 0;
+    max-width: 100%;
+    font-size: 17px;
+  }
+  html[data-appkit] .rule-workspace .rule-import span {
+    display: none;
+  }
+  html[data-appkit] .rule-workspace .titlebar .actions {
+    margin-inline: 0;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+  html[data-appkit] .rule-workspace .titlebar .actions .show-editor {
+    margin-left: auto;
+  }
+  html[data-appkit] :is(.rule-workspace, .mixed-workspace) .titlebar .button {
+    box-shadow: none;
+    border-radius: 8px;
+    padding: 5px 9px;
+    height: 30px;
+    min-height: 30px;
+  }
+  html[data-appkit] :is(.rule-workspace, .mixed-workspace) .titlebar .engine-switch {
+    padding: 2px;
+    border-radius: 8px;
+  }
+  html[data-appkit] :is(.rule-workspace, .mixed-workspace) .titlebar .engine-switch button {
+    padding: 4px 9px;
+    min-height: 24px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+}
+@media (min-width: 620px) and (max-width: 950px) {
+  html[data-appkit] .rule-workspace .titlebar .heading {
+    flex: 1 0 100%;
+    gap: 10px;
+    justify-content: space-between;
+  }
+  html[data-appkit] .rule-workspace .titlebar .heading .engine-switch {
+    flex-basis: auto;
+  }
+  html[data-appkit] .rule-workspace .titlebar .heading .lab-switch b {
+    max-width: min(42vw, 240px);
+  }
+  html[data-appkit] .rule-workspace .titlebar .actions {
+    width: 100%;
+  }
+}

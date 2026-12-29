@@ -1,41 +1,75 @@
-# Node
-**/node_modules/
-**/.next/
-**/.next-dev/
-**/.next-build/
-
-# Python
-**/__pycache__/
-**/.pytest_cache/
-**/.venv/
-
-# Go
-**/bin/
-
-# Local runtime env (secrets)
+# Workstation data and credentials
+QuantAgent-*.json
+*.study.json
+*.csv.bak
+*.db.backup
+*.qif
+*.xls
+*.zip
+.access.json
+.access.tmp
 .env
 .env.*
-!/services/api-gateway-go/configs/config.example.yaml
-!/deploy/config-center/worker.env.example
-/deploy/config-center/worker.env
-/services/api-gateway-go/configs/.env.middleware
-
-# OS
-.DS_Store
-
-# Redis runtime data
+*.env
+*.env.local
+!.env.example
+# Keep local keys and runtime files private on upgrades from the older workspace.
+/deploy/config-center/
+/services/api-gateway-go/configs/
+/apps/web/.next*/
+/services/*/bin/
 dump.rdb
 appendonlydir/
-
-# Runtime logs
+data/*
+/market/
+/history/
+/universe/
+/equity/
+/fundamentals/
+/factor-research/
+/cycle-study/
+*.db
+*.db-*
+*.sqlite*
+*.duckdb*
+*.parquet
+*.h5
+*.npy
+rqbundle_*.tar.bz2
+panel.bin
+*.csv
+*.tsv
+*.ofx
+*.qfx
+*.xlsx
+*.pem
+*.key
+*.gguf
 *.log
-
-# IDE
+backups/
+private/
+tmp/
+.DS_Store
 .idea/
 .vscode/
-.env
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage*
+htmlcov/
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+playwright-report/
+test-results/
+*.local
+.hypothesis/
 
-# DuckDB historical dataset (large binary; managed out-of-band)
-/data/*.duckdb
-/data/*.duckdb.wal
-/data/*.parquet
+# Local Apple desktop build
+/QuantAgent.app/
+/.qa-build.*/

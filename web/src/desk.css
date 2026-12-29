@@ -1,0 +1,393 @@
+/* Account and monthly views. Monetary amounts stay on the same baseline. */
+.home .schedule-caption {
+  align-items: flex-start;
+}
+.home .schedule-caption svg {
+  margin-top: 3px;
+  flex: none;
+}
+.home .schedule-caption small {
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.home .total {
+  font-variant-numeric: tabular-nums;
+}
+.home .summary[data-valued="false"] .summary-left p {
+  color: var(--amber);
+}
+.home .summary .ring circle {
+  cursor: pointer;
+}
+.home .summary .legend button[data-highlighted] {
+  color: var(--brand);
+  background: var(--tint);
+  box-shadow: 0 0 0 5px var(--tint);
+  border-radius: 5px;
+}
+.plan-weight {
+  min-width: 86px;
+  display: inline-grid;
+  text-align: right;
+  gap: 6px;
+}
+.targets .plan-weight small {
+  display: inline;
+  font-size: 12px;
+}
+.plan-weight div,
+.weight-cell i {
+  position: relative;
+  background: var(--faint);
+  height: 4px;
+  border-radius: 4px;
+}
+.plan-weight i,
+.weight-cell em {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.plan-weight em {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 8px;
+  background: var(--ink);
+  border-radius: 2px;
+  transform: translateX(-1px);
+}
+.targets tr[data-highlighted] > td {
+  background: var(--tint);
+}
+.home .allocation .table-caption {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.home .allocation .read-only {
+  font-size: 12px;
+}
+.hold-sort,
+.mix-filter {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 26px;
+  color: inherit;
+  font-weight: inherit;
+}
+.hold-sort svg,
+.mix-filter svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.75;
+}
+.ledger [aria-sort]:not([aria-sort="none"]) button,
+.hold-sort:hover,
+.mix-filter:is(:hover, [aria-pressed="true"]) {
+  color: var(--brand);
+}
+.mix-filter {
+  justify-self: start;
+  text-align: left;
+  border-radius: 7px;
+}
+.mix-filter:is(:hover, [aria-pressed="true"]) {
+  background: var(--tint);
+  box-shadow: 0 0 0 4px var(--tint);
+}
+.ledger .mix-card li {
+  gap: 1px 9px;
+}
+.ledger .mix-card li .mix-filter + strong {
+  line-height: 26px;
+}
+.weight-cell {
+  display: inline-grid;
+  min-width: 54px;
+  gap: 6px;
+}
+.weight-cell em {
+  background: var(--line);
+}
+.ledger #holdings-list {
+  scroll-margin-block: 12px;
+  outline-offset: -3px;
+}
+.ledger .position-filter .button {
+  height: 32px;
+  font-size: 13px;
+}
+.ledger .position-filter select {
+  max-width: min(100%, 240px);
+}
+.ledger [aria-label="持仓明细"] th {
+  padding-block: 6px;
+}
+.ledger [aria-label="持仓明细"] th,
+.ledger [aria-label="持仓明细"] td {
+  padding-inline: 14px;
+}
+.ledger [aria-label="持仓明细"] tr > :first-child {
+  padding-left: 22px;
+}
+.ledger [aria-label="持仓明细"] tr > :last-child {
+  padding-right: 22px;
+}
+@media (min-width: 981px) {
+  .ledger .ledger-start,
+  .ledger .metrics,
+  .ledger .ledger-panel,
+  .ledger .allocation-summary,
+  .home .hero-grid,
+  .home .agent-card {
+    --radius: 21px;
+  }
+  .home .hero-grid {
+    gap: var(--gap);
+  }
+  .home .summary {
+    padding: clamp(18px, 1.8vw, 30px);
+  }
+  .home .agent-card {
+    gap: 15px;
+    padding: 20px 23px;
+  }
+  .home .plan-progress {
+    gap: 10px;
+  }
+  .home .plan-progress button {
+    border-radius: 6px;
+  }
+  .home .plan-progress button:hover {
+    background: var(--tint);
+  }
+  .home .plan-progress button[data-ready="true"] b {
+    color: var(--good);
+  }
+  .home .legend button {
+    min-height: 27px;
+  }
+  .home .account-card,
+  .home .agent-card,
+  .home .summary {
+    box-shadow: var(--shadow);
+  }
+  .ledger .ledger-start {
+    padding: 26px;
+    gap: 25px;
+  }
+  .ledger .mix-card {
+    padding: 20px 22px;
+  }
+  .ledger .mix-card li {
+    grid-template-columns: 9px minmax(0, 1fr) auto minmax(84px, auto);
+  }
+  .ledger .mix-card li span:last-child {
+    grid-column: auto;
+    text-align: right;
+  }
+  .ledger .position-filter {
+    gap: 8px;
+  }
+  .ledger .metrics b {
+    letter-spacing: -0.023em;
+    font-weight: 640;
+  }
+  .ledger .allocation-summary.with-mix {
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 26vw, 420px);
+    gap: var(--gap);
+  }
+}
+@media (min-width: 981px) and (max-height: 830px) {
+  .home .agent-card {
+    gap: 12px;
+    padding: 17px 20px;
+  }
+  .home .summary {
+    padding: 20px 22px;
+  }
+  .home .hero-grid {
+    min-height: 0;
+  }
+}
+@media (max-width: 620px) {
+  .home .schedule-caption {
+    font-size: 12px;
+  }
+  .home .schedule-caption small {
+    font-size: 11px;
+  }
+  .ledger .position-filter select {
+    max-width: 100%;
+  }
+}
+
+/* The editor remains mounted while reading the secondary column. */
+:is(.research-grid, .journal-grid)[data-pane="open"] {
+  grid-template-columns: minmax(0, 1fr) 18px var(--inspector);
+  gap: 0;
+}
+:is(.research-grid, .journal-grid)[data-pane="closed"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-pane="closed"] > .desk-companion {
+  display: none;
+}
+[data-pane] .desk-companion {
+  min-width: 0;
+  gap: var(--gap);
+}
+[data-pane] .desk-companion .side-panel {
+  min-width: 0;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+[data-pane] .desk-companion .side-panel h2 {
+  margin-bottom: 12px;
+}
+.desk-count {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 475;
+  margin-left: auto;
+}
+.desk-companion .runs {
+  scrollbar-width: thin;
+  max-height: min(56dvh, 630px);
+  padding: 2px 5px;
+}
+.desk-companion .runs button.run-link {
+  font-size: 13.5px;
+  padding: 11px 9px;
+  border-radius: 10px;
+}
+.desk-companion .runs button.run-link small {
+  line-height: 1.4;
+}
+.desk-companion .runs button.run-link + button.run-link:not([aria-pressed="true"]) {
+  border-top: 1px solid var(--faint);
+}
+.desk-companion .runs button.run-link[aria-pressed="true"] small {
+  color: var(--text);
+}
+.desk-companion .runs .run-scope {
+  display: flex;
+  margin: 0 0 12px;
+}
+.desk-companion .run-scope button {
+  padding: 4px;
+  text-align: center;
+  flex: 1;
+  border-radius: 18px;
+  min-height: 28px;
+  font-size: 12.5px;
+}
+.desk-companion .run-scope button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+}
+.desk-companion .task-row .button.link {
+  margin-right: auto;
+  font-size: 13px;
+}
+.desk-companion .task-row .row {
+  flex-wrap: wrap;
+}
+.research-grid .workspace {
+  min-width: 0;
+}
+.journal-grid .notebook {
+  min-width: 0;
+}
+.journal-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 23px 16px;
+  flex-wrap: wrap;
+}
+.journal-tools .note-search {
+  min-width: min(180px, 100%);
+  flex: 1;
+  margin: 0;
+}
+.journal-tools select {
+  background-color: var(--soft);
+  border-color: transparent;
+  min-height: 35px;
+  font-size: 13px;
+}
+.journal-tools small {
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (min-width: 981px) {
+  [data-pane] > .desk-companion {
+    position: sticky;
+    top: calc(var(--top) + 16px);
+    max-height: calc(100dvh - var(--top) - 32px);
+    overflow: auto;
+    scrollbar-width: thin;
+    border-radius: var(--radius);
+  }
+  [data-pane] > .desk-companion .side-panel {
+    flex-shrink: 0;
+  }
+  .research-grid .workspace {
+    padding: clamp(20px, 1.9vw, 36px);
+  }
+  .research-grid .workspace > .stack,
+  .research-grid .workspace > .report {
+    max-width: 950px;
+    margin: auto;
+  }
+  .research-grid .workspace:has(.composer:focus-within) {
+    border-color: var(--highlight);
+  }
+  .workspace .composer {
+    border-radius: 18px;
+  }
+  .notebook .note {
+    padding-block: 22px;
+  }
+  .notebook .note > .pre {
+    max-width: 76ch;
+  }
+  .journal-grid .tabs {
+    gap: clamp(14px, 1.5vw, 24px);
+  }
+  .journal-grid .journal-start,
+  .journal-tools {
+    max-width: 880px;
+  }
+  .workspace .research-actions button,
+  .journal-start button {
+    border-radius: 14px;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+}
+@media (max-width: 700px) {
+  .journal-tools {
+    margin-inline: 16px;
+    gap: 8px;
+  }
+  .journal-tools .note-search {
+    flex-basis: 100%;
+  }
+  .journal-tools small {
+    margin-left: auto;
+  }
+}
+
+button[data-browse] {
+  scroll-margin-block: 46px 6px;
+}
+button[data-browse]:focus-visible {
+  outline-offset: -2px;
+  border-radius: 7px;
+}

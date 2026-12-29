@@ -1,0 +1,114 @@
+.of-lead,
+.of-next,
+.of-findings {
+  padding: 22px var(--pad);
+}
+.of-lead h2,
+.of-next h3 {
+  margin-bottom: 6px;
+}
+.of-lead p,
+.of-next p {
+  line-height: 1.8;
+  font-size: 14px;
+}
+.of-findings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 36px;
+}
+.of-findings article {
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 24px 0 4px;
+}
+.of-findings h3,
+.of-next h3 {
+  font-size: 18px;
+}
+.of-findings p {
+  font-size: 14px;
+  line-height: 1.83;
+  color: var(--text);
+}
+.of-findings .button {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.of-next {
+  border-radius: 0 0 21px 21px;
+  background: var(--tint);
+}
+.of-next p {
+  color: var(--text);
+}
+
+.of-lead p {
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .of-findings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+@media (max-width: 500px) {
+  .of-lead h2 {
+    font-size: 17px;
+  }
+}
+
+.of-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 var(--pad) var(--pad);
+  gap: 14px;
+}
+.of-shortcuts button {
+  text-align: left;
+  background: var(--soft);
+  border-radius: 15px;
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  padding: 16px 18px;
+  line-height: 1.45;
+}
+.of-shortcuts button:hover,
+.of-shortcuts button:focus-visible {
+  background: var(--tint);
+}
+.of-shortcuts button > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 570;
+}
+.of-shortcuts button > span svg {
+  width: 15px;
+  height: 15px;
+}
+.of-shortcuts button > b {
+  font-size: clamp(16px, 1.45vw, 20px);
+  letter-spacing: -0.015em;
+  font-weight: 635;
+}
+.of-shortcuts button > small {
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 850px) {
+  .of-shortcuts {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .of-shortcuts button {
+    padding: 14px 16px;
+    gap: 3px;
+  }
+}

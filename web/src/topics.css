@@ -1,0 +1,116 @@
+.topic-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.topic-bar nav {
+  display: flex;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+  flex-wrap: nowrap;
+}
+.topic-bar nav button {
+  flex: none;
+  scroll-margin-inline: 12px;
+  white-space: nowrap;
+}
+.topic-bar nav button:focus-visible {
+  outline-offset: -3px;
+}
+button.topic-index {
+  background: var(--soft);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 20px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 560;
+  padding: 6px 11px;
+  height: 34px;
+}
+button.topic-index:hover {
+  background: var(--tint);
+}
+.topic-menu,
+.topic-grid {
+  display: grid;
+}
+.topic-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.topic-menu button,
+.topic-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  min-height: 44px;
+  gap: 5px;
+}
+.topic-menu > .topic-top {
+  margin: 16px 0 2px;
+}
+.topic-top button {
+  color: var(--brand);
+  font-size: 13px;
+}
+.topic-menu > button {
+  border-top: 1px solid var(--border);
+  padding-block: 9px;
+}
+.topic-menu > button svg.lucide {
+  color: var(--muted);
+}
+.topic-menu button:hover {
+  color: var(--brand);
+}
+.topic-grid button {
+  padding: 8px 12px;
+  font-size: 13.5px;
+  font-weight: 520;
+  border-radius: 13px;
+  background: var(--soft);
+}
+.topic-grid [aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--brand);
+  font-weight: 620;
+}
+:is(.cy-page, .aa-detail) h2[tabindex="-1"] {
+  scroll-margin-top: 68px;
+}
+@media (max-width: 1260px) {
+  button.topic-index {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  button.topic-index span {
+    display: none;
+  }
+}
+@media (max-width: 619px) {
+  .topic-bar {
+    gap: 5px;
+  }
+  .topic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  button.topic-index {
+    width: 39px;
+    height: 39px;
+  }
+}
+@media print {
+  .topic-bar {
+    display: none;
+  }
+}

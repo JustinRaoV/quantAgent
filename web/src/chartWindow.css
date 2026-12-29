@@ -1,0 +1,84 @@
+.chart-tools,
+.chart-size,
+.chart-window-heading {
+  display: flex;
+  align-items: center;
+}
+.chart-tools {
+  gap: 9px;
+}
+button.chart-size {
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--text);
+  flex: 0 0 auto;
+  width: 34px;
+  min-width: 32px;
+  height: 34px;
+  justify-content: center;
+  padding: 0;
+}
+button.chart-size svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+button.chart-size:is(:hover, :focus-visible) {
+  background: var(--tint);
+  color: var(--brand);
+}
+dialog.chart-window {
+  width: min(1640px, 96vw);
+  max-height: 95dvh;
+  padding: clamp(18px, 2vw, 36px);
+  scroll-padding-block: 24px;
+}
+.chart-window-heading {
+  border-bottom: 1px solid var(--faint);
+  padding-bottom: 16px;
+  gap: 5px 14px;
+  margin-bottom: 19px;
+  color: var(--muted);
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.chart-window-heading h2 {
+  font-size: 19px;
+  color: var(--ink);
+}
+.chart-window .eq-exposure,
+.chart-window .chart-area,
+.chart-window .chart-area svg,
+.chart-window .axis {
+  height: clamp(258px, calc(85dvh - 216px), 820px);
+}
+.chart-window .plot-key,
+.chart-window .qa-legend {
+  font-size: 14px;
+  gap: 10px 20px;
+}
+.chart-window .curve text,
+.chart-window .qa-canvas text {
+  font-size: 13px;
+}
+@media (max-width: 690px) {
+  dialog.chart-window {
+    width: 100%;
+    padding: 16px 12px calc(28px + env(safe-area-inset-bottom));
+  }
+  .chart-window-heading {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+  }
+  .chart-window .curve text,
+  .chart-window .qa-canvas text {
+    font-size: 11px;
+  }
+  .chart-tools {
+    gap: 5px;
+  }
+  button.chart-size {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+  }
+}

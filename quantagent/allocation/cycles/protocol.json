@@ -1,0 +1,56 @@
+{
+  "version": "cycle-1",
+  "known": "2021-26 ETF comparisons have been seen. Before computing new portfolio outcomes we checked availability, labels, gaps and univariate tails. Earlier history and post-publication splits are retrospective challenges, never pristine out of sample. No ranking or parameter refit.",
+  "capital": 100000,
+  "start": "2006-01",
+  "end": "2026-11",
+  "reference": "equal",
+  "rule": "Fixed weights at each prior month-end, next local monthly total returns, fractional, unlevered, gross, RMB, unhedged. CN5 is half each 3-5y and 5-7y ChinaBond Treasury wealth indices. Matched country contrasts swap only 7-10y. Gold is IAU historical benchmark times CNY per USD. CN cash earns zero. Raw USD bond returns are a no-FX counterfactual only. No economic regime is a trading signal.",
+  "plans": {
+    "equal": ["四等份 · 中债约 5 年", {"ndx":25,"div":25,"gold":25,"cn5":25}],
+    "equalCN": ["四等份 · 中债 7–10 年", {"ndx":25,"div":25,"gold":25,"cn7":25}],
+    "equalMix": ["四等份 · 中美债各半", {"ndx":25,"div":25,"gold":25,"cn7":12.5,"us7":12.5}],
+    "equalUS": ["四等份 · 美债 7–10 年", {"ndx":25,"div":25,"gold":25,"us7":25}],
+    "equalLong": ["四等份 · 美债 20 年以上", {"ndx":25,"div":25,"gold":25,"us20":25}],
+    "weather": ["全天候 · 简化版", {"ndx":15,"div":15,"gold":15,"cn7":40,"cn5":15}],
+    "weatherMix": ["全天候 · 7–10 年中美各半", {"ndx":15,"div":15,"gold":15,"cn7":20,"us7":20,"cn5":15}],
+    "weatherUS": ["全天候 · 7–10 年换美债", {"ndx":15,"div":15,"gold":15,"us7":40,"cn5":15}],
+    "permanent": ["永久组合 · 境内", {"broad":25,"gold":25,"cn7":25,"cash":25}],
+    "split": ["永久组合 · 双市场", {"ndx":12.5,"div":12.5,"gold":25,"cn7":25,"cash":25}],
+    "splitMix": ["永久组合 · 中美债各半", {"ndx":12.5,"div":12.5,"gold":25,"cn7":12.5,"us7":12.5,"cash":25}],
+    "splitUS": ["永久组合 · 美债 7–10 年", {"ndx":12.5,"div":12.5,"gold":25,"us7":25,"cash":25}],
+    "splitLong": ["永久组合 · 美债 20 年以上", {"ndx":12.5,"div":12.5,"gold":25,"us20":25,"cash":25}],
+    "eq40": ["权益 40% · 中债 35%", {"ndx":20,"div":20,"gold":25,"cn5":35}],
+    "balanced": ["境内股债 60/40", {"broad":60,"cn5":40}]
+  },
+  "windows": {
+    "all": ["完整区间","2006-01","2026-11"],
+    "early": ["2021 年前","2006-01","2020-12"],
+    "backfill": ["发布前及发布月","2006-01","2013-12"],
+    "live": ["发布后至 2020","2014-01","2020-12"],
+    "post": ["发布后全部","2014-01","2026-11"],
+    "seen": ["2021 年以来","2021-01","2026-11"],
+    "noBoom": ["去掉头尾行情","2008-01","2020-12"]
+  },
+  "events": {
+    "cnBull": ["A 股上涨期","2006-01","2007-12"],
+    "gfc": ["全球金融危机","2008-01","2008-12"],
+    "rebound": ["危机后复苏","2009-01","2010-12"],
+    "goldDown": ["黄金逆风","2011-09","2015-12"],
+    "taper": ["债市冲击","2013-01","2013-12"],
+    "cnCrash": ["A 股调整","2015-06","2016-02"],
+    "friction": ["贸易摩擦","2018-01","2018-12"],
+    "covid": ["疫情初期","2020-01","2020-03"],
+    "tight": ["美联储快速加息","2022-01","2022-12"],
+    "late": ["最近完整年度起","2025-01","2026-11"]
+  },
+  "tests": {
+    "pairs": [["weather","equal"],["permanent","equal"],["split","equal"],["eq40","equal"],["equalUS","equalCN"],["equalMix","equalCN"],["weatherUS","weather"],["splitUS","split"]],
+    "seed": 20261228, "draws": 8192, "blocks": [6,12,24],
+    "endpoint": "Joint circular block bootstrap max absolute studentized centered paired differences in arithmetic monthly return times 12. Joint family per block, 95 percent. Descriptive uncertainty only. No single winner based on CAGR. Check direction across blocks, launch split, costs and risk.",
+    "horizons": [12,36,60,120,180],
+    "diagnostics": "Show every start including losses against local CPI, count nonoverlapping horizons, max time below nominal peak, unrecovered tails, all years and pre/post. Quarterly real GDP YoY acceleration vs previous quarter and end-quarter YoY CPI change in each country, flat grouped with non-rise. NBER, FX and yield states ex post. Fixed events are descriptive and may overlap.",
+    "sensitivity": "Quarterly, semiannual, yearly. 40bp annual noncash fee plus 4bp per traded notional and double. Remove geometric trends of gold and Nasdaq over the full sample individually and together. Compare broad stocks, onshore gold, matching listed ETF total returns, latest full months of short-rate proxies, maturity and currency. Add 7.5% GSCI replacing half the gold where available. No missing-month padding."
+  },
+  "extensions": "Keep all earlier proxies separate. Mainland broad price and Nasdaq price from 1994 after FX regime break, total-return Nasdaq from 1999-03 as available. Government wealth data from 2002, US Treasury historical benchmark from July 2002. For much earlier stress use US equities, gold, bills and modeled par Treasuries in USD only, specifying frequency, data quality and proxies. No rollbacks into the executable ETF account."
+}

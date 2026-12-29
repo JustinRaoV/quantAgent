@@ -1,0 +1,106 @@
+.aa-origins {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 var(--pad) 18px;
+}
+.aa-origin-key {
+  display: grid;
+  gap: 5px;
+}
+.aa-origin-key > span,
+.aa-heat-top {
+  font-size: 13px;
+  color: var(--text);
+}
+.aa-origin-key > b {
+  font-size: clamp(17px, 1.75vw, 23px);
+  font-weight: 620;
+  letter-spacing: -0.03em;
+}
+.aa-origin-key > small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.aa-heat-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px var(--pad);
+}
+.aa-heat-top button {
+  color: var(--brand);
+  min-height: 30px;
+}
+.aa-heat-top button:disabled {
+  color: var(--muted);
+}
+.aa-heat-wrap {
+  padding: 0 var(--pad) 12px;
+  scroll-padding-inline-start: calc(var(--pad) + 55px);
+}
+.aa-heat {
+  min-width: max-content;
+  width: 100%;
+  border-spacing: 4px;
+  border-collapse: separate;
+  font-variant-numeric: tabular-nums;
+}
+.aa-heat th {
+  font-size: 12px;
+  font-weight: 520;
+  color: var(--muted);
+  padding: 5px;
+  text-align: center;
+}
+.aa-heat th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  text-align: left;
+}
+.aa-heat td {
+  padding: 0;
+}
+.aa-heat button {
+  display: block;
+  border-radius: 7px;
+  width: 100%;
+  min-width: 50px;
+  line-height: 34px;
+  font-size: 12.5px;
+  color: var(--ink);
+  padding: 0 5px;
+}
+.aa-heat button:hover,
+.aa-heat button:focus-visible {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+.aa-heat button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--brand);
+  font-weight: 680;
+}
+@media (max-width: 720px) {
+  .aa-origins {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .aa-origin-key {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .aa-origin-key > small {
+    grid-column: 1/-1;
+  }
+  .aa-heat-wrap {
+    padding-inline: 8px;
+  }
+  .aa-heat button {
+    min-width: 54px;
+    line-height: 42px;
+  }
+}

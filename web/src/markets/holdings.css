@@ -1,0 +1,152 @@
+.m-basket + .m-basket {
+  margin-top: 23px;
+}
+.m-hold-title,
+.m-hold-kpis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px 12px;
+  flex-wrap: wrap;
+}
+.m-hold-title h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-hold-title h3 small {
+  font-size: 12px;
+  font-weight: 460;
+}
+.m-hold-kpis {
+  justify-content: flex-start;
+  gap: 8px 24px;
+  color: var(--muted);
+  margin: 14px 0;
+  font-size: 12px;
+}
+.m-hold-kpis b {
+  margin-left: 4px;
+  color: var(--ink);
+  font-weight: 610;
+  font-size: 15px;
+}
+.m-basket .m-period-table {
+  max-height: clamp(225px, calc(90dvh - 375px), 520px);
+  overflow: auto;
+}
+.m-basket .m-period-table :is(th, td) {
+  padding: 6px 12px;
+}
+.m-basket .m-period-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--soft);
+  z-index: 1;
+}
+.m-basket .m-period-table tr > *:first-child {
+  min-width: 120px;
+  z-index: 1;
+}
+.m-basket .m-period-table thead th:first-child {
+  z-index: 2;
+}
+.m-basket .m-period-table thead th span {
+  display: block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-basket .m-period-table th small {
+  display: block;
+  padding-left: 0;
+}
+.m-basket .m-period-table tfoot tr > * {
+  background: var(--soft);
+  font-weight: 650;
+}
+.m-basket .m-period-table td {
+  min-width: 92px;
+}
+.m-basket summary {
+  color: var(--brand);
+  font-size: 12px;
+  cursor: pointer;
+  margin: 10px 0 2px;
+}
+.m-basket .m-missing {
+  color: var(--muted);
+}
+.m-weight {
+  isolation: isolate;
+  position: relative;
+  line-height: 26px;
+  padding-right: 5px;
+  margin-right: -5px;
+}
+.m-basket .m-weight i {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  z-index: -1;
+  border-radius: 3px !important;
+  opacity: 0.14;
+  margin: 0 !important;
+}
+.m-basket .m-period-table tbody :is(td, th) {
+  padding-block: 3px;
+  line-height: 1.3;
+}
+.m-basket .m-period-table tbody th small {
+  line-height: 1.2;
+}
+.m-hold-actions {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+dialog:has(.m-holdings) .modal-header {
+  z-index: 3;
+  padding-block: 16px;
+}
+dialog:has(.m-holdings) .modal-content {
+  padding-block: 14px;
+}
+@media (min-height: 620px) {
+  .m-hold-actions {
+    position: sticky;
+    z-index: 2;
+    bottom: -14px;
+    background: var(--surface);
+    padding-block: 10px 14px;
+    margin-bottom: -14px;
+  }
+}
+.m-hold-actions button:first-child {
+  margin-right: auto;
+}
+@media (max-width: 570px) {
+  .m-hold-kpis {
+    gap: 6px 15px;
+  }
+  .m-hold-kpis b {
+    display: block;
+    margin-left: 0;
+  }
+  .m-basket .m-period-table :is(th, td) {
+    padding: 6px 8px;
+  }
+  .m-basket .m-period-table tr > *:first-child {
+    min-width: 93px;
+  }
+  .m-basket .m-period-table thead th span {
+    max-width: 111px;
+  }
+  .m-hold-actions .button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .m-hold-actions .button svg.lucide {
+    display: none;
+  }
+}
