@@ -76,9 +76,11 @@ uv sync --locked
 | 行情与横向比较 | [市场同步](../quantagent/screen_sync.py) · [时序](../quantagent/screen_series.py) · [筛选界面](../web/src/screen) | [筛选测试](../tests/test_screener.py)，核对报价、净值和读取时间 |
 | ETF 策略 | [规则](../quantagent/studies.py) · [模拟](../quantagent/backtest.py) · [编辑器](../web/src/lab) | [回测测试](../tests/test_backtest.py)，还要更新预热和策略复核 |
 | 股票、因子、混合组合 | [因子定义](../quantagent/equity/factors.json) · [时点数据](../quantagent/equity/asof.py) · [模拟](../quantagent/equity/simulation.py) · [工作区](../web/src/equity) | 上市及退市区间、公告版本、停牌与成交限制 |
+| 四资产调仓对比 | [统一标的与规则](../quantagent/allocation/four_assets.py) · [对照计算](../quantagent/allocation/cadence.py) · [页面状态](../web/src/allocation/useCadence.ts) | [回放一致性](../tests/test_cadence.py) · [跨页带入参数](../web/tests/cadence.spec.ts) |
 | 资产配置与长周期 | [配置计算](../quantagent/allocation/analysis.py) · [长周期研究](../quantagent/allocation/cycles) · [界面](../web/src/allocation) | [配置复算](asset-allocation.md)和[长周期复算](long-history.md) |
 | 研究任务与报告 | [任务调度](../quantagent/trials.py) · [报告存取](../quantagent/trial_store.py) | [样本外封存与版本检查](../tests/test_factor_trials.py) · [下载、停止与复核](../tests/test_cycle_jobs.py) |
 | 账本与月度清单 | [流水](../quantagent/ledger.py) · [计划](../quantagent/strategy.py) · [计算](../quantagent/rebalance.py) | [资金与调仓测试](../tests/test_monthly.py) |
+| 账本估值与迁移 | [估值曲线](../web/src/ledger/valuation.ts) · [备份路由](../quantagent/api/backups.py) · [恢复](../quantagent/backup.py) · [空间管理](../quantagent/storage.py) | [交易回滚](../tests/test_transfer.py) · [下载进度](../tests/test_storage.py) · [遮挡金额](../web/tests/valuation.spec.ts) · [设置与迁移](../web/tests/settings.spec.ts) |
 | 研究助理 | [研究工具](../quantagent/research.py) · [执行](../quantagent/agent.py) · [调度](../quantagent/worker.py) · [提问和报告](../web/src/research) · [投资记录](../web/src/journal) | [工具测试](../tests/test_agent.py)，模型可完全关闭 |
 
 ### 模块边界
@@ -86,8 +88,9 @@ uv sync --locked
 - **后端**　CLI 处理启动与备份，HTTP 入口只在 [api](../quantagent/api) 组装。账户、计划、行情、策略、选股、资产配置、研究、工作台分别定义路由。校验请求后调用领域函数，统一处理错误和 Decimal 序列化。业务计算不导入 FastAPI 或前端代码。
 - **资源与并发**　一个服务对应一个账本目录。[Services](../quantagent/api/services.py) 在应用级管理同步、研究和后台任务，退出时释放资源。用短事务提交和读取一致快照。行情下载及耗时计算放在写事务外。
 - **投研任务**　因子、资产配置和长周期研究共用一个计算任务槽。任务调度器核对数据版本和操作范围，配置引擎接收行情快照与可选的主板研究结果。计算模块不直接操作报告文件。研究锁也适用于同时启动的命令行。试验报告先写入同目录的临时文件，成功后再替换已发布的结果。
-- **网页**　[main.tsx](../web/src/main.tsx) 协调页面、按需加载和未保存草稿。每个工作区包含自己的视图和纯计算模块。弹窗使用 [panels.ts](../web/src/app/panels.ts) 中的判别联合。网络请求经 [core/http.ts](../web/src/core/http.ts) 走同源 API，数字、金额和日期使用 [core/format.ts](../web/src/core/format.ts)。[共享图表](../web/src/markets/Interactive.tsx) 接收计算好的序列。离线导出的研究报告不能依赖登录状态或联网。
+- **网页**　[main.tsx](../web/src/main.tsx) 协调页面、按需加载和未保存草稿。每个工作区包含自己的视图和纯计算模块。弹窗使用 [panels.ts](../web/src/app/panels.ts) 中的判别联合。网络请求经 [core/http.ts](../web/src/core/http.ts) 走同源 API，数字、金额和日期使用 [core/format.ts](../web/src/core/format.ts)。[行情图](../web/src/markets/Interactive.tsx)和[模拟表现图](../web/src/charts/Performance.tsx)接收计算好的序列。导航、快捷键和首页共用[页面清单](../web/src/app/views.ts)。离线导出的研究报告不能依赖登录状态或联网。
 - **数据**　SQLite 保存私有账本。公开数据、可重建研究缓存和口令校验文件与账本隔离。开发和测试请用空目录，勿把真实对账单、备份、模型、私钥或行情快照放进仓库或构建上下文。
+- **迁移**　网页只接收当前结构的可信备份。检查和确认分别核对文件摘要、结构、账本及目标状态。写入在同一事务内完成，恢复后暂停计划和任务。变更数据库时用旧版备份检验可读性，保留命令行到新目录的迁移路径。清理续传文件时须持有同步锁并重查预览版本。
 - **界面规范**　复用 [主题变量](../web/src/theme.css) 和 [基础控件](../web/src/ui.tsx)。样式放在对应功能目录，跨页面基础样式按 [style.css](../web/src/style.css) 指定的顺序加载。新增控件需支持键盘操作、可见焦点、浅深色和数据缺失状态。
 
 改动多个页面都会用到的控件时，从最小模块入手。例如，组合与选股共用[标的和日期输入](../web/src/equity/Inputs.tsx)及[选股范围和成交设置](../web/src/equity/RuleSettings.tsx)。标的详情将[同区间曲线](../web/src/screen/ComparisonChart.tsx)和[指标、换仓成本表](../web/src/screen/ComparisonTable.tsx)分开，避免访问表格时混入图表的缩放状态。

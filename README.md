@@ -1,6 +1,6 @@
 # QuantAgent
 
-个人投资者的本地 Web 工作台。挑选 ETF 和股票，把候选标的带入策略回测，按月复核真实账户中的资金分配。数据放在自己的电脑上，研究助理可选，无需模型密钥。
+个人投资者的本地 Web 工作台。挑选 ETF 和股票，把候选标的带入策略回测，按月复核真实账户中的资金分配。数据放在自己的电脑上，不下载大模型，日常记账和四类资产回测无需全市场历史库。
 
 **[下载网页版](https://github.com/JustinRaoV/quantAgent/releases/latest/download/QuantAgent-Web.zip)** · [安装与升级](docs/install.md) · [使用手册](docs/guide.md) · [二次开发](docs/development.md) · [MIT 许可](LICENSE)
 
@@ -24,16 +24,17 @@ docker compose exec -T app quantagent link
 [安装 uv](https://docs.astral.sh/uv/getting-started/installation/) 后，一条命令打开浏览器。运行期间保留终端，用 Control+C 停止。
 
 ```sh
-uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.1.0/quantagent-4.1.0-py3-none-any.whl quantagent
+uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.2.0/quantagent-4.2.0-py3-none-any.whl quantagent
 ```
 
-**已有本机账本请先备份。** uv 和源码版默认共用同一份本机 SQLite 账本，Docker 版使用独立持久卷。切换安装方式时按[迁移说明](docs/install.md#迁移恢复和校验)操作。相同安装方式升级请关闭旧服务。更早的 MySQL 版不能直接读取，请保留原数据及配置。
+**已有本机账本请先备份。** 在「设置与备份 → 备份与迁移」下载。新安装可在同一位置预览，确认后恢复到空账本。 uv 和源码版默认共用同一份本机 SQLite 账本，Docker 版使用独立持久卷。切换安装方式时按[迁移说明](docs/install.md#迁移恢复和校验)操作。相同安装方式升级请关闭旧服务。更早的 MySQL 版不能直接读取，请保留原数据及配置。
 
 ## 完成第一次研究
 
 | 目标 | 在工作台中的操作 |
 | --- | --- |
 | 先了解流程 | 在「行情与估值」的离线练习里改变本金、权重和调仓周期，观察整手买入、现金余款和回撤。练习使用合成数据。 |
+| 比较调仓方式 | 点「对比调仓方式」，用同一笔本金分别模拟每月、每季度和买入持有。可只下载用到的 ETF，切到真实历史。示例中的 511010 是人民币国债 ETF。 |
 | 挑选标的 | 同步沪深 ETF、沪深北股票，按跟踪指数和类别筛选。对照折溢价、费用、流动性和实际披露日期。 |
 | 验证组合 | 把选中的标的带到「策略工作台」，核对日期、成本、规则和数据覆盖。支持 ETF、按公告时点选股、混合组合与多策略回测。 |
 | 复核真实资产 | 登记现金、证券、基金或积存金。录入流水或按模板预览 CSV。可建立暂停的月度计划，核对实际持仓后生成清单。 |

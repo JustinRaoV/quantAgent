@@ -1,6 +1,6 @@
 [project]
 name = "quantagent"
-version = "4.1.0"
+version = "4.2.0"
 description = "Local-first personal investing platform for market research, backtests and portfolio management"
 license = "MIT"
 license-files = ["LICENSE"]
