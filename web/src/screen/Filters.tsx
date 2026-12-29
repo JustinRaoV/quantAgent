@@ -396,7 +396,7 @@ export function FilterBar({
             </>
           ) : (
             <>
-              {chooser("上市地区", f.area, areas, "area")}
+              {chooser("公司地区", f.area, areas, "area")}
               {chooser("最新报告期", f.period, periods, "period")}
               <label className="sc-checkbox">
                 <input

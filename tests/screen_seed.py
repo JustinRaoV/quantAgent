@@ -58,7 +58,7 @@ def sample():
             kind="stock",
             board="北交所",
             currency="CNY",
-            area="北京",
+            area="上海市",
             sector="制造",
         ),
     ]

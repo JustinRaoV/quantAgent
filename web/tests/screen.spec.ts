@@ -168,6 +168,19 @@ test("filters intersect, reject missing numeric values, and keep positive PE dis
   expect(under({ ...stock, pe: -1, drawdown: -12 }, "")).toBeFalsy()
   expect(under({ ...stock, pe: 2, drawdown: -20.5 }, "")).toBeFalsy()
 })
+test("saved region filters recognize city, province and autonomous region names without guessing", () => {
+  for (const [short, full] of [
+    ["上海", "上海市"],
+    ["广东", "广东省"],
+    ["广西", "广西壮族自治区"],
+    ["吉林市", "吉林市"],
+    ["境外", "境外"],
+  ]) {
+    expect(decodeFilters({ area: short }).area).toBe(full)
+    expect(decodeFilters({ area: full }).area).toBe(full)
+  }
+})
+
 test("period comparison uses adjacent YTD records, never carries a gap forward", () => {
   const reports: Reports = new Map(
     ["2022-12-31", "2023-03-31", "2023-06-30", "2023-12-31", "2024-03-31"].map((period, j) => [
@@ -265,6 +278,24 @@ test.describe("local market research", () => {
     await click(p, "打开为草稿")
     await expect(p.locator(".curve").first()).toBeVisible()
   })
+  test("the same company region from two venues is one option and one searchable group", async ({
+    desk: p,
+  }) => {
+    await p.getByRole("button", { name: /^股票筛选/ }).click()
+    await click(p, "展开筛选条件")
+    const area = field(p, "公司地区")
+    await expect(area.locator("option")).toHaveText(["公司地区", "上海市"])
+    await area.selectOption("上海市")
+    await field(p, "搜索全市场股票").fill("上海市")
+    await expect(rows(p)).toHaveCount(2)
+    await click(p, "估值与规模")
+    await expect(rows(p).getByText("上海市", { exact: true })).toHaveCount(2)
+    const dl = p.waitForEvent("download")
+    await click(p, "导出 CSV")
+    const csv = await readFile(await (await dl).path(), "utf8")
+    expect(csv.match(/上海市/g)).toHaveLength(2)
+  })
+
   test("compare stocks across venues, navigate quarterly charts, export and check mobile layout", async ({
     desk: p,
   }) => {

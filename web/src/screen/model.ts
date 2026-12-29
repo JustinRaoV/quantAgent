@@ -467,7 +467,7 @@ export const labels: Partial<Record<Column, string>> = {
   industry: "行业",
   period: "报告期",
   published: "公告日",
-  area: "地区",
+  area: "公司地区",
   roe: "加权 ROE",
   profitGrowth: "净利同比",
   salesGrowth: "营收同比",

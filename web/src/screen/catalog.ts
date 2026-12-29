@@ -1,8 +1,18 @@
-import { decodeFilters, type Filters } from "./criteria"
+import { companyArea, decodeFilters, type Filters } from "./criteria"
 import { useEffect, useRef, useState } from "react"
 import { api, err } from "../core/http"
 import { useDesk } from "../ui"
 import type { Kind, List, Security } from "./model"
+
+// Normalize at the read boundary, including snapshots saved by older releases.
+// The original exchange data stays intact for source checks.
+export async function marketList(kind: Kind) {
+  const list = await api<List>("screen/list/" + kind)
+  if (kind === "stock") {
+    for (const row of list.items) if (row.area) row.area = companyArea(row.area)
+  }
+  return list
+}
 
 // One snapshot per venue type per window, shared by the reader and the grid.
 // A watch edit may finish while an earlier read is still on the way.
@@ -28,7 +38,7 @@ export function useCatalog(kind: Kind, visible: boolean, reload: number) {
     let done = false
     const before = version.current
     fail("")
-    void api<List>("screen/list/" + kind)
+    void marketList(kind)
       .then((next) => {
         if (!done) put((old) => (old && before !== version.current ? { ...next, watch: old.watch } : next))
       })

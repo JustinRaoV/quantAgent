@@ -11,10 +11,10 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react"
-import { api } from "./core/http"
+import { marketList } from "./screen/catalog"
 import { menu } from "./allocation/history/model"
 import { startStudy } from "./studyRoute"
-import { matchesAll, norm, printed, searchText, type List, type Security, type View } from "./screen/model"
+import { matchesAll, norm, printed, searchText, type Security, type View } from "./screen/model"
 import { Spark } from "./screen/Spark"
 import { tone } from "./markets/model"
 import { dialogOrigin, useDesk } from "./ui"
@@ -39,7 +39,7 @@ function useIndex(needed: boolean) {
     if (!needed || index) return
     let closed = false
     const delay = setTimeout(async () => {
-      const result = await Promise.allSettled(["etf", "stock"].map((v) => api<List>("screen/list/" + v)))
+      const result = await Promise.allSettled([marketList("etf"), marketList("stock")])
       if (closed) return
       const items = result.flatMap((r) => (r.status === "fulfilled" ? r.value.items : []))
       if (result.some((r) => r.status === "rejected")) note("部分目录读取失败，请在行情页检查本机服务。")

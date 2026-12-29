@@ -52,6 +52,20 @@ export const stockHints: Record<string, string> = {
   high: "最新报告期累计加权 ROE ≥ 10%，未年化",
   liquid: "当日成交额 ≥ 10 亿元，限人民币报价",
 }
+// Exchanges use both short and full labels. Match only known province-level aliases.
+const regions = new Map<string, string>([
+  ..."安徽 福建 甘肃 广东 贵州 海南 河北 河南 黑龙江 湖北 湖南 吉林 江苏 江西 辽宁 青海 山东 山西 陕西 四川 云南 浙江"
+    .split(" ")
+    .map((n) => [n, n + "省"] as const),
+  ...["北京", "重庆", "上海", "天津"].map((n) => [n, n + "市"] as const),
+  ["广西", "广西壮族自治区"],
+  ["内蒙古", "内蒙古自治区"],
+  ["宁夏", "宁夏回族自治区"],
+  ["西藏", "西藏自治区"],
+  ["新疆", "新疆维吾尔自治区"],
+])
+export const companyArea = (area: string) => regions.get(area) ?? area
+
 export const stockBoards = ["沪市主板", "科创板", "深市主板", "创业板", "北交所", "沪市 B 股", "深市 B 股"]
 export const assets = ["A 股", "港股", "海外股票", "跨市场股票", "黄金", "债券", "其他商品", "货币", "待核实"]
 export const themesFor = (kind: Kind) => (kind === "etf" ? themes : stockThemes)
@@ -204,5 +218,6 @@ export function decodeFilters(raw: unknown): Filters {
     )
       Object.assign(result, { [key]: v })
   }
+  result.area = companyArea(result.area)
   return result
 }
