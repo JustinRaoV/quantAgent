@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from ..allocation import service as allocation
+from ..db import Problem
 from ..equity import service as equity
 from ..equity import trials
 from .responses import output
@@ -31,6 +32,28 @@ def routes(services: Services) -> APIRouter:
 
         return output({"report": read(db.folder)})
 
+    @router.get("/lab/allocation/cycles/job")
+    def cycle_status():
+        from ..allocation.cycles.study import prerequisites
+
+        return output(
+            {
+                "inputs": prerequisites(db.folder),
+                "sync": library.status(),
+                "job": experiments.status(),
+            }
+        )
+
+    @router.post("/lab/allocation/cycles/job")
+    def start_cycle_job(item: trials.CycleRequest):
+        if services.preview:
+            raise Problem("开发预览不能生成或复核长周期研究。")
+        return output(experiments.start(item), 202)
+
+    @router.delete("/lab/allocation/cycles/job")
+    def stop_cycle_job():
+        return output(experiments.stop(scope="cycles"))
+
     @router.post("/lab/allocation/splits")
     def allocation_splits(item: equity.Composition):
         return output(allocation.split_check(item.study, library.market(item.fingerprint)))
@@ -45,7 +68,7 @@ def routes(services: Services) -> APIRouter:
 
     @router.delete("/lab/allocation")
     def allocation_cancel():
-        return output(experiments.stop(allocation=True))
+        return output(experiments.stop(scope="allocation"))
 
     @router.post("/lab/allocation/replay")
     def allocation_replay(item: allocation.Comparison):

@@ -51,7 +51,7 @@ def create_app(
     @app.get("/")
     def frontend():
         if not (web / "index.html").is_file():
-            return problem("请从启动器构建前端", 503)
+            return problem("网页资源缺失，请重新安装或从源码构建网页", 503)
         return FileResponse(web / "index.html")
 
     if (web / "assets").is_dir():

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { ExternalLink } from "lucide-react"
 import { Note, Panel, Table } from "./Elements"
 import { type Report } from "./model"
@@ -94,7 +95,7 @@ const sources = [
     "https://www.statmuse.com/money/ask/gold-price-monthly-from-1979-to-2026",
   ],
 ]
-export function Method({ d }: { d: Report }) {
+export function Method({ d, review }: { d: Report; review?: ReactNode }) {
   return (
     <>
       <Panel
@@ -158,10 +159,9 @@ export function Method({ d }: { d: Report }) {
       </Panel>
       <Panel title="本机复核">
         <p>
-          在 QuantAgent 目录执行 <code>./start verify-cycles</code>
-          ，将从已封存的公开资料与本机行情重新计算，核对版本与结果。首次建库可用{" "}
-          <code>./start study-cycles --download</code>。
+          使用封存的 9 只 ETF 快照与公开资料重新计算，对照报告、研究规则和来源指纹。复核不会联网或修改报告。
         </p>
+        {review}
         <div className="cy-fingerprints">
           {[
             ["研究结果", d.id],

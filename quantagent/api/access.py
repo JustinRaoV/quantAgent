@@ -61,7 +61,7 @@ def protect(app: FastAPI, *, token: str, port: int, signin: SignIn):
             if not login_request and not secrets.compare_digest(
                 supplied, f"Bearer {token}".encode()
             ):
-                return problem("请从本机启动器重新打开工作台", 401)
+                return problem("请使用一次性链接或个人口令解锁工作台", 401)
             if signin.preview and path.startswith(
                 ("/api/clients/", "/api/statement", "/api/import")
             ):

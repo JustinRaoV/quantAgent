@@ -34,6 +34,10 @@ class AllocationRequest(Model):
     fingerprint: Fingerprint
 
 
+class CycleRequest(Model):
+    mode: Literal["download", "replay", "verify"]
+
+
 class Reveal(Model):
     id: Fingerprint
 
@@ -263,12 +267,27 @@ class Trials:
         with self.guard:
             if self.cancel.is_set():
                 raise Stopped()
-            self.job.update(phase=label, progress=n)
+            self.job.update(phase=label)
+            if n is None:
+                self.job.pop("progress", None)
+            else:
+                self.job["progress"] = n
 
     def _run(self, request):
         outcome = {}
         try:
-            self.compute(request, self.step)
+            if isinstance(request, CycleRequest):
+                from ..allocation.cycles.study import run
+
+                result = run(
+                    self.library.folder,
+                    download=request.mode == "download",
+                    verify=request.mode == "verify",
+                    progress=lambda phase: self.step(phase, None),
+                )
+                outcome.update(report_id=result["id"])
+            else:
+                self.compute(request, self.step)
             outcome.update(phase="研究完成", progress=100)
         except Stopped:
             outcome.update(phase="已取消", cancelled=True)
@@ -278,7 +297,7 @@ class Trials:
             outcome.update(error="研究未完成，请核对本机历史库和存储空间")
         finally:
             with self.guard:
-                self.job.update(running=False, **outcome)
+                self.job.update(running=False, stopping=False, **outcome)
 
     def sync(self, **kwargs):
         with self.guard:
@@ -286,44 +305,55 @@ class Trials:
                 raise Problem("研究正在运行，完成后再同步历史库")
             return self.library.start(**kwargs)
 
-    def start(self, request):
+    def _prepare(self, request):
+        if isinstance(request, CycleRequest):
+            from ..allocation.cycles.study import prerequisites
+
+            inputs = prerequisites(self.library.folder)
+            if not (inputs["funds"] or inputs["market"]):
+                raise Problem("请先同步沪深回测历史库")
+            if request.mode == "download" and inputs["sealed"]:
+                raise Problem("公开资料已封存，请使用本地复算")
+            if request.mode != "download" and not inputs["sealed"]:
+                raise Problem("缺少封存资料，请先下载")
+            return "cycles", {"mode": request.mode}
+        if self.library.market(request.fingerprint).financial is None:
+            raise Problem("请先同步历史财报")
+        if isinstance(request, AllocationRequest):
+            return "allocation", {"compare_controls": False}
+        slot = slot_for(request.design)
+        if request.compare_controls and (slot == "custom" or not self.read(slot)):
+            raise Problem("先完成主板或全市场预设实验")
+        return slot, {"compare_controls": request.compare_controls}
+
+    def start(self, request: Request | AllocationRequest | CycleRequest):
         with self.guard:
             if self.job["running"] or self.library.status()["running"]:
                 raise Problem("已有计算或历史同步在运行")
-            tape = self.library.market(request.fingerprint)
-            if tape.financial is None:
-                raise Problem("请先同步历史财报")
-            allocation = isinstance(request, AllocationRequest)
-            slot = "allocation" if allocation else slot_for(request.design)
-            if (
-                not allocation
-                and request.compare_controls
-                and (slot == "custom" or not self.read(slot))
-            ):
-                raise Problem("先完成主板或全市场预设实验")
+            slot, options = self._prepare(request)
             self.job = dict(
                 running=True,
                 slot=slot,
-                compare_controls=False if allocation else request.compare_controls,
                 started=now(),
                 progress=0,
                 phase="核对研究范围",
+                **options,
             )
             self.cancel.clear()
             self.thread = threading.Thread(
-                target=self._run, args=(request,), daemon=True, name="factor-evidence"
+                target=self._run, args=(request,), daemon=True, name="investment-research"
             )
             self.thread.start()
             return dict(self.job)
 
-    def stop(self, *, allocation=None):
+    def stop(self, *, scope: Literal["factors", "allocation", "cycles"] | None = None):
         with self.guard:
-            if (
-                allocation is not None
-                and self.job["running"]
-                and (self.job.get("slot") == "allocation") != allocation
-            ):
+            slot = self.job.get("slot")
+            owner = slot if slot in {"allocation", "cycles"} else "factors"
+            if scope and self.job["running"] and scope != owner:
                 raise Problem("当前为其他研究任务，请回到对应页面操作")
+            if self.job["running"]:
+                self.job["stopping"] = True
             self.cancel.set()
             return dict(self.job)
 

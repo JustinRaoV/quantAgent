@@ -50,7 +50,7 @@ def open_window(url: str, *, print_url=False):
         print("一次性登录链接（5 分钟内有效，请勿分享）", url, sep="\n", flush=True)
     elif not webbrowser.open(url, new=2):
         print(
-            "未能打开默认浏览器。请在另一终端运行 quantagent link 获取一次性登录链接。",
+            "未能打开浏览器。请在另一终端重新运行启动命令，并在末尾加 --print-url。",
             flush=True,
         )
 

@@ -367,7 +367,7 @@ function App() {
       <main className="content" id="main-content" tabIndex={-1}>
         {(problem || status.clock_error || !status.worker) && (
           <div role="alert" className="hint warn">
-            {problem || "后台任务暂未正常运行，请重新打开启动器检查。"}
+            {problem || "后台任务暂未正常运行，请检查本机服务并重试。"}
             <Button tone="link" onClick={refresh}>
               重试
             </Button>

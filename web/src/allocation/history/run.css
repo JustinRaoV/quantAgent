@@ -1,0 +1,94 @@
+.cy-setup {
+  max-width: 760px;
+  margin: clamp(18px, 6vh, 76px) auto;
+}
+.cy-setup header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+.cy-preparation ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cy-preparation li {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 19px 0;
+  border-bottom: 1px solid var(--track);
+}
+.cy-preparation li:first-child {
+  padding-top: 0;
+}
+.cy-preparation li i {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--brand);
+}
+.cy-preparation li i svg {
+  width: 20px;
+  height: 20px;
+}
+.cy-preparation .ready i,
+.cy-preparation h3 span {
+  color: var(--brand);
+}
+.cy-preparation h3 span {
+  font-size: 12px;
+  margin-inline-start: 12px;
+  font-weight: 520;
+}
+.cy-preparation li p {
+  margin: 5px 0 0;
+  color: var(--text);
+  line-height: 1.65;
+}
+.cy-operation,
+.cy-operation > span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cy-operation {
+  color: var(--text);
+  font-size: 13px;
+}
+.cy-operation > span {
+  overflow-wrap: anywhere;
+}
+.cy-operation svg {
+  width: 16px;
+  height: 16px;
+}
+.cy-setup .cy-operation {
+  margin-top: 20px;
+}
+.cy-setup .cy-panel {
+  gap: 14px;
+}
+.cy-preparation .cy-operation + [role="alert"] {
+  margin-top: 14px;
+}
+@container (width < 570px) {
+  .cy-preparation li {
+    gap: 10px;
+  }
+  .cy-preparation li i {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+  .cy-preparation li i svg {
+    width: 16px;
+    height: 16px;
+  }
+}

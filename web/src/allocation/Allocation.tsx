@@ -96,10 +96,11 @@ export default function Allocation({ visible, ordinary, professional }: Props) {
       if (current()) fail(err(e))
     }
   }, [reads])
+  const viewingHistory = !!activeTopic
   useEffect(() => {
-    if (visible) void load()
+    if (visible && !viewingHistory) void load()
     return reads.invalidate
-  }, [visible, load, reads])
+  }, [visible, viewingHistory, load, reads])
   useEffect(() => {
     if (!visible || ordinary || !job.running) return
     let active = true
@@ -173,6 +174,12 @@ export default function Allocation({ visible, ordinary, professional }: Props) {
         {d?.error && (
           <div className="aa-notice" role="alert">
             {d.error}
+          </div>
+        )}
+        {!ordinary && job.slot === "cycles" && job.running && (
+          <div className="aa-notice" role="status">
+            <LoaderCircle className="spin" />
+            长周期研究 · {job.phase}
           </div>
         )}
         {!ordinary && job.slot === "allocation" && job.error && <ErrorLine error={job.error} />}

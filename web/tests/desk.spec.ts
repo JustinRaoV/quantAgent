@@ -188,7 +188,7 @@ test("entries, prices, CSV preview, backup and local privacy", async ({ desk: p 
   expect(denied.status()).toBe(401)
   const other = await p.context().newPage()
   await other.goto(start)
-  await expect(other.getByText("请从本机启动器进入")).toBeVisible()
+  await expect(other.getByText("使用一次性登录链接")).toBeVisible()
   await other.close()
 })
 

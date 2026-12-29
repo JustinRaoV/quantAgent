@@ -69,14 +69,17 @@ function SignIn({ refresh }: { refresh: () => Promise<void> }) {
   return (
     <div className="unlock-body">
       <h2>打开个人工作台</h2>
-      <p>请从本机启动器进入</p>
+      <p>使用一次性登录链接</p>
       {container ? (
         <>
-          <p>在部署目录中运行下面的命令，打开终端显示的一次性链接。链接有效期为 5 分钟。</p>
+          <p>在包含 compose.yaml 的文件夹打开终端，运行下方命令。请在 5 分钟内打开最新链接。</p>
           <TerminalCommand command="docker compose exec -T app quantagent link" />
         </>
       ) : (
-        <p>重新运行启动命令即可打开已解锁的页面。直接访问网址无法读取你的个人账本。</p>
+        <p>
+          在这台设备上重新运行启动命令，浏览器会自动打开。若未打开，在命令末尾追加 <code>--print-url</code>{" "}
+          获取链接。
+        </p>
       )}
       <form onSubmit={login} method="post">
         <label htmlFor="workbench-key">已设口令？也可以直接解锁</label>

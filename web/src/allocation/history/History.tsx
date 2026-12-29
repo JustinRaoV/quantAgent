@@ -30,6 +30,7 @@ export function History({
   back,
   initial = [],
   actions,
+  review,
   topic,
   onChange,
 }: {
@@ -38,6 +39,7 @@ export function History({
   back?: () => void
   initial?: string[]
   actions?: ReactNode
+  review?: ReactNode
   topic?: Page
   onChange?: (topic: Page) => void
 }) {
@@ -120,7 +122,7 @@ export function History({
             {k === "基金实测" && <Execution d={d} />}
             {k === "稳健性" && <Stress d={d} initial={pair[0]} />}
             {k === "自选比例" && <Custom d={d} initial={pair[0]} control={pair[1]} />}
-            {k === "方法与来源" && <Method d={d} />}
+            {k === "方法与来源" && <Method d={d} review={review} />}
           </div>
         ))}
       <footer>QuantAgent · 历史研究　{d.id.slice(0, 10)}　历史表现不代表未来收益</footer>

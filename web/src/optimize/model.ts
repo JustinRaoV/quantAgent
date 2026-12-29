@@ -44,7 +44,7 @@ export interface Design {
   slippage_bps: number
 }
 export type Progress = Job & {
-  slot?: Slot
+  slot?: Slot | "allocation" | "cycles"
   compare_controls?: boolean
   started?: string
   cancelled?: boolean

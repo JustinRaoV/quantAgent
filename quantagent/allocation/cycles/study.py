@@ -9,7 +9,8 @@ from zipfile import BadZipFile
 import numpy as np
 
 from ...db import Problem, dump
-from ...platform_io import private_directory
+from ...equity.service import current
+from ...platform_io import lock_exclusive, private_directory
 from . import CAPITAL, END, PLANS, PROTOCOL, PROTOCOL_ID, START, add, months
 from .annual import annual_experiment
 from .daily import audit_days
@@ -273,6 +274,22 @@ def read(folder):
         raise Problem("长周期报告无法读取，请从已封存的资料复算") from e
 
 
+def prerequisites(folder):
+    """Check presence only. The runner checks contents and dates before any calculation."""
+    root = directory(folder)
+    data = root / "data"
+    funds = root / "etf"
+    sources = data / "sources.json"
+    if any(item.is_symlink() for item in (data, sources, funds)):
+        raise Problem("研究输入不能使用链接")
+    return {
+        "funds": funds.is_dir(),
+        "market": None if funds.is_dir() else current(folder / "equity") is not None,
+        "sealed": sources.is_file(),
+        "partial": data.is_dir() and not sources.is_file(),
+    }
+
+
 def run(folder, *, download=False, verify=False, progress=print):
     root = directory(folder)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -281,6 +298,19 @@ def run(folder, *, download=False, verify=False, progress=print):
         raise Problem("请使用私有的研究目录")
     if verify and download:
         raise Problem("核验只允许使用已封存的资料")
+    # The CLI and web jobs can see the same files. Only one may seal them.
+    guard = root / ".lock"
+    if guard.is_symlink():
+        raise Problem("长周期研究锁路径异常")
+    with guard.open("ab") as lock:
+        try:
+            lock_exclusive(lock)
+        except OSError:
+            raise Problem("已有长周期研究正在运行") from None
+        return _compute_study(folder, root, data, download, verify, progress)
+
+
+def _compute_study(folder, root, data, download, verify, progress):
     try:
         tape = frozen_funds(folder, root, verify=verify)
         if download:
@@ -301,6 +331,7 @@ def run(folder, *, download=False, verify=False, progress=print):
         RecursionError,
     ) as e:
         raise Problem(f"长周期数据解析失败，原报告不变。{type(e).__name__}") from e
+    progress("复核报告与来源指纹")
     identity = digest(dump(output).encode())
     output["id"] = identity
     if verify:

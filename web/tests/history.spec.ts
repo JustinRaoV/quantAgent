@@ -28,9 +28,54 @@ test("empty research stays local, retry and back work", async ({ desk: p }) => {
   await show(p)
   await expect(p.locator(".cy-work")).toContainText("尚未生成")
   await exact(p, "重新读取").click()
-  await expect(p.locator(".cy-work")).toContainText("./start study-cycles --download")
+  await expect(exact(p, "同步沪深历史库")).toBeVisible()
+  await expect(p.locator(".cy-work")).not.toContainText("./start")
+  await audit(p)
   await exact(p, "返回资产配置").click()
   await expect(p.locator(".cy-work")).toHaveCount(0)
+})
+
+test("research resumes only on demand and remains stoppable after navigating back", async ({ desk: p }) => {
+  const writes: unknown[] = []
+  let job: { running: boolean; slot: string; phase?: string; cancelled?: boolean } = {
+    running: false,
+    slot: "cycles",
+  }
+  await p.route("**/api/lab/allocation/cycles/job", async (route) => {
+    const request = route.request()
+    if (request.method() === "GET") {
+      await route.fulfill({
+        json: {
+          inputs: { market: null, funds: true, sealed: false, partial: true },
+          sync: { running: false },
+          job,
+        },
+      })
+      return
+    }
+    writes.push([request.method(), request.postDataJSON()])
+    job =
+      request.method() === "POST"
+        ? { slot: "cycles", running: true, phase: "下载公开资料 21/267" }
+        : { slot: "cycles", running: false, cancelled: true }
+    await route.fulfill({ json: job })
+  })
+  await click(p, "资产配置")
+  await show(p)
+  await expect(exact(p, "继续下载并生成")).toBeVisible()
+  expect(writes).toEqual([])
+  await exact(p, "继续下载并生成").click()
+  await expect(p.locator(".cy-operation")).toContainText("21/267")
+  await exact(p, "返回资产配置").click()
+  await show(p)
+  await expect(p.locator(".cy-operation")).toContainText("21/267")
+  await exact(p, "停止计算").click()
+  await expect(p.locator(".cy-operation")).toContainText("已停止")
+  await expect(exact(p, "继续下载并生成")).toBeVisible()
+  expect(writes).toEqual([
+    ["POST", { mode: "download" }],
+    ["DELETE", {}],
+  ])
 })
 
 test("simulation respects funding, drift, flat cash and purchase power", () => {

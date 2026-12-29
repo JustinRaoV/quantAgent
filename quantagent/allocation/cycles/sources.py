@@ -240,7 +240,7 @@ def acquire(dest: Path, progress=print):
                 except ValueError as err:
                     raise Problem(f"未封存的缓存 {key} 格式异常，请移出该文件后接续") from err
                 continue
-            progress(f"{i}/{len(items)} · {key}")
+            progress(f"下载公开资料 {i}/{len(items)} · {urlsplit(src.url).hostname}")
             for attempt in range(3):
                 time.sleep(1 if key.startswith("sge") else 0.35)
                 try:

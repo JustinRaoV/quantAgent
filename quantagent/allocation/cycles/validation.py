@@ -9,7 +9,7 @@ import numpy as np
 from ..analysis import run_window
 from ..attribution import run_book
 from ..design import CATALOG, mandate
-from . import CAPITAL, END, PLANS, START, add, months
+from . import CAPITAL, END, PLANS, PROTOCOL, START, add, months
 from .extensions import fit
 from .metrics import measure, mix, pct
 from .panel import ETF
@@ -95,7 +95,7 @@ def cold_starts(tape, panel, progress):
     t = months("2019-02", END)
     cpi = panel.take("cpi", [add(t[0], -1), *t], levels=True)
     for k, family in BOOKS.items():
-        progress("从各起点重新建仓 · " + family)
+        progress("逐月模拟建仓 · " + PROTOCOL["plans"][k][0])
         result[k] = {}
         for h in (12, 36, 60):
             runs = []

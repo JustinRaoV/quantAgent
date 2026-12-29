@@ -143,7 +143,7 @@ export default function Optimizer({
   async function submit(d: Design) {
     fail("")
     const j = await run(d, edition.fingerprint)
-    if (!j?.slot) return
+    if (!j?.slot || j.slot === "allocation" || j.slot === "cycles") return
     settings(false)
     guard(undefined)
     change(j.slot)
@@ -231,19 +231,27 @@ export default function Optimizer({
           </div>
         )}
       </section>
-      {job?.running && (
-        <div className="os-progress" role="status">
-          <LoaderCircle className="spin" />
-          <span>
-            {job.compare_controls ? "跨口径复核" : scopes[job.slot!]} · {job.phase}
-          </span>
-          <progress aria-label="研究进度" max={100} value={job.progress} />
-          <b>{job.progress}%</b>
-          <Button tone="link" onClick={() => void cancel()} disabled={waiting}>
-            停止计算
-          </Button>
-        </div>
-      )}
+      {job?.running &&
+        (job.slot === "allocation" || job.slot === "cycles" ? (
+          <div className="os-progress" role="status">
+            <LoaderCircle className="spin" />
+            <span>
+              {job.slot === "cycles" ? "长周期研究" : "资产配置研究"} · {job.phase}。可在资产配置页查看。
+            </span>
+          </div>
+        ) : (
+          <div className="os-progress" role="status">
+            <LoaderCircle className="spin" />
+            <span>
+              {job.compare_controls ? "跨口径复核" : scopes[job.slot!]} · {job.phase}
+            </span>
+            <progress aria-label="研究进度" max={100} value={job.progress} />
+            <b>{job.progress}%</b>
+            <Button tone="link" onClick={() => void cancel()} disabled={waiting}>
+              停止计算
+            </Button>
+          </div>
+        ))}
       {issue && (
         <div className="os-flex os-error">
           <ErrorLine error={issue} />

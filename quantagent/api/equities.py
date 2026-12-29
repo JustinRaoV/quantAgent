@@ -43,7 +43,7 @@ def routes(services: Services) -> APIRouter:
 
     @router.delete("/lab/equity/optimization")
     def research_stop():
-        return output(experiments.stop(allocation=False))
+        return output(experiments.stop(scope="factors"))
 
     @router.post("/lab/equity/optimization/reveal")
     def research_reveal(item: trials.Reveal):
