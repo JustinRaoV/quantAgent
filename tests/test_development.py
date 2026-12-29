@@ -19,7 +19,7 @@ def test_preview_is_disposable_and_uses_no_user_settings(tmp_path, monkeypatch, 
     monkeypatch.setattr(os, "environ", os.environ.copy())
     monkeypatch.setenv("QUANTAGENT_HOME", str(private))
     monkeypatch.setenv("QUANTAGENT_LOCAL_URL", "http://localhost:1234")
-    monkeypatch.setenv("QUANTAGENT_MODEL_DIR", str(private))
+    monkeypatch.setenv("QUANTAGENT_LOCAL_MODEL", "private-model")
     monkeypatch.delenv("QUANTAGENT_NO_MODEL", raising=False)
     visited = []
 
@@ -31,7 +31,7 @@ def test_preview_is_disposable_and_uses_no_user_settings(tmp_path, monkeypatch, 
         assert private not in (book, *book.parents)
         assert book.stat().st_mode & 0o077 == 0
         assert web.parent == book.parent
-        assert Path(os.environ["QUANTAGENT_MODEL_DIR"]).parent == book.parent
+        assert not os.environ["QUANTAGENT_LOCAL_MODEL"]
         assert not os.environ["QUANTAGENT_LOCAL_URL"]
         assert os.environ["QUANTAGENT_NO_MODEL"] == "1"
         with Database(book).txn() as c:

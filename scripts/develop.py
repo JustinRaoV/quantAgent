@@ -34,7 +34,6 @@ def run(sample: bool, no_open: bool, print_url: bool):
         book.mkdir(mode=0o700)
         os.environ.update(
             QUANTAGENT_HOME=str(book),
-            QUANTAGENT_MODEL_DIR=str(root / "models"),
             QUANTAGENT_NO_MODEL="1",
             QUANTAGENT_LOCAL_URL="",
             QUANTAGENT_LOCAL_MODEL="",
