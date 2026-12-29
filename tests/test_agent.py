@@ -269,7 +269,8 @@ def test_cited_selection_never_rewrites_facts_and_surfaces_requested_cash_test()
     assert not validate_sections(selection | {"text": "错误的额外结论"}, items)
 
 
-def test_explicit_sync_prices_unheld_targets_and_skips_gold(db):
+@pytest.mark.parametrize("plan_only", [True, False])
+def test_explicit_sync_prices_unheld_targets_and_skips_gold(db, plan_only):
     from quantagent import strategy
     from quantagent.market import observation
 
@@ -288,11 +289,49 @@ def test_explicit_sync_prices_unheld_targets_and_skips_gold(db):
         c.execute("UPDATE instruments SET watching=0")
         cfg.routes.append(strategy.Route(bucket="nasdaq", symbol=ETF, account=1))
         strategy.configure(c, cfg)
-        k = enqueue(c, Request(mode="sync", online=True))
+        c.execute("UPDATE instruments SET watching=1 WHERE symbol='159999.SZ'")
+        k = enqueue(c, Request(mode="sync", online=True, plan_only=plan_only))
     assert Worker(db, LocalModel(enabled=False), Provider()).once()
     with db.txn() as c:
-        assert seen == [("quotes", ETF)]
+        assert seen == [("quotes", ETF)] + ([] if plan_only else [("quotes", "159999.SZ")])
         assert read_run(c, k)["state"] == "done"
+        assert not rows(c, "SELECT * FROM entries")
+
+
+@pytest.mark.parametrize("scheduled", [False, True])
+def test_plan_sync_never_requests_unrelated_fx_or_departed_tickers(db, scheduled):
+    from quantagent import strategy
+    from quantagent.market import observation
+    from quantagent.rebalance import quote_slot
+
+    seen = []
+
+    class Provider:
+        def fetch(self, kind, asset, currencies):
+            seen.append((kind, asset and asset["symbol"], currencies))
+            return [observation(asset["symbol"], today(), "2.123", "Test", "https://example.org")]
+
+    with db.txn(write=True) as c:
+        legacy_book(c)
+        cfg = strategy.strategy(c)
+        account(c, Account(name="独立美元账户", currency="USD"))
+        for symbol in (ETF, "159999.SZ"):
+            instrument(c, Instrument(symbol=symbol, name=symbol, category="etf"))
+        cfg.routes.append(strategy.Route(bucket="nasdaq", symbol=ETF, account=1))
+        strategy.configure(c, cfg)
+        request = Request(
+            mode="sync",
+            online=True,
+            symbols=[ETF, "159999.SZ"] if scheduled else [],
+            plan_only=not scheduled,
+        )
+        key = enqueue(
+            c, request, slot=quote_slot(cfg.id, today().isoformat()[:7]) if scheduled else None
+        )
+    assert Worker(db, LocalModel(enabled=False), Provider()).once()
+    assert seen == [("quotes", ETF, ())]
+    with db.txn() as c:
+        assert read_run(c, key)["state"] == "done"
         assert not rows(c, "SELECT * FROM entries")
 
 

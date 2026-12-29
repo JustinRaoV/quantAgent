@@ -19,7 +19,7 @@ from .memory import latest_mark
 from .rebalance import month_key, monthly, quote_book, quote_slot, remaining_cash
 from .strategy import GOLD, StrategyId, strategies, strategy
 from .studies import Study
-from .types import Model, Name, Scenario, Symbol, Unit
+from .types import LISTED_ETF, Model, Name, Scenario, Symbol, Unit
 
 
 class Experiment(Model):
@@ -44,6 +44,7 @@ class Request(Model):
     question: str = Field("", max_length=1400)
     symbols: list[Symbol] = Field(default_factory=list, max_length=8)
     online: bool = False
+    plan_only: bool = False
     use_model: bool = True
     parent: str | None = Field(None, max_length=64)
     scenario: Scenario | None = None
@@ -73,7 +74,7 @@ class Request(Model):
         if self.mode == "etf":
             if not 1 <= len(self.symbols) <= 6 or self.scenario or self.threshold is not None:
                 raise ValueError("ETF 复核仅支持一至六只场内基金")
-            if any(not re.fullmatch(r"(?:5[0-9]{5}\.SH|15[0-9]{4}\.SZ)", s) for s in self.symbols):
+            if any(not re.fullmatch(LISTED_ETF, s) for s in self.symbols):
                 raise ValueError("请使用沪深 ETF 证券代码")
             if self.premium_limit is not None:
                 if not self.trigger or len(self.symbols) != 1 or not self.online or self.parent:
@@ -91,6 +92,8 @@ class Request(Model):
             len(self.symbols) != 1 or not self.trigger or not self.threshold
         ):
             raise ValueError("价格监控需要一个标的、方向和价格")
+        if self.plan_only and (self.mode != "sync" or self.symbols):
+            raise ValueError("按计划更新只读取本计划代码，不能另选标的")
         if self.mode == "sync" and not self.online:
             raise ValueError("行情同步需要允许查询公开数据")
         if self.mode in ("watch", "sync"):

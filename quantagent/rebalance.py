@@ -29,7 +29,7 @@ from .strategy import (
     suffix,
     within_asset_band,
 )
-from .types import Amount, Cash, Model, Pct, Unit
+from .types import LISTED_ETF, Amount, Cash, Model, Pct, Unit
 
 
 def split(total, targets=None):
@@ -128,7 +128,7 @@ def affordable(route: Terms, unit_price, quantity, cash, currency):
     return low * route.lot
 
 
-ListedCode = Annotated[str, Field(pattern=r"^(5[0-9]{5}\.SH|15[0-9]{4}\.SZ)$")]
+ListedCode = Annotated[str, Field(pattern=f"^{LISTED_ETF}$")]
 
 
 class TrialItem(Model):
@@ -246,6 +246,7 @@ def calculate(c, asof: date | None = None, *, config=None, book=None):
     statuses = checked(c, conf, asof)
     b = book or quote_book(c, asof)
     missing = []
+    missing_quotes = []
     warnings = []
     by_bucket = defaultdict(list)
     cash = {}
@@ -305,6 +306,8 @@ def calculate(c, asof: date | None = None, *, config=None, book=None):
         ask = bid if s != GOLD else (D(row["ask"]) if row.get("ask") else None)
         if (not q or q["day"] < cutoff or q.get("entry_id")) and info["status"] == "confirmed":
             missing.append(f"{s} · 需要近期独立报价")
+            if s != GOLD:
+                missing_quotes.append(s)
         if s == GOLD and q and info["status"] == "confirmed":
             if (
                 not row.get("price")
@@ -522,6 +525,7 @@ def calculate(c, asof: date | None = None, *, config=None, book=None):
         "orders": orders,
         "funds": list(funds.values()) if complete else [],
         "missing": list(dict.fromkeys(missing)),
+        **({"missing_quotes": list(dict.fromkeys(missing_quotes))} if missing_quotes else {}),
         "warnings": list(dict.fromkeys(warnings)),
         "status": "waiting"
         if missing
@@ -576,8 +580,10 @@ def close_month(c, revision, note, *, remember=False, strategy_id="main"):
     if plan["missing"]:
         raise Problem("账户资料不完整，不能完成本月复核")
     if c.execute(
-        "SELECT 1 FROM runs WHERE slot=? AND state IN ('queued','running')",
-        (plan["quote_slot"],),
+        """SELECT 1 FROM runs WHERE state IN ('queued','running','cancelling')
+        AND (slot=? OR (json_extract(request,'$.mode')='sync'
+          AND json_extract(request,'$.plan_only')=1 AND json_extract(request,'$.strategy_id')=?))""",
+        (plan["quote_slot"], cfg.id),
     ).fetchone():
         raise Problem("月度行情还在更新，请稍后重新核对")
     if remember:

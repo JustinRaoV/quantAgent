@@ -310,6 +310,7 @@ class Session:
         self.triggered = None
         self.id = job["id"]
         self.request = Request.model_validate_json(job["request"])
+        self.monthly_quotes = (job.get("slot") or "").startswith("plan-quotes/")
         self.provider = provider
         self.stop = stop
         self.model = model if self.request.use_model and model.available else None
@@ -439,8 +440,16 @@ class Session:
 
             selected = strategy(c, req.strategy_id)
             targets = [r.symbol for r in selected.routes]
-            watch = unique(targets + held + [s for s, a in universe.items() if a["watching"]])
-            symbols = req.symbols or (watch if req.mode == "sync" else held[:5])
+            if self.monthly_quotes:
+                # A scheduled batch may have waited while the plan changed.
+                symbols = [symbol for symbol in req.symbols if symbol in targets]
+            elif req.plan_only:
+                # An empty plan must never expand into a request for the whole account.
+                symbols = unique(targets)
+            elif req.mode == "sync" and not req.symbols:
+                symbols = unique(targets + held + [s for s, a in universe.items() if a["watching"]])
+            else:
+                symbols = req.symbols or held[:5]
             self.assets = [universe[k] for k in symbols if k in universe]
             self.allowed = set(symbols)
             self.previous = []
@@ -462,8 +471,14 @@ class Session:
                     }
                 )
                 parent = old["parent"]
+            scoped = req.plan_only or self.monthly_quotes
+            accounts = {channel.account for channel in selected.channels}
             currencies = sorted(
-                {a["currency"] for a in before["accounts"] if a["currency"] != "CNY"}
+                {
+                    a["currency"]
+                    for a in before["accounts"]
+                    if a["currency"] != "CNY" and (not scoped or a["id"] in accounts)
+                }
             )
         if req.online:
             if currencies and req.mode in ("sync", "brief", "risk"):

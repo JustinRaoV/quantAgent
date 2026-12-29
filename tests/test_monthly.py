@@ -80,6 +80,18 @@ def test_empty_book_is_not_a_holding(db):
             rb.close_month(c, plan["revision"], "")
 
 
+def test_inflight_manual_plan_update_blocks_monthly_review(work):
+    c = work
+    broker(c)
+    bank(c)
+    plan = rb.calculate(c)
+    key = jobs.enqueue(c, jobs.Request(mode="sync", online=True, plan_only=True))
+    with pytest.raises(Problem, match="月度行情还在更新"):
+        rb.close_month(c, plan["revision"], "")
+    jobs.cancel(c, key)
+    assert rb.close_month(c, plan["revision"], "")["closed"]
+
+
 def test_monthly_review_is_frozen_and_does_not_book_fills(work):
     c = work
     assert broker(c)["opening"] and bank(c)["opening"]
