@@ -521,7 +521,7 @@ export function Markets({
     if (current) void refresh([current.symbol], "funds")
   }
   const fetchCommon = () => {
-    if (board) void refresh(board.universe.slice(0, 4), "funds")
+    if (board) void refresh(board.starters, "funds")
   }
   const openSearch = () => find("")
   const meta = together

@@ -1,3 +1,5 @@
+import type { Example } from "./allocation/cadenceData"
+import type { StudyView } from "./optimize/model"
 import {
   createContext,
   useCallback,
@@ -24,18 +26,9 @@ import { api, err } from "./core/http"
 import type { Data, Query } from "./data"
 import type { Panel } from "./app/panels"
 
-export const pages = [
-  "行情与估值",
-  "资产配置",
-  "策略工作台",
-  "策略组合",
-  "月度调仓",
-  "账户持仓",
-  "投资研究",
-  "投资记录",
-] as const
-export type Page = (typeof pages)[number]
-interface Desk {
+import type { Page } from "./app/views"
+
+export interface Desk {
   data: Data
   open: (panel: Panel) => void
   close: () => void
@@ -44,6 +37,8 @@ interface Desk {
   switchStrategy: (id: string) => Promise<void>
   notify: (message: string) => void
   navigate: (page: Page, keepTopic?: boolean) => void
+  reviewStudy: (view: StudyView) => void
+  compareFrequencies: (config: Example) => void
   market: (symbol?: string, compare?: string[], scope?: "计划" | "持仓") => void
   viewRun: (id: string | null) => void
   selectedRun: string | null

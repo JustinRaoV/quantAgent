@@ -170,6 +170,8 @@ test.describe("first launch in markets", () => {
     })
     const step = p.getByRole("button", { name: /联网同步全市场/ })
     await expect(step).toBeVisible()
+    await expect(p.locator(".m-options button").first()).toContainText("先看四类资产")
+    await expect(step).toContainText("不含回测历史库")
     expect(calls).toEqual([])
     await step.click()
     await expect(p.getByRole("heading", { name: /建立全市场 ETF 筛选库/ })).toBeVisible()

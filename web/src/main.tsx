@@ -7,16 +7,18 @@ import "./workspace.css"
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { LoaderCircle, CheckCircle2 } from "lucide-react"
-import { Navigation, viewIds, type SimpleView } from "./Navigation"
+import { Navigation } from "./Navigation"
+import { pages, currentPage, defaultMode, viewIds, type Page, type SimpleView } from "./app/views"
 import type { ResearchDraft } from "./research/Question"
 import { Finder } from "./Finder"
 import { singleKey } from "./keys"
 import { endStudy, studyQuery, useTopic } from "./studyRoute"
+import type { CadenceLaunch } from "./allocation/cadenceData"
 import type { StudyLaunch, StudyView } from "./optimize/model"
 import { Access } from "./app/Access"
 import { acceptSession, api, err, lockSession, Locked } from "./core/http"
 import { active, type Data, type Query } from "./data"
-import { Context, pages, Button, type Page } from "./ui"
+import { Context, Button, type Desk } from "./ui"
 import type { Panel, Dialog } from "./app/panels"
 import type { MarketRequest } from "./markets/Markets"
 
@@ -34,18 +36,6 @@ const ResearchPanel = lazy(() => import("./research/Panel").then((m) => ({ defau
 const References = lazy(() => import("./markets/References").then((m) => ({ default: m.References })))
 const Lab = lazy(() => import("./lab/Lab").then((module) => ({ default: module.Lab })))
 const Allocation = lazy(() => import("./allocation/Allocation"))
-const currentPage = () =>
-  pages[viewIds.indexOf(new URLSearchParams(location.search).get("view") || "markets")] ?? pages[0]
-const defaultMode = () => {
-  const view = new URLSearchParams(location.search).get("view")
-  return view === "overview" || view === "compare"
-    ? view
-    : view || localStorage.getItem("qa-desk-mode") !== "simple"
-      ? null
-      : localStorage.getItem("qa-simple-page") === "overview"
-        ? "overview"
-        : "compare"
-}
 // Keep an unfinished question in memory across navigation. Neither the text
 // nor the one-time permission to query a provider is written to storage.
 function ResearchDesk({ visible }: { visible: boolean }) {
@@ -70,6 +60,7 @@ function ResearchDesk({ visible }: { visible: boolean }) {
 type ReadingPosition = { top: number; section: string; initial?: string[] }
 function App() {
   const [ordinary, mode] = useState<SimpleView | null>(defaultMode)
+  const [example, forward] = useState<CadenceLaunch>()
   const [launch, openLab] = useState<StudyLaunch>()
   const wasPro = useRef(ordinary === null)
   const proUrl = useRef(ordinary ? "/?view=markets" : location.pathname + location.search)
@@ -314,7 +305,7 @@ function App() {
   }
   if (!data) return <Access key={accessAttempt} locked={locked} problem={problem} refresh={refresh} />
   const { status } = data
-  const ctx = {
+  const ctx: Desk = {
     data,
     lock,
     refresh,
@@ -322,6 +313,11 @@ function App() {
     close: () => setPanel(null),
     notify: setNotice,
     navigate,
+    compareFrequencies: (config) => {
+      forward((prev) => ({ ...config, visit: (prev?.visit ?? 0) + 1 }))
+      navigate("资产配置")
+    },
+    reviewStudy: (view) => expert("策略工作台", view),
     market,
     selectedRun,
     switchStrategy,
@@ -393,7 +389,7 @@ function App() {
         {(allocationShown || sawAllocation) && (
           <div hidden={!allocationShown}>
             <Suspense fallback={<LoaderCircle className="spin" aria-label="加载资产配置" />}>
-              <Allocation visible={allocationShown} />
+              <Allocation visible={allocationShown} launch={example} />
             </Suspense>
           </div>
         )}

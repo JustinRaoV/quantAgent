@@ -31,31 +31,33 @@ export function FirstRun({ load, browse, search, disabled, registered }: StartPr
           本机工作台
         </div>
         <h2 id="market-setup-title">建立本机行情库</h2>
-        <p>从一只 ETF 或一组资产开始。行情按需下载，账户和持仓保存在你自己的设备上。</p>
+        <p>选择需要的行情联网获取。日常记账和四类资产回测都无需下载全市场历史库。</p>
         <div className="m-options">
-          <button type="button" disabled={disabled} onClick={browse}>
-            <ChartCandlestick aria-hidden="true" />
-            <span>
-              <b>{registered ? "打开全市场筛选" : "联网同步全市场"}</b>
-              <small>
-                {registered ? "比较同类 ETF，按估值与财务指标筛选股票" : "获取沪深 ETF、沪深北股票行情与财报"}
-              </small>
-            </span>
-            <ArrowRight aria-hidden="true" />
-          </button>
           <button type="button" disabled={disabled} onClick={load}>
             <PieChart aria-hidden="true" />
             <span>
               <b>先看四类资产</b>
               <small>纳指、黄金、人民币国债（511010）、红利低波</small>
             </span>
-            <ChevronRight aria-hidden="true" />
+            <ArrowRight aria-hidden="true" />
           </button>
           <button type="button" disabled={disabled} onClick={search}>
             <Search aria-hidden="true" />
             <span>
               <b>查找一只 ETF</b>
               <small>按名称或代码查找，选定后下载详细资料</small>
+            </span>
+            <ChevronRight aria-hidden="true" />
+          </button>
+          <button type="button" disabled={disabled} onClick={browse}>
+            <ChartCandlestick aria-hidden="true" />
+            <span>
+              <b>{registered ? "打开全市场筛选" : "联网同步全市场"}</b>
+              <small>
+                {registered
+                  ? "比较同类 ETF，按估值与财务指标筛选股票"
+                  : "建立股票和 ETF 筛选库，不含回测历史库"}
+              </small>
             </span>
             <ChevronRight aria-hidden="true" />
           </button>

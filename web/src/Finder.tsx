@@ -17,7 +17,8 @@ import { startStudy } from "./studyRoute"
 import { matchesAll, norm, printed, searchText, type List, type Security, type View } from "./screen/model"
 import { Spark } from "./screen/Spark"
 import { tone } from "./markets/model"
-import { dialogOrigin, pages, useDesk } from "./ui"
+import { dialogOrigin, useDesk } from "./ui"
+import { pages } from "./app/views"
 import "./finder.css"
 
 type Action = {

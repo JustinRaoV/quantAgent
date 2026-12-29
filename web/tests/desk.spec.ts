@@ -206,6 +206,7 @@ test("entries, prices, CSV preview, backup and local privacy", async ({ desk: p 
   await click(p, "确认撤销")
   await expect(p.locator(".metrics")).toContainText("8,198.00")
   await click(p, "设置与备份")
+  await click(p, "备份与迁移")
   const download = p.waitForEvent("download")
   await click(p, "下载完整备份")
   const db = await readFile(await (await download).path())

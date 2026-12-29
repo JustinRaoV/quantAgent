@@ -599,12 +599,6 @@ button.list-row:hover {
 .alert p {
   color: var(--text);
 }
-.settings-list .button {
-  justify-content: flex-start;
-}
-.settings-list .button svg:last-child {
-  margin-left: auto;
-}
 .spin {
   animation: spin 1s infinite linear;
 }

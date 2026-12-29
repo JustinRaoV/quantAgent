@@ -59,7 +59,8 @@ export class HistoryRange extends Error {
     super(message)
   }
 }
-async function request(path: string, body?: unknown, method?: string) {
+async function request(path: string, body?: unknown, method?: string, confirm?: string) {
+  const binary = body instanceof Blob
   if (launch) await launch
   const resp = await fetch("/api/" + path, {
     method: method ?? (body === undefined ? "GET" : "POST"),
@@ -68,9 +69,12 @@ async function request(path: string, body?: unknown, method?: string) {
     credentials: "omit",
     headers: {
       Authorization: "Bearer " + (sessionStorage.getItem(authKey) || ""),
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(body === undefined
+        ? {}
+        : { "Content-Type": binary ? "application/octet-stream" : "application/json" }),
+      ...(confirm ? { "X-Confirm-Backup": confirm } : {}),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: binary ? body : body === undefined ? undefined : JSON.stringify(body),
   })
   if (resp.status === 401) throw new Locked()
   if (!resp.ok) {
@@ -82,6 +86,9 @@ async function request(path: string, body?: unknown, method?: string) {
 }
 export async function api<T = unknown>(path: string, body?: unknown, method?: string): Promise<T> {
   return (await request(path, body, method)).json()
+}
+export async function checkBackup<T>(file: File, revision?: string): Promise<T> {
+  return (await request(revision ? "backup/restore" : "backup/inspect", file, "POST", revision)).json()
 }
 export function saveBlob(data: Blob, name: string) {
   const link = document.createElement("a")

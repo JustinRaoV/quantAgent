@@ -17,6 +17,7 @@ import { api, err, HistoryRange } from "../core/http"
 import { type Config, type ETFExperiment } from "../data"
 import { useInspector } from "../Inspector"
 import { Button, ErrorLine, Field, Header, Hint, Modal, useDesk, useNarrow } from "../ui"
+import { describeFailures, updateHistory } from "./history"
 import { Choices, ComboPicker, Starter } from "./Choices"
 import { checkComparison, Compare, comparisonLabel, passive } from "./Compare"
 import {
@@ -45,7 +46,6 @@ import {
   type Part,
   type Result,
   type Saved,
-  type Source,
   type Study,
   unique,
   validate,
@@ -182,30 +182,15 @@ export function Workspace({
     }
   }
   async function sync(symbols: string[]) {
-    const updated = new Map(inv.series.map((t) => [t.symbol, t]))
-    const failures: string[] = []
-    let count = 0
-    for (let i = 0; i < symbols.length; i += 2) {
-      const pair = symbols.slice(i, i + 2)
-      setProgress("获取行情 " + (count + 1) + " / " + symbols.length)
-      await Promise.all(
-        pair.map(async (symbol) => {
-          try {
-            updated.set(symbol, await api<Source>("lab/history", { symbol }))
-          } catch (e) {
-            failures.push(symbol + " · " + err(e))
-          } finally {
-            count++
-          }
-        }),
-      )
-    }
+    const { updated, failed } = await updateHistory(symbols, setProgress)
+    const series = new Map(inv.series.map((t) => [t.symbol, t]))
+    for (const source of updated) series.set(source.symbol, source)
     onInventory({
       ...inv,
-      series: [...updated.values()],
-      invalid: inv.invalid.filter((k) => !updated.has(k)),
+      series: [...series.values()],
+      invalid: inv.invalid.filter((k) => !series.has(k)),
     })
-    if (failures.length) throw new Error(failures.join("。"))
+    if (failed.length) throw new Error(describeFailures(failed))
   }
   async function run(study: Study, refresh = false, target = set, expected?: Record<string, string>) {
     if (validate(study, today)) return

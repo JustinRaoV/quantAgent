@@ -140,6 +140,7 @@ export interface Board {
   items: Item[]
   invalid: string[]
   universe: string[]
+  starters: string[]
   checked: string
   watch: string[]
 }

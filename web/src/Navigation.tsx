@@ -21,20 +21,11 @@ import {
   Sun,
   WalletCards,
 } from "lucide-react"
-import { Modal, pages, useDesk, type Page } from "./ui"
+import { Modal, useDesk } from "./ui"
+import { pages, viewIds, type Page, type SimpleView } from "./app/views"
 import mark from "./mark.svg"
 import { enableShortcuts, useShortcuts } from "./keys"
 
-export const viewIds = [
-  "markets",
-  "allocation",
-  "lab",
-  "portfolios",
-  "plans",
-  "ledger",
-  "research",
-  "journal",
-]
 // Opening a workspace copies the browser session, never a token in the URL.
 function openWorkspace(id: string) {
   const next = window.open("/?view=" + id, "_blank")
@@ -52,7 +43,6 @@ const entries = [
   [Bot, "研究", "助理"],
   [BookOpenText, "记录", ""],
 ] as const
-export type SimpleView = "overview" | "compare"
 type Props = {
   page: Page
   visit: (tab: Page) => void

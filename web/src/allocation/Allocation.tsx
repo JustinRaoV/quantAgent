@@ -2,6 +2,9 @@ import { readSequence } from "../core/reads"
 import { useInspector } from "../Inspector"
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Selector, simpleChoices } from "./Selector"
+import { Cadence } from "./Cadence"
+import type { CadenceLaunch } from "./cadenceData"
+import { initialSelection } from "../optimize/model"
 import { Brief, hasBrief } from "./Brief"
 import { Tradeoff } from "./Tradeoff"
 import { Sensitivity } from "./Sensitivity"
@@ -9,6 +12,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   BookOpen,
+  CalendarRange,
   Database,
   Download,
   Layers3,
@@ -66,10 +70,10 @@ const choices = [
 ] as const
 type Tab = (typeof choices)[number]
 type Popup = "method" | "export" | "watch" | "refresh"
-type Props = { visible: boolean; ordinary?: boolean; professional?: () => void }
+type Props = { visible: boolean; ordinary?: boolean; professional?: () => void; launch?: CadenceLaunch }
 
-export default function Allocation({ visible, ordinary, professional }: Props) {
-  const { navigate, notify } = useDesk()
+export default function Allocation({ visible, ordinary, professional, launch }: Props) {
+  const { navigate, notify, reviewStudy } = useDesk()
   const activeTopic = useTopic()
   const [study, remember] = useState<{ topic: NonNullable<typeof activeTopic>; initial: string[] }>()
   // Keep local weights and charts intact while a quick lookup covers the study.
@@ -79,6 +83,10 @@ export default function Allocation({ visible, ordinary, professional }: Props) {
   }, [visible, activeTopic])
   const history = (pair: string[] = []) => startStudy(undefined, pair)
   const [d, receive] = useState<AllocationData>()
+  const [quick, compareCadence] = useState(!!launch)
+  useLayoutEffect(() => {
+    if (launch) compareCadence(true)
+  }, [launch])
   const [job, update] = useState<Job>({ running: false })
   const [error, fail] = useState("")
   const [request, busy] = useState(false)
@@ -192,51 +200,68 @@ export default function Allocation({ visible, ordinary, professional }: Props) {
             </Button>
           </div>
         )}
-        {d &&
-          (d.report ? (
+        {d?.report && (
+          <div hidden={quick}>
             <Dashboard
               data={d as Recorded}
-              visible={visible}
+              visible={visible && !quick}
               ordinary={ordinary}
               professional={professional}
               refresh={compute}
               historical={history}
+              compareCadence={() => {
+                compareCadence(true)
+                window.scrollTo(0, 0)
+              }}
               disabled={job.running || needed || request}
             />
-          ) : (
-            <>
+          </div>
+        )}
+        {d && (!d.report || quick) && (
+          <div className="cadence-start">
+            <div className="aa-header">
               <h1>{ordinary ? "组合对比" : "资产配置"}</h1>
-              <div className="aa-empty card">
-                <Database />
-                <h2>{needed ? "先准备本地历史数据" : "准备好比较 115 个方案"}</h2>
-                <p>
-                  用 10 万元分别模拟四等份、全天候、永久组合、风险平价、ETF
-                  轮动与股票增强。需要完整的沪深股票、ETF 历史库和公告日财报。
-                </p>
+              <div className="aa-utilities">
+                {d.report && <Button onClick={() => compareCadence(false)}>返回完整研究</Button>}
                 <button className="aa-history" onClick={() => history([])}>
                   <ClockHistory aria-hidden />
                   长周期研究
                 </button>
-                {ordinary ? (
-                  <Button onClick={professional}>打开专业模式</Button>
-                ) : (
-                  <>
-                    {needed ? (
-                      <Button tone="solid" onClick={() => navigate("策略工作台")}>
-                        前往策略工作台
-                        <ArrowRight />
-                      </Button>
-                    ) : (
-                      <Button tone="solid" busy={ongoing || request} disabled={job.running} onClick={compute}>
-                        运行配置研究
-                      </Button>
-                    )}
-                    {d.market && <Button onClick={() => navigate("策略组合")}>打开策略组合</Button>}
-                  </>
-                )}
               </div>
-            </>
-          ))}
+            </div>
+            <Cadence
+              key={launch?.visit}
+              launch={launch}
+              visible={visible && !viewingHistory}
+              ordinary={ordinary}
+              professional={professional}
+            />
+            {!d.report && !ordinary && (
+              <section className="cadence-advanced card">
+                <Database aria-hidden />
+                <div>
+                  <h2>{needed ? "完整配置研究" : "准备好比较 115 个方案"}</h2>
+                  <p>
+                    四等份、全天候、永久组合、风险平价、ETF 轮动与股票增强。
+                    {needed
+                      ? "在策略优化中同步沪深历史库和按公告日整理的财报后，即可比较 115 个方案。"
+                      : "已具备历史库和财报。"}
+                  </p>
+                </div>
+                {needed ? (
+                  <Button onClick={() => reviewStudy({ selection: initialSelection, split: "holdout" })}>
+                    前往策略工作台 <ArrowRight aria-hidden />
+                  </Button>
+                ) : (
+                  <Button tone="solid" busy={ongoing || request} disabled={job.running} onClick={compute}>
+                    运行配置研究
+                  </Button>
+                )}
+                {d.market && <Button onClick={() => navigate("策略组合")}>打开策略组合</Button>}
+              </section>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -244,6 +269,7 @@ export default function Allocation({ visible, ordinary, professional }: Props) {
 
 type DashProps = Props & {
   historical: (pair: string[]) => void
+  compareCadence: () => void
   data: Recorded
   refresh: () => void
   disabled: boolean
@@ -267,7 +293,16 @@ function savedPair(data: Recorded, key: string) {
     draft: source === "draft",
   }
 }
-function Dashboard({ data, visible, ordinary, professional, refresh, disabled, historical }: DashProps) {
+function Dashboard({
+  data,
+  visible,
+  ordinary,
+  professional,
+  refresh,
+  disabled,
+  historical,
+  compareCadence,
+}: DashProps) {
   const { notify } = useDesk()
   const inspect = useOpenStudy(data)
   const pane = useInspector({
@@ -433,6 +468,9 @@ function Dashboard({ data, visible, ordinary, professional, refresh, disabled, h
           </p>
         </div>
         <div className="aa-utilities">
+          <IconButton title="四资产调仓对比" onClick={compareCadence}>
+            <CalendarRange />
+          </IconButton>
           <button className="aa-history" onClick={() => historical([row.family, report.rows[other].family])}>
             <ClockHistory aria-hidden />
             长周期研究

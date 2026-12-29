@@ -1,0 +1,45 @@
+.practice-form > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.practice-form i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.practice-form p {
+  font-size: 13px;
+  margin-top: 10px;
+}
+.practice-form label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+}
+.practice-form label small {
+  display: block;
+  font-weight: 450;
+  color: var(--muted);
+  font-size: 12px;
+}
+.practice-form label input[type="number"] {
+  width: 96px;
+  margin-left: auto;
+  text-align: right;
+}
+.practice-form label:first-child input[type="number"] {
+  width: min(50%, 180px);
+}
+.practice-form > div {
+  margin: 20px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}

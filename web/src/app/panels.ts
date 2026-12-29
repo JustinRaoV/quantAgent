@@ -23,8 +23,11 @@ export type LedgerDialog =
     }
   | { name: "void"; entry: Entry }
 
+export type SettingsSection = "general" | "backup" | "space"
+
 export type JournalDialog =
-  | { name: "alerts" | "policy" | "settings" | "log" }
+  | { name: "alerts" | "policy" | "log" }
+  | { name: "settings"; section?: SettingsSection }
   | { name: "note"; run?: string; symbol?: string; content?: string; kind?: string }
   | { name: "reviewNote"; note: Note }
 

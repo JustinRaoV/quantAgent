@@ -69,11 +69,9 @@
   background: var(--tint);
   color: var(--brand-strong);
 }
-.chart-body {
-  margin-top: 12px;
-}
 .chart-readout {
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   color: var(--muted);
   gap: 10px;
   font-size: 12px;
@@ -127,6 +125,98 @@
 .chart-body {
   padding-bottom: 20px;
 }
+.timeline .axis {
+  flex-shrink: 0;
+}
+.timeline .chart-area {
+  min-width: 0;
+}
+.timeline .chart-area i {
+  pointer-events: none;
+}
+.timeline .chart-area .valuation-point {
+  height: 7px;
+  width: 7px;
+  border-width: 1px;
+  box-shadow: none;
+}
+.timeline .chart-area i.estimate {
+  background: var(--surface);
+  border-color: var(--amber);
+  border-width: 2px;
+}
+.timeline .valuation-estimate {
+  color: var(--amber);
+}
+.valuation-note,
+.valuation-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--muted);
+  gap: 6px 15px;
+  line-height: 1.55;
+  font-size: 12px;
+  margin-top: 13px;
+}
+.valuation-key {
+  font-size: 13px;
+  font-weight: 510;
+  color: var(--text);
+  min-height: 28px;
+}
+.valuation-key button {
+  font-size: inherit;
+  border-radius: 6px;
+  color: var(--muted);
+  padding: 4px 6px;
+}
+.valuation-key button:hover {
+  background: var(--soft);
+}
+.valuation-key button[aria-pressed="true"] {
+  color: var(--text);
+}
+.valuation-key span::before,
+.valuation-key button::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 13px;
+  height: 3px;
+  border-radius: 2px;
+  margin-right: 6px;
+  background: var(--line);
+}
+.valuation-key button::before {
+  background: var(--muted);
+  opacity: 0.4;
+}
+.valuation-key button[aria-pressed="true"]::before {
+  background: var(--purple);
+  opacity: 1;
+}
+.timeline .chart-readout {
+  margin: 2px 0 4px;
+  gap: 3px 10px;
+}
+@media (max-width: 500px) {
+  .timeline .chart-tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .timeline .ranges button {
+    padding: 7px 9px;
+  }
+  .timeline .chart-area .small {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .timeline .chart-area .small span:last-child {
+    align-self: flex-end;
+  }
+}
+
 .sr-only:not(:focus) {
   position: absolute;
   overflow: hidden;

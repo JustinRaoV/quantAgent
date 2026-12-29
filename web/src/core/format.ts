@@ -28,6 +28,15 @@ export const money = (v: D | undefined, cur = "CNY", digits = cur === "JPY" ? 0 
 export const number = (v: D | undefined) => fmt(v, 8, 0)
 export const pct = (v: D | undefined, p = 2) => (v == null ? "—" : fmt(v, p) + "%")
 export const signed = (v: D | undefined) => (v == null ? "—" : (Number(v) > 0 ? "+" : "") + fmt(v))
+export function bytes(n: number) {
+  const units = ["B", "KB", "MB", "GB", "TB"]
+  let i = 0
+  while (n >= 1000 && i < units.length - 1) {
+    n /= 1000
+    i++
+  }
+  return fmt(n, i === 0 || n >= 100 ? 0 : n >= 10 ? 1 : 2, 0) + " " + units[i]
+}
 export const time = (v?: string | null) =>
   !v
     ? "—"

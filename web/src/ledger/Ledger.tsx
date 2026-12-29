@@ -16,7 +16,8 @@ import { Button, ErrorLine, Header, Hint, Sync, useAction, useDesk } from "../ui
 import { Accounts } from "./Accounts"
 import { Assets } from "./Assets"
 import { Entries } from "./Entries"
-import { Allocation, HistoryChart } from "./Overview"
+import { Allocation } from "./Overview"
+import { HistoryChart } from "./HistoryChart"
 import { Positions } from "./Positions"
 
 function StartLedger() {
@@ -136,8 +137,8 @@ export function Ledger() {
           <div className="book-privacy">
             <ShieldCheck aria-hidden="true" />
             <small>数据保存在本机。模拟回测和调仓试算不会写入账本。</small>
-            <Button tone="link" onClick={() => open({ name: "settings" })}>
-              查看备份设置
+            <Button tone="link" onClick={() => open({ name: "settings", section: "backup" })}>
+              备份与迁移
             </Button>
           </div>
         </section>
@@ -197,7 +198,7 @@ export function Ledger() {
               </p>
               <p>
                 时间加权收益按日合并资金流，入金按日初、出金按日末处理。资金加权年化收益仅在现金流方向明确且跨度达到
-                90 天时计算。曲线连接有记录的日期。
+                90 天时计算。仅使用有现金流、交易或估值的日期和今天。未记录的日期可能发生更大的回撤。
               </p>
               {p.estimated && (
                 <Hint kind="warn">历史中含沿用成交价、期初估值或过期报价的日期，收益为估算。</Hint>

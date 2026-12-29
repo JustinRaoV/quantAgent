@@ -42,9 +42,10 @@ test("signal warm-up uses only past sessions, and the chart includes pre-trade c
   expect(measures(series, "return").map(Math.round)).toEqual([-10, 5, -16])
 })
 
-test("empty dataset offers the history workspace and never shows simulated balances", async ({ desk: p }) => {
+test("empty allocation separates the synthetic exercise from historical results", async ({ desk: p }) => {
   await click(p, "资产配置")
-  await expect(p.getByText("先准备本地历史数据")).toBeVisible()
+  await expect(p.getByText("合成练习 · 非真实行情")).toBeVisible()
+  await expect(p.getByRole("heading", { name: "完整配置研究" })).toBeVisible()
   await expect(p.locator(".aa-stats")).toHaveCount(0)
   await click(p, "前往策略工作台")
   await expect(p.getByRole("heading", { name: "策略工作台", exact: true })).toBeVisible()

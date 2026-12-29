@@ -4,7 +4,8 @@ import { api } from "../core/http"
 import { form, time } from "../core/format"
 import { Amount, Button, Empty, ErrorLine, Field, Modal, Submit, useAction, useDesk } from "../ui"
 import { NoteForm, ReviewForm } from "./Notes"
-import { Settings, AuditLog } from "./Settings"
+import { Settings } from "../app/Settings"
+import { AuditLog } from "./AuditLog"
 
 function PolicyForm() {
   const { data } = useDesk()
@@ -150,7 +151,7 @@ export function GeneralPanel({ panel: p }: { panel: JournalDialog }) {
     case "policy":
       return <PolicyForm />
     case "settings":
-      return <Settings />
+      return <Settings initial={p.section} />
     case "log":
       return <AuditLog />
   }

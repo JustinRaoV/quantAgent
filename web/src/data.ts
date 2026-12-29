@@ -58,6 +58,7 @@ export interface Point {
   value: D
   drawdown: D
   net: D
+  flow: D
   twr: D
   estimated: boolean
 }

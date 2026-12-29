@@ -143,8 +143,7 @@
 .practice-title,
 .practice-axis,
 .practice-footer,
-.practice-months,
-.practice-form > div {
+.practice-months {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -186,8 +185,7 @@
   font-size: 12px;
   color: var(--text);
 }
-.practice-weights i,
-.practice-form i {
+.practice-weights i {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -311,41 +309,16 @@
   overflow-wrap: anywhere;
   letter-spacing: -0.018em;
 }
+.practice-footer .actions {
+  flex-wrap: wrap;
+  gap: 14px;
+}
 .practice-footer {
   margin-top: 17px;
 }
-.practice > p,
-.practice-form p {
+.practice > p {
   font-size: 13px;
   margin-top: 10px;
-}
-.practice-form label {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 52px;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 550;
-}
-.practice-form label small {
-  display: block;
-  font-weight: 450;
-  color: var(--muted);
-  font-size: 12px;
-}
-.practice-form label input[type="number"] {
-  width: 96px;
-  margin-left: auto;
-  text-align: right;
-}
-.practice-form label:first-child input[type="number"] {
-  width: min(50%, 180px);
-}
-.practice-form > div {
-  margin: 20px 0 4px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
 }
 @media (max-width: 1040px) {
   .market-start {
@@ -398,8 +371,14 @@
   .practice-footer small {
     width: 100%;
   }
-  .practice-footer button {
+  .practice-footer .actions {
+    display: flex;
+    gap: 4px 14px;
+    justify-content: space-between;
     width: 100%;
+  }
+  .practice-footer .actions .button {
+    font-size: 12.5px;
   }
   .practice-weights {
     display: grid;
