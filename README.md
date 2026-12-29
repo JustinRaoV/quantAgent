@@ -1,66 +1,67 @@
 # QuantAgent
 
-**在自己的电脑上看行情、研究策略、管理投资组合。** QuantAgent 面向个人投资者，提供 Mac 桌面应用和本地浏览器界面。无需注册账号、配置模型密钥或连接证券账户，即可使用筛选、模拟和记账功能。研究助理按需启用。
+个人投资者的本地 Web 工作台。挑选 ETF 和股票，把候选标的带入策略回测，按月复核真实账户中的资金分配。数据放在自己的电脑上，研究助理可选，无需模型密钥。
 
-[使用手册](docs/guide.md) · [二次开发](docs/development.md) · [资产配置实验](docs/asset-allocation.md) · [长周期研究](docs/long-history.md) · [MIT 许可](LICENSE)
+**[下载网页版](https://github.com/JustinRaoV/quantAgent/releases/latest/download/QuantAgent-Web.zip)** · [安装与升级](docs/install.md) · [使用手册](docs/guide.md) · [二次开发](docs/development.md) · [MIT 许可](LICENSE)
 
-![Mac 版行情工作区，左侧为自选与筛选列表，右侧显示价格、净值、均线和成交量。截图使用开发环境的合成数据。](docs/assets/quotes.png)
+![新账本里的行情入口和离线配置练习，图中使用合成行情](docs/assets/start.png)
 
-*上图来自 Mac 开发预览。合成数据只供演示交互和检验程序。*
+## 开始使用
 
-## 从源码开始
+### 有 Docker
 
-准备 [Git](https://git-scm.com/downloads)、[uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js](https://nodejs.org/) 22.12 或更新版本（含 npm）。首次安装依赖需要联网。uv 会准备 Python 环境。
+下载 [QuantAgent-Web.zip](https://github.com/JustinRaoV/quantAgent/releases/latest/download/QuantAgent-Web.zip)，解压。在包含 `compose.yaml` 的目录打开终端，依次执行
+
+```sh
+docker compose up -d --build --wait
+docker compose exec -T app quantagent link
+```
+
+打开终端显示的一次性链接，5 分钟内有效。首次登录后可在「设置与备份」设个人口令，之后从 [本机首页](http://127.0.0.1:8765/) 解锁。支持安装网页应用的浏览器可直接添加到桌面。使用 Docker Desktop 或 Docker Engine 28+ 和 Compose v2，默认只向本机开放端口。安装无需 Python、Node、Git 或源码。
+
+### 有 uv
+
+[安装 uv](https://docs.astral.sh/uv/getting-started/installation/) 后，一条命令打开浏览器。运行期间保留终端，用 Control+C 停止。
+
+```sh
+uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.1.0/quantagent-4.1.0-py3-none-any.whl quantagent
+```
+
+**已有本机账本请先备份。** uv 和源码版默认共用同一份本机 SQLite 账本，Docker 版使用独立持久卷。切换安装方式时按[迁移说明](docs/install.md#迁移恢复和校验)操作。相同安装方式升级请关闭旧服务。更早的 MySQL 版不能直接读取，请保留原数据及配置。
+
+## 完成第一次研究
+
+| 目标 | 在工作台中的操作 |
+| --- | --- |
+| 先了解流程 | 在「行情与估值」的离线练习里改变本金、权重和调仓周期，观察整手买入、现金余款和回撤。练习使用合成数据。 |
+| 挑选标的 | 同步沪深 ETF、沪深北股票，按跟踪指数和类别筛选。对照折溢价、费用、流动性和实际披露日期。 |
+| 验证组合 | 把选中的标的带到「策略工作台」，核对日期、成本、规则和数据覆盖。支持 ETF、按公告时点选股、混合组合与多策略回测。 |
+| 复核真实资产 | 登记现金、证券、基金或积存金。录入流水或按模板预览 CSV。可建立暂停的月度计划，核对实际持仓后生成清单。 |
+
+![行情阅读与横向比较。界面展示开发预览的合成行情](docs/assets/quotes.png)
+
+普通模式聚焦组合比较、收益和风险，专业模式开放筛选、回测、因子研究、计划和账本编辑。两者共用数据，无独立用户权限。[配置实验](docs/asset-allocation.md)和[长周期对照](docs/long-history.md)解释数据来源和研究限制。新装不含历史行情库，需在工作台按需获取。
+
+## 从源码开发
+
+使用 [uv](https://docs.astral.sh/uv/) 与 Node.js 22.12+，推荐 Node 24。以下命令在 macOS 或 Linux 终端运行。
 
 ```sh
 git clone https://github.com/JustinRaoV/quantAgent.git
 cd quantAgent
-```
-
-| 想做什么 | 在项目根目录运行 |
-| --- | --- |
-| 在 Mac 上日常使用 | `./start --mac` |
-| 在本机浏览器打开 | `./start` |
-| 用合成行情试用，无需下载市场数据 | `./dev --sample` |
-| 在 Mac 独立窗口里试用 | `./dev --sample --mac` |
-| 从临时空账本做开发测试 | `./dev` |
-
-Mac 版需要 macOS 14 或以上和 Xcode 命令行工具，缺少时运行 `xcode-select --install`。首次构建后直接双击项目目录里的 `QuantAgent.app`。应用在本机签名并引用当前源码目录，移动项目后需重新构建。浏览器入口面向 macOS 和 Linux，保持终端运行，用 Control+C 退出。
-
-**先试用再记账。** `./dev` 每次新建临时目录，用随机端口运行。正常退出后清空临时账本。加上 `--sample` 会生成合成行情，禁用外部行情请求。开发预览请勿录入真实资产。日常使用的 `./start` 和 Mac 应用共用本机私有目录。
-
-### 已经使用过旧版
-
-从需要 Docker、MySQL 和 Go 网关的旧版升级时，推荐将本版克隆到新目录。请先保留原配置和数据卷，新版不会导入旧服务的数据，也不需要旧版的密钥。原目录可能仍有未提交的文件，请避免直接清理它。
-
-如果已经在使用本地 SQLite 版，先在原版本[备份账本](docs/guide.md#数据位置与验证)并退出。不同克隆的 `./start` 默认共用同一份账本。试改代码时使用 `./dev`，如需长期分开使用，给 `./start` 指定不同的 `QUANTAGENT_HOME` 私有目录。
-
-## 第一次使用
-
-1. **看行情。** 在「建立本机行情库」选择联网同步全市场，或只查找一只 ETF。沪深场内 ETF、沪深北股票的名单与报价按来源更新。历史日线、财报和估值可在数据中心单独补齐。
-2. **选标的。** 在筛选表限定跟踪指数，按费率、成交额和折溢价缩小范围。选中标的后比较同一交易区间的收益、回撤和净值。留意报价日、净值日及缺失数据。
-3. **试策略。** 把标的加入待回测列表，选择 ETF 规则或股票与 ETF 混合回测。检查初始资金、调仓频率、交易成本和基准。运行后打开「首次建仓」或调仓明细，核对目标权重、实际成交和现金余额。
-4. **管组合。** 保存策略，分配各子策略的资金比例，再查看合并回撤和交易记录。需要记录真实资产时另建本地账户，按机构对账单录入或导入。首次创建的月度计划默认暂停。
-
-普通模式集中展示组合、金额和风险。专业模式支持筛选表自定义、因子研究、历史公告日期、样本外检验和策略编辑。两种模式属于同一份账本。Mac 上可用 ⌥⌘F 搜索，⌘ 点标的打开新标签页，在图表旁打开独立快照。⌘O 导入或导出策略参数，⌘S 保存到本机。
-
-## 改一条策略
-
-```sh
-uv sync --locked
-.venv/bin/python -m examples.first_strategy --output "$HOME/my-strategy.json"
 ./dev --sample
 ```
 
-打开「策略工作台 → ETF 规则」，点击文件夹，选择生成的 JSON。核对参数并载入草稿后，手动运行回测。修改 [Python 示例](examples/first_strategy.py) 中的权重或频率即可重复实验。示例只写新文件，重跑请换一个输出文件名。
+开发预览创建临时账本，使用合成行情，禁止外部行情请求。要用真实公开数据做开发测试，可运行 `./dev`。日常启动用 `./start`。也可以在克隆目录运行上方 Docker 命令从源码构建。
 
-[开发指南](docs/development.md)介绍图表指标、策略文件、数据源、原生窗口和测试入口。核心由 Python、SQLite、React 和 TypeScript 组成。Mac 使用 Swift / AppKit 实现窗口、工具栏、列表和独立图表，WebKit 承载共享编辑器和研究视图。
+- [扩展图表指标](docs/development.md#改第一个图表指标)和[编写可导入的 Python 策略](docs/development.md#用-python-生成可交换的策略)
+- [模块边界、测试与打包](docs/development.md#源码地图) · [提交前检查](docs/development.md#验证改动)
 
 ## 数据与交易边界
 
-- 新装为空账本。macOS 默认保存在 `~/Library/Application Support/QuantAgent`，Linux 默认在 `$XDG_DATA_HOME/quantagent` 或 `~/.local/share/quantagent`。请定期[备份和验证](docs/guide.md#数据位置与验证)，不要分享启动链接、凭据、数据库、对账单或真实持仓截图。
+- 账户登录留在机构官方渠道。工作台不接收金融账户密码或验证码，**不会下单、撤单或划转资金**。后台任务需要本机服务持续运行。
+- 不要公开部署个人账本，或分享登录链接、真实持仓截图和未加密备份。请定期[备份与验证](docs/guide.md#数据位置与验证)。
 - 研究结果依赖本地数据版本。数据源可能延迟、修订或不可用。历史样本、合成样本和指数代理均有局限。四资产示例中的 [511010](https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-21/511010_20250321_5LLX.pdf) 跟踪中国国债，与美债敞口不同。
-- 工作台生成模拟结果和月度核对清单。登录在机构官方渠道完成。程序不收集金融账户密码或验证码，**不会下单、撤单或划转资金**。本项目不提供个性化投资建议。
 
 ## 许可
 

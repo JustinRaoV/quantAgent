@@ -1,0 +1,26 @@
+#!/bin/sh
+# Run from a clean checkout. Use only the ephemeral ledger and explicit test fixtures.
+set -eu
+cd "$(dirname "$0")/.."
+umask 077
+QUANTAGENT_HOME=$(mktemp -d "${TMPDIR:-/tmp}/quantagent-check.XXXXXXXX")
+export QUANTAGENT_HOME QUANTAGENT_NO_MODEL=1 QUANTAGENT_LOCAL_URL=
+trap 'rm -rf -- "$QUANTAGENT_HOME"' EXIT
+
+./scripts/prepare check
+(
+  cd web
+  npm run format:check
+  npm run lint
+  npm run build
+)
+.venv/bin/ruff format --check
+.venv/bin/ruff check
+.venv/bin/python -m pytest -ra
+
+# Playwright can use system Chrome or its own Chromium/WebKit binaries.
+case "${1:-all}" in
+  core) ;;
+  all) (cd web && npm test) ;;
+  *) echo "usage: ./scripts/check [core|all]" >&2; exit 2 ;;
+esac

@@ -635,7 +635,7 @@ def build(source: Path, output: Path, entries, release, progress, supplements, c
     extra = defaultdict(list)
     for item in supplements:
         extra[item["SECUCODE"]].append(item)
-    transfers = json.loads((source / "share_transformation.json").read_text())
+    transfers = json.loads((source / "share_transformation.json").read_text(encoding="utf-8"))
     with ExitStack() as stack:
         files = {
             name: stack.enter_context(h5py.File(source / (name + ".h5"), "r")) for name in FILES

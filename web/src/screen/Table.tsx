@@ -115,7 +115,7 @@ export function Table(p: TableProps) {
   const pages = Math.ceil(rows.length / size)
   const page = Math.min(pages, num)
   const start = Math.max(0, (page - 1) * size)
-  const subset = rows.slice(start, start + size)
+  const subset = useMemo(() => rows.slice(start, start + size), [rows, start, size])
   const current = subset.find((r) => r.symbol === active) ?? subset[0]
   const pendingRow = useRef("")
   function point(r: Security) {
@@ -197,7 +197,7 @@ export function Table(p: TableProps) {
     const index = subset.findIndex((r) => r.symbol === pendingRow.current)
     pendingRow.current = ""
     if (index !== -1) focusRow(table.current, index)
-  }, [p.visible, page])
+  }, [p.visible, page, subset])
   useEffect(() => {
     if (table.current) table.current.scrollLeft = 0
   }, [tab])

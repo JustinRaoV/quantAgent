@@ -1,4 +1,3 @@
-import { presentSheet } from "./desktop"
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Maximize2, Minimize2 } from "lucide-react"
 
@@ -9,7 +8,7 @@ export function useChartWindow() {
   const [height, size] = useState(0)
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  const original = useRef(0)
+  const [original, remember] = useState(0)
   const restore = useRef(false)
   function close() {
     restore.current = true
@@ -24,13 +23,13 @@ export function useChartWindow() {
     const node = dialog.current!
     const update = () => size(Math.max(258, Math.min(820, Math.floor(window.innerHeight * 0.85) - 216)))
     update()
-    const dismiss = presentSheet(node)
+    node.showModal()
     node.querySelector<HTMLElement>("[role=slider]")?.focus({ preventScroll: true })
     const back = () => expand(false)
     window.addEventListener("popstate", back)
     window.addEventListener("resize", update)
     return () => {
-      dismiss()
+      node.close()
       window.removeEventListener("popstate", back)
       window.removeEventListener("resize", update)
     }
@@ -46,7 +45,7 @@ export function useChartWindow() {
       aria-haspopup={wide ? undefined : "dialog"}
       onClick={(e) => {
         if (wide) return close()
-        original.current = e.currentTarget.closest<HTMLElement>("[data-chart-frame]")?.offsetHeight ?? 0
+        remember(e.currentTarget.closest<HTMLElement>("[data-chart-frame]")?.offsetHeight ?? 0)
         expand(true)
       }}
     >
@@ -76,6 +75,6 @@ export function useChartWindow() {
       </dialog>
     )
   }
-  const frame = { "data-chart-frame": "", style: wide ? { minHeight: original.current } : undefined }
+  const frame = { "data-chart-frame": "", style: wide ? { minHeight: original } : undefined }
   return { wide, frame, present, button, close, height: wide ? height || 300 : undefined }
 }

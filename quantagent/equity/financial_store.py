@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -17,6 +16,7 @@ import numpy as np
 
 from .. import exchange
 from ..db import Problem, dump, today
+from ..platform_io import lock_exclusive
 from . import disclosures, filings, vintages
 from .archive import digest, file_revision
 from .asof import History, iso, stamp
@@ -109,7 +109,8 @@ def write(path, records, caps, through, collected):
     summary = information(records, caps, through, collected)
     for name, values in zip(FILES[:2], (records, caps), strict=True):
         with (path / name).open("xb") as f:
-            os.fchmod(f.fileno(), 0o600)
+            if os.name != "nt":
+                os.fchmod(f.fileno(), 0o600)
             values.tofile(f)
     metadata = dict(
         schema=SCHEMA,
@@ -118,7 +119,7 @@ def write(path, records, caps, through, collected):
         hashes=[digest(path / f) for f in FILES[:2]],
     )
     data = dump(metadata)
-    (path / FILES[2]).write_text(data)
+    (path / FILES[2]).write_text(data, encoding="utf-8", newline="\n")
     (path / FILES[2]).chmod(0o600)
     return hashlib.sha256(data.encode()).hexdigest()
 
@@ -409,9 +410,9 @@ def refresh(folder, tape, step, *, all_periods=False):
     if root.is_symlink() or (root / ".lock").is_symlink():
         raise Problem("财报库路径异常")
     root.mkdir(exist_ok=True, mode=0o700)
-    with (root / ".lock").open("a") as handle:
+    with (root / ".lock").open("ab") as handle:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_exclusive(handle)
         except BlockingIOError:
             raise Problem("另一个财报同步正在运行") from None
         previous = current(root)

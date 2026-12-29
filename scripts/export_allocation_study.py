@@ -108,7 +108,7 @@ def values(row, keys):
 
 def tables(folder, data):
     study = data["report"]
-    heading, *checks = json.loads((folder.parent / "selection.json").read_text())
+    heading, *checks = json.loads((folder.parent / "selection.json").read_text(encoding="utf-8"))
     table(folder, "selection.csv", heading, checks)
     paths = study["paths"]
     summary, annual, monthly, risk, tests, starts, bounds, selectors, blends = (
@@ -361,8 +361,8 @@ def compile_assets(work, *, cycles=False):
     if cycles:
         command.append("cycles")
     subprocess.run(command, cwd=WEB, check=True)
-    script = (work / "offline.js").read_text()
-    css = (work / "offline.css").read_text()
+    script = (work / "offline.js").read_text(encoding="utf-8")
+    css = (work / "offline.css").read_text(encoding="utf-8")
     if any(
         token in script
         for token in (
@@ -399,17 +399,25 @@ def export(target, data):
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         dest = Path(temp) / "study"
         dest.mkdir(mode=0o700)
-        (dest / "allocation.json").write_text(dump(data) + "\n")
+        (dest / "allocation.json").write_text(dump(data) + "\n", encoding="utf-8", newline="\n")
         css, js = compile_assets(Path(temp))
-        (dest / "index.html").write_text(page(data, css, js))
+        (dest / "index.html").write_text(page(data, css, js), encoding="utf-8", newline="\n")
         (dest / "protocol.json").write_bytes(RAW)
-        (dest / "README.md").write_text((WEB.parent / "docs/asset-allocation.md").read_text())
+        (dest / "README.md").write_text(
+            (WEB.parent / "docs/asset-allocation.md").read_text(encoding="utf-8"),
+            encoding="utf-8",
+            newline="\n",
+        )
         (dest / "verify.py").write_bytes(
             Path(__file__).with_name("check_allocation_tables.py").read_bytes()
         )
         tables(dest, data)
         manifest = {p.name: digest(p) for p in sorted(dest.iterdir())}
-        (dest / "SHA256SUMS").write_text("".join(f"{x}  {name}\n" for name, x in manifest.items()))
+        (dest / "SHA256SUMS").write_text(
+            "".join(f"{x}  {name}\n" for name, x in manifest.items()),
+            encoding="utf-8",
+            newline="\n",
+        )
         target_abs = target.resolve()
         # Fixed archive order and timestamps for exact reproduction from the same report.
         with zipfile.ZipFile(Path(temp) / "QuantAgent-allocation.zip", "w") as zipf:

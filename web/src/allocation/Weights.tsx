@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Plus, X } from "lucide-react"
-import { type Decimal, fmt } from "../data"
+import { type Decimal } from "../data"
+import { fmt } from "../core/format"
 import { Button, IconButton } from "../ui"
 import { Execution, Picker } from "../equity/Editor"
 import { PolicyControls, even } from "../equity/PolicyControls"

@@ -1,5 +1,6 @@
+import { readSequence } from "../core/reads"
 import { useInspector } from "../Inspector"
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Selector, simpleChoices } from "./Selector"
 import { Brief, hasBrief } from "./Brief"
 import { Tradeoff } from "./Tradeoff"
@@ -16,8 +17,10 @@ import {
   RefreshCw,
   SlidersHorizontal,
 } from "lucide-react"
-import { api, err, fmt, pct } from "../data"
+import { api, err } from "../core/http"
+import { fmt, pct } from "../core/format"
 import { ActionGroup, Button, ErrorLine, IconButton, Modal, useDesk } from "../ui"
+import { Detach } from "../DetachedChart"
 import { Performance } from "./Chart"
 import { Exposure } from "./Exposure"
 import { Accounting, Matrix, MonthGrid, QuickCompare, Stocks, Table } from "./Compare"
@@ -79,26 +82,24 @@ export default function Allocation({ visible, ordinary, professional }: Props) {
   const [job, update] = useState<Job>({ running: false })
   const [error, fail] = useState("")
   const [request, busy] = useState(false)
-  const seq = useRef(0)
-  async function load() {
-    const stamp = ++seq.current
+  const [reads] = useState(readSequence)
+  const load = useCallback(async () => {
+    const current = reads.begin()
     try {
       const next = await api<AllocationData>(root)
-      if (seq.current === stamp) {
+      if (current()) {
         receive(next)
         update(next.job)
         fail("")
       }
     } catch (e) {
-      if (seq.current === stamp) fail(err(e))
+      if (current()) fail(err(e))
     }
-  }
+  }, [reads])
   useEffect(() => {
     if (visible) void load()
-    return () => {
-      ++seq.current
-    }
-  }, [visible])
+    return reads.invalidate
+  }, [visible, load, reads])
   useEffect(() => {
     if (!visible || ordinary || !job.running) return
     let active = true
@@ -120,7 +121,7 @@ export default function Allocation({ visible, ordinary, professional }: Props) {
       active = false
       clearInterval(polling)
     }
-  }, [job.running, visible, ordinary])
+  }, [job.running, visible, ordinary, load, notify])
   async function compute() {
     if (request || !d?.market) return
     busy(true)
@@ -314,7 +315,7 @@ function Dashboard({ data, visible, ordinary, professional, refresh, disabled, h
     setFilter(report.rows[incoming.id].group)
     setTab("方案对比")
     if (editor || watch) notify("已同步对比方案。返回配置研究即可查看，当前的参数仍保留。")
-  }, [visible, ordinary])
+  }, [visible, ordinary, editor, watch, data, report.rows, notify])
   function transfer(a: string, b: string, period: Span) {
     if (ordinary) sessionStorage.setItem("qa-pair-transfer", [a, b, period].join("|"))
   }
@@ -469,6 +470,7 @@ function Dashboard({ data, visible, ordinary, professional, refresh, disabled, h
       )}
       <div className="aa-hero" {...(!ordinary ? pane.layout : {})}>
         <Performance
+          Detach={Detach}
           candidate={{
             name: row.name === ref.name ? label(row) : row.name,
             result,

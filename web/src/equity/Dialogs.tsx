@@ -10,7 +10,8 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react"
-import { fmt, saveBlob } from "../data"
+import { fmt } from "../core/format"
+import { saveBlob } from "../core/http"
 import { Button, ErrorLine, External, IconButton, Modal } from "../ui"
 import { encode, saveCsv } from "../csv"
 import { closingRows, policyNames } from "./model"

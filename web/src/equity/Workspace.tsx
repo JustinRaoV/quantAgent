@@ -1,11 +1,22 @@
-import { DocumentList, useSaveShortcut } from "../lab/Library"
-import { appKit } from "../desktop"
+import { readSequence } from "../core/reads"
+import { useSaveShortcut } from "../lab/Library"
 import { useInspector } from "../Inspector"
 import type { StudyLaunch } from "../optimize/model"
 import { StudyFiles } from "../lab/StudyFile"
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { BookMarked, Database, LoaderCircle, Save as SaveIcon, SlidersHorizontal } from "lucide-react"
-import { api, err, fmt } from "../data"
+import { api, err } from "../core/http"
+import { fmt } from "../core/format"
 import { Button, ErrorLine, Header, Modal, useDesk } from "../ui"
 import { Audit } from "./Audit"
 import { Dashboard, type AuditTab } from "./Dashboard"
@@ -14,7 +25,7 @@ import { FactorStudio } from "./FactorStudio"
 import { Verify } from "./Verify"
 import { Baskets } from "./Combinations"
 import type { BasketRevisit } from "./basket"
-import { Compare, description, Export, ImportDialog, Library, Save, Versions } from "./Dialogs"
+import { Compare, Export, ImportDialog, Library, Save, Versions } from "./Dialogs"
 import {
   presets,
   handpicked,
@@ -93,7 +104,7 @@ export default function Equities({
   const [mobile, expand] = useState(false)
   const lock = useRef(false)
   const boot = useRef(false)
-  const request = useRef(0)
+  const [reads] = useState(readSequence)
   const s = draft?.study
   const edition = catalog?.summary
   const changed = !!draft && !same(draft.study, draft.base)
@@ -108,11 +119,11 @@ export default function Equities({
   const issue = s && edition ? validate(s, edition, assets) : ""
   const stale =
     !!snapshot && !!s && (!same(snapshot.study, s) || snapshot.result.fingerprint !== edition?.fingerprint)
-  const refresh = async () => {
-    const n = ++request.current
+  const refresh = useCallback(async () => {
+    const current = reads.begin()
     try {
       const [c, list] = await Promise.all([api<Catalog>(root), api<Saved[]>(root + "/studies")])
-      if (request.current !== n) return
+      if (!current()) return
       setCatalog(c)
       setSaved(list)
       setJob(c.job)
@@ -122,9 +133,9 @@ export default function Equities({
         update((old) => old ?? { study: initial, base: initial, record })
       }
     } catch (e) {
-      if (request.current === n) fail(err(e))
+      if (current()) fail(err(e))
     }
-  }
+  }, [reads])
   useEffect(() => {
     if (!visible) return
     void refresh()
@@ -135,10 +146,10 @@ export default function Equities({
     }
     window.addEventListener("focus", focus)
     return () => {
-      request.current++
+      reads.invalidate()
       window.removeEventListener("focus", focus)
     }
-  }, [visible])
+  }, [visible, reads, refresh])
   useEffect(() => {
     if (!job.running) return
     let active = true
@@ -160,7 +171,7 @@ export default function Equities({
       active = false
       clearInterval(id)
     }
-  }, [job.running])
+  }, [job.running, refresh])
   useEffect(() => {
     if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => {
@@ -170,6 +181,7 @@ export default function Equities({
     window.addEventListener("beforeunload", warn)
     return () => window.removeEventListener("beforeunload", warn)
   }, [dirty])
+  const runInitial = useEffectEvent((study: Study) => run(study))
   useEffect(() => {
     if (
       boot.current ||
@@ -185,7 +197,7 @@ export default function Equities({
     )
       return
     boot.current = true
-    void run(s)
+    void runInitial(s)
   }, [edition, s, visible, multi, research, optimizing, seed, revisit, issue])
   function popup(value?: Popup) {
     setActionError("")
@@ -302,7 +314,6 @@ export default function Equities({
     go("选股与调仓")
   }
   const input = !!(seed || revisit) && visible && !multi
-  const templates = useMemo(() => (edition ? presets(edition) : []), [edition])
   const showList = visible && !multi && !research && !optimizing && !!edition
   useSaveShortcut(
     showList && !input && !!s,
@@ -313,17 +324,19 @@ export default function Equities({
   const incoming = useMemo(() => {
     if (!input || !direct || !seed?.length || !edition || dirty || !draft) return
     const next = handpicked(seed, edition, costs)
-    if (!validate(next, edition, assets)) return next
+    return validate(next, edition, assets) ? undefined : next
   }, [input, direct, seed, edition, dirty, draft, assets, costs])
-  useEffect(() => {
-    if (!incoming || busy || lock.current) return
+  const applyIncoming = useEffectEvent((study: Study) => {
     close()
     boot.current = true
-    update({ study: incoming, base: incoming, imported: true })
+    update({ study, base: study, imported: true })
     result(undefined)
     alternative(undefined)
     expand(false)
-    void run(incoming)
+    void run(study)
+  })
+  useEffect(() => {
+    if (incoming && !busy && !lock.current) applyIncoming(incoming)
   }, [incoming, busy])
   useEffect(() => {
     if (visible && !multi && draft?.record) sessionStorage.setItem("qa-open-mixed", draft.record.id)
@@ -331,19 +344,6 @@ export default function Equities({
   return (
     <>
       <div hidden={!!(multi && edition)}>
-        {appKit && showList && draft && (
-          <DocumentList
-            title="策略"
-            study={draft.study}
-            record={draft.record}
-            dirty={dirty}
-            saved={saved}
-            templates={templates}
-            describe={description}
-            choose={choose}
-            locked={busy || input || !!modal}
-          />
-        )}
         <div
           className={
             "lab eq " +
@@ -375,12 +375,10 @@ export default function Equities({
             )}
             {!optimizing && (
               <>
-                {(!appKit || !snapshot || research || mobile) && (
-                  <Button onClick={() => popup("library")} disabled={!edition || busy}>
-                    <BookMarked />
-                    方案库
-                  </Button>
-                )}
+                <Button onClick={() => popup("library")} disabled={!edition || busy}>
+                  <BookMarked />
+                  方案库
+                </Button>
                 {!research && (
                   <Button
                     className="eq-edit-short"

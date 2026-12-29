@@ -78,11 +78,11 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    source = DEST.read_text()
+    source = DEST.read_text(encoding="utf-8")
     result = build(args.folder, {r["quarter"]: r for r in json.loads(source)})
     if args.check:
         if result != source:
             parser.error("分类版本与源文件不同")
     else:
-        DEST.write_text(result)
+        DEST.write_text(result, encoding="utf-8", newline="\n")
     print("行业分类与来源文件一致")

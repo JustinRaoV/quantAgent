@@ -1,0 +1,177 @@
+.lock-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(80% 70% at 55% 0%, color-mix(in srgb, var(--brand) 9%, transparent), transparent),
+    var(--bg);
+  text-align: center;
+}
+.lock-screen h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  font-size: 25px;
+  letter-spacing: -0.045em;
+  margin: 0 0 22px;
+}
+.lock-screen .spin {
+  color: var(--brand);
+}
+.unlock-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  max-width: 440px;
+  min-width: 0;
+  text-align: left;
+  box-shadow:
+    0 25px 100px #152c5210,
+    0 3px 16px #10214008;
+  border-radius: 24px;
+  padding: clamp(23px, 4vw, 38px);
+}
+.unlock-card h1 {
+  justify-content: flex-start;
+  font-size: 18px;
+  margin-bottom: 28px;
+}
+.unlock-card h1 img {
+  width: 34px;
+  height: 34px;
+}
+.unlock-body {
+  display: grid;
+  gap: 12px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.unlock-body h2 {
+  font-size: 26px;
+  font-weight: 670;
+  letter-spacing: -0.04em;
+}
+.unlock-body p {
+  color: var(--muted);
+  margin: 0;
+}
+.unlock-body h2 + p {
+  color: var(--ink);
+  font-weight: 600;
+  margin-bottom: -6px;
+}
+.unlock-body small {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.access-command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 6px 8px 6px 12px;
+}
+.access-command code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.access-command button {
+  width: 30px;
+  height: 30px;
+  color: var(--brand);
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+}
+.access-command button:hover {
+  background: var(--hover);
+}
+.access-command svg,
+.unlock-body svg {
+  width: 17px;
+  height: 17px;
+}
+.unlock-body form {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 8px;
+}
+.unlock-body form > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 5px 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  margin-top: 7px;
+}
+.unlock-body form > div:focus-within {
+  outline: 2px solid var(--brand);
+}
+.unlock-body form input {
+  min-width: 0;
+  flex: 1;
+  border: none;
+  background: none;
+  outline: none;
+  box-shadow: none;
+  padding-inline: 0;
+}
+.unlock-body button[type="submit"],
+.retry-start {
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: white;
+}
+.unlock-body .spin {
+  color: inherit;
+}
+.unlock-body [role="alert"] {
+  color: var(--up);
+  font-weight: 550;
+}
+.access-settings {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.access-settings .actions {
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.access-settings p,
+.access-settings summary {
+  font-size: 13px;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.access-settings form {
+  padding-block: 12px;
+}
+.access-settings form label {
+  font-size: 13px;
+}
+.access-settings form input {
+  margin-top: 4px;
+}
+.access-settings details summary {
+  cursor: pointer;
+  color: var(--brand);
+}
+.access-settings .access-command {
+  margin-top: 8px;
+}

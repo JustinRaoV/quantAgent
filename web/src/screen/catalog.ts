@@ -1,6 +1,6 @@
 import { decodeFilters, type Filters } from "./criteria"
 import { useEffect, useRef, useState } from "react"
-import { api, err } from "../data"
+import { api, err } from "../core/http"
 import { useDesk } from "../ui"
 import type { Kind, List, Security } from "./model"
 

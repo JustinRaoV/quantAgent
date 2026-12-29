@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ChevronDown } from "lucide-react"
-import { fmt, money, number, pct, signed } from "../data"
+import { fmt, money, number, pct, signed } from "../core/format"
 import { Modal } from "../ui"
 import { label, ruleText, type Result, type Snapshot } from "./model"
 

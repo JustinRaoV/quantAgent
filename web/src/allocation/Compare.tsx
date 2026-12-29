@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronRight } from "lucide-react"
-import { fmt, money, pct } from "../data"
+import { fmt, money, pct } from "../core/format"
 import { Spark } from "./Chart"
 import {
   cadence,
@@ -54,7 +54,7 @@ const sortKeys = {
 type Key = keyof typeof sortKeys
 const format = (v: Result, k: Key) =>
   k === "trade_cost" ? yuan(v[k]) : k === "return_pct" || k === "cagr" ? gain(v[k]) : pct(v[k])
-export function Frequency({ freq, frequency }: Pick<TableProps, "freq" | "frequency">) {
+function Frequency({ freq, frequency }: Pick<TableProps, "freq" | "frequency">) {
   return (
     <div className="segments aa-period" role="group" aria-label="调整调仓频率">
       {cycles.map((k) => (

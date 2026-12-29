@@ -1,5 +1,6 @@
 import { appendWeight } from "../weights"
-import { fmt, type Decimal } from "../data"
+import { fmt } from "../core/format"
+import { type Decimal } from "../data"
 import type { Point } from "../lab/model"
 import { equal, fit, presets, validate, type Assets, type Edition, type Result, type Study } from "./model"
 

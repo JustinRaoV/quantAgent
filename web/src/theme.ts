@@ -21,7 +21,6 @@ export const currentRise = (): Rise => (localStorage.getItem("qa-rise") === "gre
 export const currentDensity = (): Density =>
   localStorage.getItem("qa-density") === "compact" ? "compact" : "regular"
 const resolved = () => (preference() === "system" ? (media.matches ? "dark" : "light") : preference())
-export const useRise = () => useSyncExternalStore(subscribe, currentRise)
 export const useTheme = () => useSyncExternalStore(subscribe, preference)
 export const useDark = () => useSyncExternalStore(subscribe, resolved) === "dark"
 

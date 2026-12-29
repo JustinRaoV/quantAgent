@@ -443,15 +443,19 @@ def export(folder, data):
     folder = Path(folder).absolute()
     if folder.exists() or folder.is_symlink():
         raise Problem("请指定一个尚不存在的输出目录")
-    template = Path(__file__).with_name("factor_study.html").read_text()
+    template = Path(__file__).with_name("factor_study.html").read_text(encoding="utf-8")
     payload = dump(data["web"]).replace("<", r"\u003c")
     if template.count("__PUBLIC_RESULTS__") != 1:
         raise Problem("报告模板缺少数据槽")
     with tempfile.TemporaryDirectory(dir=folder.parent) as d:
         root = Path(d) / "report"
         root.mkdir(mode=0o700)
-        (root / "index.html").write_text(template.replace("__PUBLIC_RESULTS__", payload))
-        (root / "method.json").write_text(dump(data["settings"]) + "\n")
+        (root / "index.html").write_text(
+            template.replace("__PUBLIC_RESULTS__", payload), encoding="utf-8", newline="\n"
+        )
+        (root / "method.json").write_text(
+            dump(data["settings"]) + "\n", encoding="utf-8", newline="\n"
+        )
         for stem, (header, rows) in data["tables"].items():
             with (root / (stem + ".csv")).open("x", encoding="utf-8-sig", newline="") as f:
                 writer = csv.writer(f)
@@ -464,7 +468,7 @@ def export(folder, data):
             hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name + "\n"
             for p in sorted(root.iterdir())
         )
-        (root / "sha256.txt").write_text(manifest)
+        (root / "sha256.txt").write_text(manifest, encoding="utf-8", newline="\n")
         for p in root.iterdir():
             p.chmod(0o600)
         root.rename(folder)

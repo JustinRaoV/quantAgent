@@ -1,4 +1,5 @@
-import { fmt, type Decimal } from "../data"
+import { fmt } from "../core/format"
+import { type Decimal } from "../data"
 
 // The track doubles as a one-step allocator for two independent rules.
 // Manual inputs below it retain hundredth-of-a-percent precision.

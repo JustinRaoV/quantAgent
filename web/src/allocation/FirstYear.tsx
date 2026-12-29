@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react"
-import { fmt, money, pct } from "../data"
+import { fmt, money, pct } from "../core/format"
 import { gain, label, yuan, type FundedYear, type Recorded } from "./model"
 import "./first-year.css"
 

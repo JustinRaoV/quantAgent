@@ -1,7 +1,7 @@
 import { age, groupKey, isST, iso, matchesAll, type Kind, type Security } from "./model"
 
 type Check = [string, string, (item: Security) => boolean]
-export const themes: Check[] = [
+const themes: Check[] = [
   ["ndx", "纳指 100", (r) => r.indexCode === "NDX"],
   ["gold", "黄金现货", (r) => r.asset === "黄金"],
   ["bond", "国债", (r) => r.asset === "债券" && /国债/.test(r.name + (r.tracker ?? ""))],
@@ -14,7 +14,7 @@ export const themes: Check[] = [
   ["tech", "人工智能", (r) => /人工智能|AI算力/.test(r.name + r.tracker)],
   ["pharma", "医药医疗", (r) => /医药|医疗|创新药|生物科技/.test(r.name + r.tracker)],
 ]
-export const stockThemes: Check[] = [
+const stockThemes: Check[] = [
   ["a", "沪深北 A 股", (r) => r.currency === "CNY"],
   ["blue", "千亿市值", (r) => r.currency === "CNY" && r.cap != null && r.cap >= 1000],
   [

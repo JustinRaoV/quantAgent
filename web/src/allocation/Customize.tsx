@@ -1,5 +1,5 @@
 import { useInspector } from "../Inspector"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -10,7 +10,8 @@ import {
   RotateCcw,
   Save as SaveIcon,
 } from "lucide-react"
-import { api, err, fmt, money } from "../data"
+import { api, err } from "../core/http"
+import { fmt, money } from "../core/format"
 import { Button, ErrorLine, Modal, useAction, useDesk } from "../ui"
 import { root as equity, validate, frequencies, policyNames, type Catalog } from "../equity/model"
 import { basketIssue } from "../equity/basket"
@@ -19,6 +20,7 @@ import { PolicyTable } from "../equity/PolicyTable"
 import { Save } from "../equity/Dialogs"
 import { useOpenStudy, ConfirmWatch } from "./Actions"
 import { Accounting, MonthGrid } from "./Compare"
+import { Detach } from "../DetachedChart"
 import { Performance } from "./Chart"
 import { Exposure } from "./Exposure"
 import { BlendWeights, Weights } from "./Weights"
@@ -101,6 +103,7 @@ function Results({
       )}
       <section className="aa-detail">
         <Performance
+          Detach={Detach}
           candidate={{ ...a, name: same ? "自定义" : a.study.name }}
           baseline={b ? { ...b, name: b.study.name } : undefined}
           dates={a.calendar}
@@ -232,13 +235,14 @@ export default function Customize({
     return () => {
       ok = false
     }
-  }, [data.market?.fingerprint])
+  }, [data.market?.fingerprint, watch, setError])
+  const startReplay = useEffectEvent(() => execute(true))
   useEffect(() => {
     if (e && !watch && !started.current) {
       started.current = true
-      execute(true)
+      startReplay()
     }
-  }, [e])
+  }, [e, watch])
   useEffect(() => {
     if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => {

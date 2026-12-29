@@ -1,4 +1,5 @@
-import { fmt, money, pct, saveBlob } from "../data"
+import { fmt, money, pct } from "../core/format"
+import { saveBlob } from "../core/http"
 import { frequencies, type Study, type PolicyRule, type PolicySignal } from "../equity/model"
 import type { Basket } from "../equity/basket"
 
@@ -45,7 +46,7 @@ export type Job = {
   error?: string
   cancelled?: boolean
 }
-export type AssetRow = {
+type AssetRow = {
   symbol: string
   target: number
   mean: number
@@ -60,8 +61,8 @@ export type AssetRow = {
   days_absent: number
   target_days: number
 }
-export type History = Record<string, { target: number[]; weight: number[] }>
-export interface Basic {
+type History = Record<string, { target: number[]; weight: number[] }>
+interface Basic {
   return_pct: number
   cagr: number | null
   max_drawdown: number
@@ -124,7 +125,7 @@ export type SplitRow = Basic & {
 }
 export const splitCash = (values: SplitRow["cash_by_strategy"]) =>
   values.map((x) => (x == null ? "—" : pct(x))).join(" / ")
-export type Band = { low: number; high: number; adjusted: number; single: number; se: number }
+type Band = { low: number; high: number; adjusted: number; single: number; se: number }
 type Contrast = {
   candidate: string
   control: string
@@ -149,9 +150,9 @@ export type Strategy = {
   rule?: PolicyRule
   drift_pct?: number
 }
-export type Evidence = Strategy &
+type Evidence = Strategy &
   Record<Span, Result> & { years: (Basic & { year: number })[]; reference?: Contrast; matched?: Contrast }
-export type Scenario = Pick<Basic, "return_pct" | "max_drawdown" | "ending" | "trade_cost"> & {
+type Scenario = Pick<Basic, "return_pct" | "max_drawdown" | "ending" | "trade_cost"> & {
   start: string
   end: string
   cash: number

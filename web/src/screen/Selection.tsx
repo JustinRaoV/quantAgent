@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { ChartNoAxesCombined, GitCompareArrows, Plus, X } from "lucide-react"
-import { api, err } from "../data"
+import { api, err } from "../core/http"
 import { Button, IconButton, useDesk } from "../ui"
 import { studyFrom, type Board, type Update } from "../markets/model"
 import type { Study } from "../lab/model"
@@ -115,7 +115,7 @@ export function useResearch(close: () => void, prefs: Preferences) {
   return { failure, retry, busy, clear, deep: run }
 }
 
-export function storedSymbols(key: string): string[] {
+function storedSymbols(key: string): string[] {
   try {
     const v = JSON.parse(sessionStorage.getItem(key) ?? "[]")
     return Array.isArray(v)

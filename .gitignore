@@ -8,6 +8,8 @@ QuantAgent-*.json
 *.zip
 .access.json
 .access.tmp
+.unlock
+.lock
 .env
 .env.*
 *.env
@@ -69,7 +71,3 @@ playwright-report/
 test-results/
 *.local
 .hypothesis/
-
-# Local Apple desktop build
-/QuantAgent.app/
-/.qa-build.*/

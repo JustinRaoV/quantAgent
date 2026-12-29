@@ -1,4 +1,4 @@
-import { saveBlob } from "./data"
+import { saveBlob } from "./core/http"
 
 type Cell = string | number | null | undefined
 export function encode(row: Cell[]) {

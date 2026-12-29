@@ -1,4 +1,3 @@
-import { presentSheet } from "./desktop"
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowUpRight,
@@ -12,7 +11,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react"
-import { api } from "./data"
+import { api } from "./core/http"
 import { menu } from "./allocation/history/model"
 import { startStudy } from "./studyRoute"
 import { matchesAll, norm, printed, searchText, type List, type Security, type View } from "./screen/model"
@@ -132,10 +131,10 @@ export function Finder({ close, pick }: { close: () => void; pick: Pick }) {
   useLayoutEffect(() => {
     const el = dialog.current!
     const previous = dialogOrigin()
-    const dismiss = presentSheet(el)
+    el.showModal()
     input.current!.focus()
     return () => {
-      dismiss()
+      el.close()
       previous?.focus({ preventScroll: true })
     }
   }, [])

@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef, useState } from "react"
 import { Download, FolderOpen } from "lucide-react"
-import { useDesktopAction } from "../desktop"
-import { api, err, money, saveBlob } from "../data"
+import { api, err, saveBlob } from "../core/http"
+import { money } from "../core/format"
 import { Button, ErrorLine, Hint, Modal } from "../ui"
 import type { Basket } from "../equity/basket"
 import { frequencies as periods, type Study as Mixed } from "../equity/model"
@@ -124,9 +124,6 @@ export function StudyFiles<K extends Target>({
   const change = !!next && next !== target
   const missing = !!change && (next === "mixed" || next === "basket") && !desk.mixedReady
 
-  useDesktopAction(!locked, ({ action }) => {
-    if (action === "file") show()
-  })
   function show(study?: Study) {
     consent(false)
     fail("")

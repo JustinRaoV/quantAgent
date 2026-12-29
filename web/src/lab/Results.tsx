@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react"
-import { color, fmt, money, number, pct, signed, time } from "../data"
+import { color, fmt, money, number, pct, signed, time } from "../core/format"
 import { Button, Empty, ErrorLine, External, Hint, IconButton, useAction, useDesk } from "../ui"
 import { Chart } from "./Chart"
 import { comparisonLabel } from "./Compare"

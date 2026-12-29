@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { ArrowLeft } from "lucide-react"
-import { api, err } from "../../data"
+import { api, err } from "../../core/http"
 import { root } from "../model"
 import type { Page, Report } from "./model"
 import { switchTopic } from "../../studyRoute"

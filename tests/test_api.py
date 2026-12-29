@@ -166,14 +166,14 @@ def test_client_launch_is_allowlisted(monkeypatch):
 
 
 def test_private_window_failure_keeps_token_out_of_logs(monkeypatch, capsys):
-    from quantagent import __main__ as cli
+    from quantagent import server as cli
 
-    info = {"port": 8765, "token": TOKEN}
+    url = HOST + "/#ticket=test-once"
     monkeypatch.setattr(cli.webbrowser, "open", lambda *_args, **_kwargs: False)
-    cli.open_window(info)
-    assert TOKEN not in capsys.readouterr().out
-    cli.open_window(info, print_url=True)
-    assert TOKEN in capsys.readouterr().out
+    cli.open_window(url)
+    assert url not in capsys.readouterr().out
+    cli.open_window(url, print_url=True)
+    assert url in capsys.readouterr().out
 
 
 def test_entry_totals_are_rounded_in_the_account_currency(client):
@@ -323,8 +323,7 @@ def test_listing_endpoint_accepts_no_credentials_or_portfolio_fields(client, mon
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize("window", [False, True], ids=["terminal-sigterm", "desktop-eof"])
-def test_private_launch_file_is_replaced_and_removed_on_shutdown(tmp_path, window):
+def test_private_launch_file_is_replaced_and_removed_on_shutdown(tmp_path):
     import json
     import os
     import subprocess
@@ -337,7 +336,7 @@ def test_private_launch_file_is_replaced_and_removed_on_shutdown(tmp_path, windo
     args = [
         sys.executable,
         "-c",
-        "import quantagent.__main__ as cli; cli.WEB=cli.home(); cli.main()",
+        "import quantagent.__main__ as cli; import quantagent.server as web; web.WEB=cli.home(); cli.main()",
         "--no-open",
         "--port",
         "0",
@@ -348,10 +347,6 @@ def test_private_launch_file_is_replaced_and_removed_on_shutdown(tmp_path, windo
         "QUANTAGENT_NO_MODEL": "1",
         "QUANTAGENT_LOCAL_URL": "",
     }
-    if window:
-        env["QUANTAGENT_WINDOW_PIPE"] = "1"
-    else:
-        env.pop("QUANTAGENT_WINDOW_PIPE", None)
     with subprocess.Popen(
         args, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
     ) as proc:
@@ -369,11 +364,8 @@ def test_private_launch_file_is_replaced_and_removed_on_shutdown(tmp_path, windo
             assert str(info["port"]) in again.stdout and info["token"] not in again.stdout
             assert json.loads(access.read_text()) == info
             proc.stdin.close()
-            if window:
-                assert proc.wait(timeout=8) == 0
-            else:
-                time.sleep(0.2)
-                assert proc.poll() is None
+            time.sleep(0.2)
+            assert proc.poll() is None
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -387,7 +379,7 @@ def test_private_launch_file_is_replaced_and_removed_on_shutdown(tmp_path, windo
 
 
 def test_failed_startup_never_reuses_an_old_capability(tmp_path, monkeypatch):
-    from quantagent import __main__ as cli
+    from quantagent import server as cli
     from quantagent.db import save_setting
 
     access = tmp_path / ".access.json"
@@ -427,3 +419,25 @@ def test_clean_install_has_no_institution_default_plan_or_monthly_advice(client,
     assert not after["strategies"] and not after["months"]
     assert len(after["portfolio"]["accounts"]) == 2
     assert [a["provider"] for a in after["portfolio"]["accounts"]] == [None, "ths"]
+
+
+def test_streamed_restore_creates_a_separate_verified_book(client, monkeypatch, tmp_path):
+    import sqlite3
+    from io import BytesIO, TextIOWrapper
+    from pathlib import Path
+
+    assert (
+        client.post("/api/accounts", json={"name": "现金", "balance": "321.65"}).status_code == 201
+    )
+    data = client.get("/api/backup").content
+    book = tmp_path / "streamed"
+    monkeypatch.setattr("sys.stdin", TextIOWrapper(BytesIO(data)))
+    restore(Path("-"), book)
+    with Database(book).txn() as c:
+        assert c.execute("SELECT name FROM accounts").fetchone()[0] == "现金"
+    with pytest.raises(Problem):
+        restore(Path("-"), book)
+    monkeypatch.setattr("sys.stdin", TextIOWrapper(BytesIO(b"wrong format")))
+    with pytest.raises((Problem, sqlite3.DatabaseError)):
+        restore(Path("-"), tmp_path / "invalid")
+    assert not (tmp_path / "invalid").exists()

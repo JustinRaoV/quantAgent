@@ -1,10 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { ChevronLeft } from "lucide-react"
-import { api, err } from "../data"
+import { api, err } from "../core/http"
 import { ErrorLine, useDesk, useNarrow } from "../ui"
 import type { MarketRequest } from "../markets/Markets"
 import "../markets/markets.css"
-import { appKit } from "../desktop"
 import { Screen } from "./Screen"
 import { useCatalog, type GridQuery, type Reading, type ReaderState } from "./catalog"
 import { useSelection } from "./Selection"
@@ -21,7 +20,7 @@ function sessionView(counts?: Record<string, number>): View {
   } catch {
     /* use default */
   }
-  return counts ? (appKit || matchMedia("(min-width: 900px)").matches ? "watch" : "etf") : "detail"
+  return counts ? (matchMedia("(min-width: 900px)").matches ? "watch" : "etf") : "detail"
 }
 export function MarketHub({ visible, request }: { visible: boolean; request?: MarketRequest }) {
   const { notify } = useDesk()
@@ -46,7 +45,7 @@ export function MarketHub({ visible, request }: { visible: boolean; request?: Ma
   const [query, search] = useState<GridQuery>()
   const [origin, setOrigin] = useState<Kind>()
   const narrow = useNarrow(899)
-  const desktop = appKit || !narrow
+  const desktop = !narrow
   const basket = useSelection("qa-screen-basket", 12)
   const showList = visible && !!view && view !== "detail"
   const funds = useCatalog("etf", showList && (desktop || view !== "stock" || !!basket.chosen.length), reload)
@@ -161,9 +160,7 @@ export function MarketHub({ visible, request }: { visible: boolean; request?: Ma
     if (!visible || view || (!status && !failure)) return
     activate(sessionView(counts))
   }, [visible, status, view, failure, activate, counts])
-  useEffect(() => {
-    if (!visible || !view || !request || request === last.current) return
-    last.current = request
+  const openRequest = useEffectEvent((request: MarketRequest, view: View) => {
     if (desktop && request.symbol && request.screen && request.screen !== "detail") {
       showQuote({ symbols: [request.symbol], peek: request.peek }, false)
     } else if (request.screen) {
@@ -172,7 +169,12 @@ export function MarketHub({ visible, request }: { visible: boolean; request?: Ma
       select(request)
       choose("detail", false)
     } else find((prev) => ({ ...prev, [view]: prev[view] + 1 }))
-  }, [visible, request, view, counts, activate])
+  })
+  useEffect(() => {
+    if (!visible || !view || !request || request === last.current) return
+    last.current = request
+    openRequest(request, view)
+  }, [visible, request, view])
   async function sync(kind: Kind, mode: SyncMode, symbols?: string[]) {
     if (gate.current || job.running) return
     gate.current = true

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { ArrowRight, CheckCircle2, FileDown, FileJson, LockKeyhole, Trash2 } from "lucide-react"
-import { api, err, saveBlob } from "../data"
+import { api, err, saveBlob } from "../core/http"
 import { Button, ErrorLine, IconButton, Modal, useAction, useDesk } from "../ui"
 import {
   fileCSV,
@@ -336,7 +336,7 @@ export function Watches({
     return () => {
       ok = false
     }
-  }, [])
+  }, [setError])
   return (
     <>
       <div className="aa-filters">

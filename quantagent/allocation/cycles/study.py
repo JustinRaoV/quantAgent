@@ -9,6 +9,7 @@ from zipfile import BadZipFile
 import numpy as np
 
 from ...db import Problem, dump
+from ...platform_io import private_directory
 from . import CAPITAL, END, PLANS, PROTOCOL, PROTOCOL_ID, START, add, months
 from .annual import annual_experiment
 from .daily import audit_days
@@ -276,7 +277,7 @@ def run(folder, *, download=False, verify=False, progress=print):
     root = directory(folder)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     data = root / "data"
-    if data.is_symlink() or root.stat().st_mode & 0o077:
+    if data.is_symlink() or not private_directory(root):
         raise Problem("请使用私有的研究目录")
     if verify and download:
         raise Problem("核验只允许使用已封存的资料")

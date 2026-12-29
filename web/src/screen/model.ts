@@ -1,4 +1,4 @@
-import { fmt } from "../data"
+import { fmt } from "../core/format"
 import { sign } from "../markets/model"
 import { encode, saveCsv } from "../csv"
 
@@ -119,7 +119,7 @@ export interface Security {
   returnIssue?: string
 }
 
-export interface Meta {
+interface Meta {
   counts?: Record<string, number>
   directory?: string
   quote?: string
@@ -155,7 +155,7 @@ export interface List {
   sources: Record<string, string>
   day: string
 }
-export type Row = [string, number, number, number, number, number, number | null, number | null]
+type Row = [string, number, number, number, number, number, number | null, number | null]
 export type Report = Pick<
   Security,
   | "sales"
@@ -188,8 +188,8 @@ export interface ChartData {
 export function countText(n: number) {
   return n.toLocaleString("zh-CN")
 }
-export const pct = (n?: number, d = 2) => (n == null ? "—" : fmt(n, d) + "%")
-export const measure = (v?: number, unit = "") =>
+const pct = (n?: number, d = 2) => (n == null ? "—" : fmt(n, d) + "%")
+const measure = (v?: number, unit = "") =>
   v == null
     ? "—"
     : (Math.abs(v) >= 1e8
@@ -203,9 +203,8 @@ export const age = (a?: string, b?: string) =>
 export const norm = (s: string) => s.normalize("NFKC").toUpperCase().replace(/\s+/g, "")
 export const clientName = (s?: string) =>
   s?.replace(/(基金管理|基金|资产管理)(股份)?有限(责任)?公司$/, "") || s
-export const precision = (r: Security) => (r.kind === "etf" || r.currency === "USD" ? 3 : 2)
+const precision = (r: Security) => (r.kind === "etf" || r.currency === "USD" ? 3 : 2)
 export const groupKey = (r: Security) => (r.kind === "etf" ? r.peer : r.industry)
-export const peerLabel = (r: Security) => (r.kind === "stock" ? r.industry : r.tracker)
 export const isST = (r: Security) => /^(?:[NS]?\*?ST|退市)/.test(norm(r.name))
 export const dayOf = (rows: Security[]) =>
   rows.reduce((day, r) => (iso(r.at) && iso(r.at)! > day ? iso(r.at)! : day), "")
@@ -591,8 +590,7 @@ export function printed(row: Security, k: Column, ratings?: Ratings) {
   return fmt(value)
 }
 
-// Only presentation strings cross to the native quote list. A reference
-// premium is a snapshot estimate and is not the paired daily NAV premium.
+// Snapshot premium can differ from the paired daily NAV premium.
 export function quoteBadges(row: Security) {
   const idle = row.traded === false
   const delta =

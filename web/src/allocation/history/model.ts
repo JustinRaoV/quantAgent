@@ -1,7 +1,7 @@
 // Financial values are RMB, rates in percentage points. Derived series stay on this device.
 export type Weights = Record<string, number>
 export type Metrics = { cagr: number; drawdown: number; total: number; vol: number; final: number }
-export type Result = Metrics & {
+type Result = Metrics & {
   months: number
   peak: string
   trough: string

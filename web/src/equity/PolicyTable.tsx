@@ -1,4 +1,4 @@
-import { pct } from "../data"
+import { pct } from "../core/format"
 import { percent, policyNames, type PolicySignal } from "./model"
 
 export function PolicyTable({ p, identify }: { p: PolicySignal; identify: (key: string) => string }) {

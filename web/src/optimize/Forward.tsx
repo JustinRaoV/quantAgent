@@ -1,6 +1,6 @@
 import { Download } from "lucide-react"
 import { useMemo, useState } from "react"
-import { fmt, money } from "../data"
+import { fmt, money } from "../core/format"
 import { Button } from "../ui"
 import { percent, tone } from "../equity/model"
 import { encode, saveCsv } from "../csv"

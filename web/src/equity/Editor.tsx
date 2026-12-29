@@ -13,7 +13,8 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react"
-import { fmt, money, type Decimal } from "../data"
+import { fmt, money } from "../core/format"
+import { type Decimal } from "../data"
 import { Button, IconButton, Modal } from "../ui"
 import { even, PolicyControls } from "./PolicyControls"
 import { FactorList, Limits, Neutral } from "./FactorControls"

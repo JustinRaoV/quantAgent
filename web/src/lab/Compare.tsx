@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { ArrowLeft, ChartSpline } from "lucide-react"
-import { api, err, money, pct } from "../data"
+import { api, err } from "../core/http"
+import { money, pct } from "../core/format"
 import { Button, Hint } from "../ui"
 import {
   distribute,

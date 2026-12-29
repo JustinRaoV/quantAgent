@@ -1,0 +1,60 @@
+# 把 QuantAgent 放在自己的电脑上
+
+这是单人网页版，在自己的电脑运行服务，用浏览器操作。安装、下载行情需要联网。账本初始为空，**不需要填写券商密码、验证码或模型密钥**。只生成调仓清单，没有真实下单或转账入口。
+
+从 [GitHub Releases](https://github.com/JustinRaoV/quantAgent/releases/latest) 下载。选择下面一种方式即可。两种方式的数据目录独立，切换时请先备份。
+
+## 方式一 · Docker
+
+适合想一次安装、之后常驻运行的人。准备启用 Linux 容器的 Docker Desktop，或 Docker Engine 28+ 和 Docker Compose v2。请使用[当前版本](https://docs.docker.com/engine/network/port-publishing/)，避免较早版本在同一局域网内暴露回环端口。
+
+1. 下载 [QuantAgent-Web.zip](https://github.com/JustinRaoV/quantAgent/releases/latest/download/QuantAgent-Web.zip) 并解压。进入能看到 `compose.yaml` 的目录，在此处打开终端。GitHub 自动生成的 Source code 是给开发者的。
+2. 依次运行下面两条命令。首次下载基础镜像和 Python 依赖需要等一会儿，不需要在电脑上安装 Python、Node 或 Git。
+3. 在这台电脑的浏览器里打开第二条命令输出的链接。**仅最后生成的链接有效，5 分钟内限用一次，请勿转发。**
+
+```sh
+docker compose up -d --build --wait
+docker compose exec -T app quantagent link
+```
+
+平时只需启动 Docker。第一次进入后在右上角「设置与备份 → 设置个人口令」，以后访问 [本机工作台](http://127.0.0.1:8765/) 即可解锁。没有设置口令时，在解压目录重新执行第二条命令。忘记口令时，在本机交互式终端运行 `docker compose exec app quantagent password`。
+
+- **停止或恢复**　使用 `docker compose stop` 和 `docker compose start`。服务停止期间不会执行监控任务。
+- **端口占用**　在同级 `.env` 文件写入 `QA_PORT=18765`，再次执行安装命令。不要把端口改成对公网或局域网开放。
+- **检查运行状态**　使用 `docker compose ps` 和 `docker compose logs --tail 30 app`。看不到容器时，请检查当前目录和 Docker 是否已启动。
+- **更新**　先从网页下载完整备份。解压新版本，在新目录执行同样两条命令。默认项目名 `quantagent`、数据卷 `quantagent_book`，旧数据会继续使用。自定义过 `.env` 或项目名时保留相同设置。不要运行带 `-v` 的 down 或移除数据卷。保留解压目录方便管理，无需保留源码。
+
+## 方式二 · uv
+
+适合按需启动或已有本机源码版账本的人。安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 后，复制以下整行到终端。uv 负责准备兼容的 Python、依赖和打包好的界面。
+
+```sh
+uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.1.0/quantagent-4.1.0-py3-none-any.whl quantagent
+```
+
+浏览器自动打开。保持终端运行，按 Control+C 停止，再次执行同一行即可启动。需要手动取得链接时在行末加 ` --print-url`。也可以在本机把上面命令中的网址替换为下载的 wheel 文件路径。忘记口令时，末尾加 ` password` 重新设置。个人账本与源码版使用同一默认位置。
+
+## 从第一天开始
+
+1. **想先了解操作**　打开「行情与估值 → 深度行情」，无数据时右侧可离线练习。调整本金、四项权重与调仓频率，比较收益和回撤。曲线来自合成行情，与真实历史表现无关。
+2. **试跑真实回测**　点「带入策略工作台 → 打开为草稿」，核对本金、日期、标的和交易成本，再点「获取公开行情并回测」。联网只发送必要的公开查询参数。示例中的 511010 是人民币国债 ETF。回测和行情下载失败均不会写入持仓。
+3. **管理资产**　到「账户持仓」登记账户别名、现金和持仓，或按模板预览导入 CSV。到「月度调仓」另建计划，确认真实账户与标的后再启用。普通模式与专业模式共用同一账本。
+4. **日常打开**　服务启动后，可把首页加入书签，或通过支持安装网页应用的浏览器菜单添加到桌面。请收藏不含 `#` 的首页。个人口令只用于页面访问，无法替代设备加密和备份。
+
+## 迁移、恢复和校验
+
+在「设置与备份」下载完整的 SQLite 备份，妥善保存。文件含个人数据且未单独加密。行情缓存、个人口令和模型文件不随账本导出。严禁把个人备份提交到仓库或发送给他人。请使用自己信任的备份。
+
+Docker 用户将备份另存为 `backup.sqlite3`，在已启动的部署目录执行下列命令，将其校验并恢复到从未使用过的新目录。原账本会保留。Windows 请在命令提示符（cmd）运行，避免 PowerShell 以文本方式读取二进制备份。
+
+```sh
+docker compose exec -T app quantagent restore - --to /data/restored < backup.sqlite3
+```
+
+成功后在同一目录的 `.env` 中加入 `QA_BOOK=restored`，重新运行安装的两条命令，打开新账本核对。切回默认账本时移除这行并重新启动。使用自己的其他恢复目录名时，两处名字需一致。浏览器下载的备份应保存在受保护的位置。
+
+uv 用户在启动命令末尾加 ` restore backup.sqlite3 --to 新目录`。下次启动前将环境变量 `QUANTAGENT_HOME` 设为这个新目录的绝对路径。恢复不会覆盖已有目录。
+
+每次发布附带 [SHA256SUMS](https://github.com/JustinRaoV/quantAgent/releases/latest/download/SHA256SUMS)。核对下载文件时可用 macOS 的 `shasum -a 256 QuantAgent-Web.zip`、Linux 的 `sha256sum QuantAgent-Web.zip` 或 Windows PowerShell 的 `Get-FileHash .\QuantAgent-Web.zip`。请与同一版本的清单对照。
+
+[使用手册](https://github.com/JustinRaoV/quantAgent/blob/main/docs/guide.md) · [二次开发](https://github.com/JustinRaoV/quantAgent/blob/main/docs/development.md)

@@ -9,7 +9,7 @@ import numpy as np
 
 from ..db import Problem
 
-CATALOG = json.loads(Path(__file__).with_name("factors.json").read_text())
+CATALOG = json.loads(Path(__file__).with_name("factors.json").read_text(encoding="utf-8"))
 WINDOW = {
     "momentum20": 20,
     "momentum60": 60,

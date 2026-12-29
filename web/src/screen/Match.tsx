@@ -8,7 +8,7 @@ import {
   TrendingUp,
   TriangleAlert,
 } from "lucide-react"
-import { fmt, money } from "../data"
+import { fmt, money } from "../core/format"
 import { Button, Modal } from "../ui"
 import {
   measureKeys,
@@ -31,7 +31,7 @@ export interface Preferences {
   priority: Priority
   weights: number[]
 }
-export const defaults = (): Preferences => ({
+const defaults = (): Preferences => ({
   budget: "25000",
   commission: "2",
   minimum: "5",
@@ -57,7 +57,7 @@ export function readPrefs(): Preferences {
   }
   return defaults()
 }
-export function validPrefs(p: Preferences) {
+function validPrefs(p: Preferences) {
   return (
     [p.budget, p.commission, p.minimum, p.warning].every(
       (s) => typeof s === "string" && /^\d+(\.\d{1,2})?$/.test(s),

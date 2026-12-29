@@ -1,6 +1,6 @@
 import { FirstYear } from "./FirstYear"
 import { useState } from "react"
-import { fmt, pct, money } from "../data"
+import { fmt, pct, money } from "../core/format"
 import { diff, gain, label, title, yuan, type Recorded } from "./model"
 
 export function Sensitivity({ data, id, other }: { data: Recorded; id: string; other: string }) {

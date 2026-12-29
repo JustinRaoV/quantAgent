@@ -18,7 +18,7 @@ export function defaults(method: string): PolicyRule | null {
 export function even(rule?: PolicyRule | null) {
   return !!rule && (rule.method === "inverse_vol" || "top" in rule)
 }
-export function explanation(r: PolicyRule) {
+function explanation(r: PolicyRule) {
   switch (r.method) {
     case "risk_budget":
       return "下方比例是相对风险预算。按历史协方差求解实际资金权重，不使用杠杆。"

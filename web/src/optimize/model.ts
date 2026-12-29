@@ -1,4 +1,4 @@
-import { fmt } from "../data"
+import { fmt } from "../core/format"
 import {
   features,
   root,
@@ -112,8 +112,8 @@ export interface Test {
   groups: N[]
   confirmed?: boolean
 }
-export type Span = { from_day: string; through: string; months: number } & Record<Mode, Record<Feature, Test>>
-export type Period = {
+type Span = { from_day: string; through: string; months: number } & Record<Mode, Record<Feature, Test>>
+type Period = {
   phase: Phase | "gap"
   signal: string
   entry: string
@@ -147,7 +147,6 @@ export type Selection = { chosen: Strategy; other: Strategy }
 export const initialSelection: Selection = { chosen: "four_etfs", other: "benchmark" }
 export type StudyView = { selection: Selection; split: Split }
 export type StudyLaunch = StudyView & { visit: number }
-export const strategyKeys = Object.keys(friendly) as Strategy[]
 export const fundNames: Record<string, string> = {
   "513100.SH": "纳指 ETF",
   "518880.SH": "黄金 ETF",
@@ -164,8 +163,8 @@ export const shades: Record<Strategy, string> = {
   selected_shrunk: "var(--cyan)",
   mixed_shrunk: "var(--good)",
 }
-export type Compare = { low: N; high: N; mean: number; wins: number }
-export type Stats = {
+type Compare = { low: N; high: N; mean: number; wins: number }
+type Stats = {
   start: string
   end: string
   run_id: string
@@ -196,8 +195,8 @@ export type Stats = {
   min_picks: N
   mean_picks: N
 }
-export type Curve = [string, number, number, number][]
-export type Sim = Stats & {
+type Curve = [string, number, number, number][]
+type Sim = Stats & {
   curve: Curve
   years: { year: number; months: N[]; total: number }[]
   positions: {
@@ -215,7 +214,7 @@ export type Sim = Stats & {
   excess?: Compare
   vs_equal?: Compare
 }
-export type Omission = Compare & {
+type Omission = Compare & {
   without: number
   added: number
   cost: number
@@ -233,7 +232,7 @@ export type Trial = {
   frozen?: Stats | null
   omissions?: Partial<Record<Feature, Omission>>
 }
-export type Source = {
+type Source = {
   issued: string
   members: number
   page: string
@@ -266,7 +265,7 @@ type Joint = {
   p: number
   sign: boolean
 }
-export type ControlsCheck = {
+type ControlsCheck = {
   ids: Record<string, string>
   joint: Record<Feature, Joint>
   rows: Record<string, Record<Feature, CheckCell>>
@@ -346,10 +345,9 @@ export const reasonText = (r: Reason) => {
     limit: "名额已满",
   }[r.reason]
 }
-export const treated = (d: Design) => d.control !== "none"
 export const ndays = (d: Design) =>
   [d.start, d.validation, d.holdout, d.end].map((x) => +x.slice(0, 4) * 12 + Number(x.slice(5, 7)))
-export const unseen = (d: Design) => d.validation >= d.holdout || d.start >= d.validation || d.end < d.holdout
+const unseen = (d: Design) => d.validation >= d.holdout || d.start >= d.validation || d.end < d.holdout
 export function checkConfig(d: Design, last: string) {
   if (!d.boards.length) return "至少选择一个股票板块。"
   if (!d.start || !d.validation || !d.holdout || !d.end || unseen(d))

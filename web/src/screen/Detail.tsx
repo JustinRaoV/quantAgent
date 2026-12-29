@@ -12,7 +12,8 @@ import {
 import { QuoteHeader, QuoteFacts, GridLink, QuoteTools, type Reader } from "./QuoteHeader"
 import { More } from "../More"
 import { studyable } from "./Selection"
-import { api, color, err, fmt, money } from "../data"
+import { api, err } from "../core/http"
+import { color, fmt, money } from "../core/format"
 import { ActionGroup, Button, ErrorLine, Hint, IconButton, Modal } from "../ui"
 import { favorites, useColumns, withDates } from "./Columns"
 import { Substitute } from "./Substitute"
@@ -21,7 +22,7 @@ import { Attribution } from "./Attribution"
 import type { Study } from "../lab/model"
 import { Detach, quoteSnapshot } from "../DetachedChart"
 import { overlays } from "../extensions/indicators"
-import { Interactive } from "../markets/Trend"
+import { Interactive } from "../markets/Interactive"
 import { compare, pricePlot, ranges, type Plot, type Zoom } from "../markets/plot"
 import { pairedClose, parityValue, period } from "../markets/periodStats"
 import { sign, stamp, tone } from "../markets/model"
@@ -683,6 +684,7 @@ export function Inspect(p: InspectProps) {
     p.metrics ? "指标" : p.reader && sessionStorage.getItem(section) === "指标" ? "指标" : "走势",
   )
   const [attempt, again] = useState(0)
+  const debounce = p.reader ? 68 : 0
   useEffect(() => {
     let done = false
     fail("")
@@ -697,12 +699,12 @@ export function Inspect(p: InspectProps) {
         .catch((e) => {
           if (!done) fail(err(e))
         })
-    const timer = setTimeout(load, p.reader ? 68 : 0)
+    const timer = setTimeout(load, debounce)
     return () => {
       done = true
       clearTimeout(timer)
     }
-  }, [key, p.reload, attempt])
+  }, [key, p.reload, attempt, debounce])
   const rows = charts.length ? charts.map((d) => d.item) : items
   const disabled = p.busy || p.syncing
   const canStudy = etf && !items.some((x) => x.cash)

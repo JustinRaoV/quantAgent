@@ -1,14 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ChevronLeft, Database, ListFilter, LoaderCircle, RefreshCw, SlidersHorizontal } from "lucide-react"
-import {
-  appKit,
-  sendDesktop,
-  useSourceList,
-  type DesktopAction,
-  type ListEntry,
-  type Folder,
-  type SourceList,
-} from "../desktop"
+import type { QuoteAction, QuoteGroup, QuoteSource } from "./QuoteList"
 import { Button, ErrorLine, IconButton, useDesk } from "../ui"
 import { predicate } from "./criteria"
 import {
@@ -26,8 +18,6 @@ import {
   groupKey,
   matchesAll,
   ordered,
-  printed,
-  quoteBadges,
   scorePeers,
   searchText,
   type Kind,
@@ -83,7 +73,7 @@ function byCode(symbols: string[], lookup: Map<string, Security>) {
 }
 export function Watch(p: Props) {
   const { data, notify } = useDesk()
-  const { visible, reading, catalogs, basket } = p
+  const { visible, reading, catalogs, basket, remember } = p
   const funds = catalogs.etf.board,
     stocks = catalogs.stock.board
   const etfs = funds?.items ?? empty,
@@ -115,7 +105,7 @@ export function Watch(p: Props) {
     [all, data.strategy.routes],
   )
   const result = reading?.results ?? noCodes
-  const groups = useMemo<Folder[]>(
+  const groups = useMemo<QuoteGroup[]>(
     () => [
       { id: "watch", title: "我的自选" },
       ...(targets.length ? [{ id: "targets", title: "调仓标的" }] : []),
@@ -154,7 +144,7 @@ export function Watch(p: Props) {
       return matches.sort((a, b) => Number(exact(b)) - Number(exact(a)))
     }
     if (preset) {
-      const board = catalogs[preset.kind].board
+      const board = preset.kind === "etf" ? funds : stocks
       if (!board) return empty
       const hit = predicate(preset.filters, preset.kind, watch, dayOf(board.items), board.day)
       return marketOrder(
@@ -214,11 +204,10 @@ export function Watch(p: Props) {
     () => scorePeers(kind === "etf" ? peers : empty, prefs.weights, asOf, day),
     [kind, peers, prefs.weights, asOf, day],
   )
-  // A requested symbol (including a new native tab) takes priority over the
+  // A requested symbol (including a new tab) takes priority over the
   // default group on the render where both catalogues become available.
   const opening = !!reading && reading !== last
   const canRead = !opening && !!selectedId && pinned.length === comparing.length
-  const pending = useRef(0)
   useEffect(() => {
     if (visible) prefer(readPrefs())
   }, [visible])
@@ -255,7 +244,7 @@ export function Watch(p: Props) {
     scope(reading.results?.some((s) => s === next[0].symbol) ? "result" : next[0].kind)
     mark(next.length > 1 ? reading.symbols : [])
     metrics(!!reading.metrics)
-  }, [visible, settled, reading, opening, all])
+  }, [visible, settled, reading, opening, all, action, notify])
   useEffect(() => {
     if (visible && settled && !opening && selectedGroup !== group) scope(selectedGroup)
   }, [visible, settled, opening, group, selectedGroup])
@@ -268,13 +257,8 @@ export function Watch(p: Props) {
   }, [visible, settled, opening, first, q, selectedGroup])
   useLayoutEffect(() => {
     if (visible && settled && !opening)
-      p.remember({ query, group: selectedGroup, order, picked, marked: comparing, peer })
-  }, [visible, settled, opening, query, selectedGroup, order, picked, comparing, peer])
-  useEffect(() => {
-    if (!visible || !appKit || p.focus <= pending.current) return
-    pending.current = p.focus
-    sendDesktop({ kind: "focus" })
-  }, [visible, p.focus])
+      remember({ query, group: selectedGroup, order, picked, marked: comparing, peer })
+  }, [visible, settled, opening, query, selectedGroup, order, picked, comparing, peer, remember])
   function setPrefs(next: Preferences) {
     prefer(next)
     try {
@@ -310,7 +294,6 @@ export function Watch(p: Props) {
       notify("请在同一类证券中对比。股票与 ETF 可一起加入待回测列表。")
     else if (comparing.length >= 6) notify("最多可比较 6 只，请先移除一只。")
     else {
-      if (!comparing.length) sendDesktop({ kind: "reveal" })
       mark([...comparing, r.symbol])
       pick(r.symbol)
     }
@@ -326,7 +309,6 @@ export function Watch(p: Props) {
     sort("amount")
     mark([r.symbol])
     pick(r.symbol)
-    sendDesktop({ kind: "reveal" })
   }
   function showGrid() {
     const next: GridQuery = {
@@ -339,9 +321,8 @@ export function Watch(p: Props) {
     if (!q && selectedGroup === "result" && p.back) p.back()
     else p.grid(kind, next)
   }
-  function handle({ action: code, value }: DesktopAction) {
+  function handle({ action: code, value }: QuoteAction) {
     if (code === "end") return endCompare()
-    if (code === "filter") return showGrid()
     if (code === "search") {
       if (query !== value) {
         action.clear()
@@ -368,53 +349,15 @@ export function Watch(p: Props) {
         return comparing.length ? toggle(row) : open(row)
       case "mark":
         return toggle(row)
-      case "star":
-        return void catalogs[row.kind].star(row)
-      case "stage":
-        if (studyable(row)) basket.toggle(row.symbol)
-        else notify("回测支持沪深 A 股和非货币 ETF。")
-        break
-      case "peer":
-        same(row)
-        break
     }
   }
-  // Keep identity across scopes, sort changes and incremental searches.
-  // A refreshed security gets its own row. Old snapshots can be collected.
-  const nativeRows = useRef(new WeakMap<Security, ListEntry>())
-  const entries = useMemo(
-    () =>
-      appKit
-        ? rows.map((r) => {
-            let entry = nativeRows.current.get(r)
-            if (!entry) {
-              entry = {
-                id: r.symbol,
-                title: r.name,
-                subtitle: r.currency === "CNY" ? r.symbol : r.symbol + " · " + r.currency,
-                price: printed(r, "price"),
-                ...quoteBadges(r),
-                line: r.spark,
-                studyable: studyable(r),
-                peer: groupKey(r) ? (r.kind === "etf" ? "同指数" : "同行") : undefined,
-              }
-              nativeRows.current.set(r, entry)
-            }
-            return entry
-          })
-        : [],
-    [rows],
-  )
-  const source: SourceList = {
-    mode: "quotes",
+  const source: QuoteSource = {
     query,
     order,
-    entries,
     group: currentGroup,
     groups: shownGroups,
     sort: orders,
     saved,
-    staged: basket.chosen,
     active: opening ? "" : comparing.length ? picked : (focus?.symbol ?? ""),
     marked: comparing,
     status:
@@ -423,7 +366,6 @@ export function Watch(p: Props) {
       (asOf ? "  ·  " + asOf + " 快照" : "") +
       (comparing.length ? "  ·  对比 " + comparing.length + "/6" : ""),
   }
-  useSourceList(visible, source, handle)
   useLayoutEffect(() => {
     if (!visible) return
     function key(event: KeyboardEvent) {
@@ -451,12 +393,12 @@ export function Watch(p: Props) {
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (visible && panel.current) panel.current.scrollTop = 0
-  }, [selectedId])
+  }, [visible, selectedId])
   const busy = p.busy || action.busy
   return (
     <div className="market watch">
       <h1 className="sr-only">行情与估值</h1>
-      {!appKit && <QuoteList source={source} rows={rows} send={handle} search={input} focus={p.focus} />}
+      <QuoteList source={source} rows={rows} send={handle} search={input} focus={p.focus} />
       <div className="watch-main">
         {!canRead && (
           <div className="watch-controls">

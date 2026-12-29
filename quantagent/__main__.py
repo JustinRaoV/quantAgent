@@ -3,30 +3,32 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
 import contextlib
-import json
 import os
-import secrets
-import socket
+import shutil
 import sqlite3
 import sys
 import tempfile
-import webbrowser
 from pathlib import Path
 
-import uvicorn
-
-from .api import WEB, create_app
-from .db import DB_FILE, Database, Problem, dump, home, setting
+from .db import DB_FILE, Database, Problem, dump, home
 from .ledger import validate
+from .server import login_link, serve
+from .session import set_password
 
 
 def restore(source: Path, folder: Path):
-    if not source.is_file() or folder.exists():
+    streamed = source == Path("-")
+    if folder.exists() or (not streamed and not source.is_file()):
         raise Problem("只支持从有效备份恢复到尚不存在的新目录")
     folder.parent.mkdir(exist_ok=True, parents=True, mode=0o700)
     with tempfile.TemporaryDirectory(prefix=".restore-", dir=folder.parent) as temp:
+        if streamed:
+            if sys.stdin.isatty():
+                raise Problem("请从文件重定向备份或使用备份文件路径。")
+            source = Path(temp) / "input.sqlite3"
+            with source.open("xb") as destination:
+                shutil.copyfileobj(sys.stdin.buffer, destination)
         new = Path(temp) / DB_FILE
         with contextlib.closing(
             sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)
@@ -47,117 +49,22 @@ def restore(source: Path, folder: Path):
         os.replace(new, folder / DB_FILE)
 
 
-def open_window(info, *, print_url=False):
-    url = f"http://127.0.0.1:{info['port']}/#access={info['token']}"
-    if print_url:
-        print("私人启动链接（请勿分享）", url, flush=True)
-    elif not webbrowser.open(url, new=2):
-        print(
-            "未能打开默认浏览器，可在本机终端运行 ./start --print-url 查看私人启动链接。",
-            flush=True,
-        )
-
-
-@contextlib.contextmanager
-def window_lifetime(server):
-    """Only the desktop launcher supplies a dedicated, otherwise empty pipe."""
-    if os.environ.pop("QUANTAGENT_WINDOW_PIPE", "") != "1":
-        yield
-        return
-    loop = asyncio.get_running_loop()
-
-    def disconnected():
-        # EOF also covers an unexpected window process exit. Do not signal
-        # any PID: another invocation might share a pre-existing service.
-        if not os.read(0, 1024):
-            loop.remove_reader(0)
-            server.should_exit = True
-
-    loop.add_reader(0, disconnected)
-    try:
-        yield
-    finally:
-        loop.remove_reader(0)
-
-
-def serve(folder, port, no_open, print_url, *, web=None, preview=None):
-    import fcntl
-
-    site = web if web is not None else WEB
-    if not (site / "index.html").is_file():
-        raise Problem("前端尚未构建，请使用 ./start")
-    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if folder.stat().st_mode & 0o077:
-        raise Problem("数据目录需仅允许当前用户访问，请使用单独的私有目录。")
-    access = folder / ".access.json"
-    with (folder / ".lock").open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            if access.is_file():
-                info = json.loads(access.read_text())
-                if not no_open or print_url:
-                    open_window(info, print_url=print_url)
-                print(f"工作台已经运行在本机 {info['port']} 端口。")
-                return
-            raise Problem("工作台正在启动，请稍后再试。") from None
-        # We own the lock. A hard shutdown could leave the previous launch file behind.
-        access.unlink(missing_ok=True)
-        db = Database(folder)
-        with db.txn() as c:
-            if bool(setting(c, "practice", False)) != (preview is not None):
-                raise Problem("模拟账本不能作为个人账本使用。")
-        with socket.socket() as sock:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sock.bind(("127.0.0.1", port))
-            sock.listen(128)
-            selected = sock.getsockname()[1]
-            info = {"port": selected, "token": secrets.token_urlsafe(32)}
-
-            @contextlib.contextmanager
-            def publish():
-                temp = folder / ".access.tmp"
-                temp.unlink(missing_ok=True)
-                with temp.open("x") as f:
-                    f.write(dump(info))
-                os.replace(temp, access)
-                # Clean up inside ASGI lifespan, before the server re-raises SIGTERM.
-                try:
-                    print(f"QuantAgent · 个人工作台 · 127.0.0.1:{selected}", flush=True)
-                    if not no_open or print_url:
-                        open_window(info, print_url=print_url)
-                    with window_lifetime(server):
-                        yield
-                finally:
-                    access.unlink(missing_ok=True)
-
-            app = create_app(
-                db, info["token"], port=selected, publish=publish, web=site, preview=preview
-            )
-            config = uvicorn.Config(
-                app,
-                host="127.0.0.1",
-                port=selected,
-                access_log=False,
-                log_level="warning",
-                proxy_headers=False,
-                server_header=False,
-                ws="none",
-            )
-            server = uvicorn.Server(config)
-            server.run(sockets=[sock])
-
-
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description="QuantAgent · 个人投资工作台")
     parser.add_argument("--no-open", action="store_true")
     parser.add_argument("--print-url", action="store_true", help="在当前终端显示私人启动链接")
-    parser.add_argument("--port", type=int, default=None)
+    parser.add_argument("--port", type=int, default=os.environ.get("QUANTAGENT_PORT", "8765"))
     commands = parser.add_subparsers(dest="command")
+    commands.add_parser("link", help="在本机终端显示一次性登录链接")
+    commands.add_parser("password", help="设置或重置可选的浏览器登录口令")
     for k in ("backup", "restore"):
         cmd = commands.add_parser(k)
-        cmd.add_argument("file", type=Path)
+        cmd.add_argument(
+            "file",
+            type=Path,
+            help="备份路径" + ("，或用 - 从标准输入读取" if k == "restore" else ""),
+        )
         if k == "restore":
             cmd.add_argument("--to", type=Path, required=True)
     commands.add_parser("verify")
@@ -186,7 +93,19 @@ def main():
     )
     args = parser.parse_args()
     folder = home()
-    if args.command == "restore":
+    if args.command == "link":
+        login_link(folder)
+    elif args.command == "password":
+        from getpass import getpass
+
+        if not sys.stdin.isatty():
+            raise Problem("请在交互式终端中设置口令，以免口令出现在日志或命令记录里。")
+        password = getpass("设置个人口令（12 至 128 个字符） ")
+        if password != getpass("再次输入个人口令 "):
+            raise Problem("两次输入的口令不同。")
+        set_password(folder, password)
+        print("已保存口令。浏览器中可用它解锁工作台，现有窗口继续有效。")
+    elif args.command == "restore":
         restore(args.file, args.to)
         print("已恢复并核验", args.to)
     elif args.command == "verify-market":
@@ -310,13 +229,18 @@ def main():
     else:
         serve(
             folder,
-            args.port if args.port is not None else 8765,
+            args.port,
             args.no_open,
             args.print_url,
         )
 
 
-if __name__ == "__main__":
+def entrypoint():
+    # Redirected output on Windows may use a legacy code page without Chinese.
+    # Leave terminal encoding and non-file streams (e.g. test capture) alone.
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and not stream.isatty() and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     try:
         main()
     except (Problem, OSError, sqlite3.Error) as e:
@@ -324,3 +248,7 @@ if __name__ == "__main__":
         raise SystemExit(1) from None
     except KeyboardInterrupt:
         pass
+
+
+if __name__ == "__main__":
+    entrypoint()

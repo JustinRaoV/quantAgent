@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react"
 import { encode, saveCsv } from "../csv"
-import { fmt, pct } from "../data"
+import { fmt, pct } from "../core/format"
 import { metrics, screen, type Thresholds } from "./screen"
 import { Button } from "../ui"
 import {

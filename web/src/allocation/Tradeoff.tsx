@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ArrowLeft, ArrowRight } from "lucide-react"
-import { pct } from "../data"
+import { pct } from "../core/format"
 import { Button, IconButton } from "../ui"
 import { gain, groups, label, weight, yuan, cadence, type Strategy } from "./model"
 import type { TableProps } from "./Compare"

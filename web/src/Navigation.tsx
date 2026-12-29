@@ -22,10 +22,8 @@ import {
   WalletCards,
 } from "lucide-react"
 import { Modal, pages, useDesk, type Page } from "./ui"
-import { appKit, sendDesktop, useDesktopAction } from "./desktop"
-import { useRise } from "./theme"
 import mark from "./mark.svg"
-import { enableShortcuts, isMacWindow, useShortcuts } from "./keys"
+import { enableShortcuts, useShortcuts } from "./keys"
 
 export const viewIds = [
   "markets",
@@ -38,11 +36,10 @@ export const viewIds = [
   "journal",
 ]
 // Opening a workspace copies the browser session, never a token in the URL.
-// The app intercepts this same local navigation in its WebKit delegate.
-function openWorkspace(id: string, native: boolean) {
+function openWorkspace(id: string) {
   const next = window.open("/?view=" + id, "_blank")
   if (next) next.opener = null
-  return !!next || native
+  return !!next
 }
 
 const entries = [
@@ -90,36 +87,10 @@ export function Navigation({
   const [narrow, setNarrow] = useState(() => matchMedia("(max-width: 1260px)").matches)
   const [guide, help] = useState(false)
   const singles = useShortcuts()
-  const native = isMacWindow()
   const modifier = /mac|iphone|ipad/i.test(navigator.platform) ? "⌘" : "Ctrl"
   const [more, showMore] = useState(false)
   const MoreIcon = pages.indexOf(page) >= 4 ? entries[pages.indexOf(page)][0] : Ellipsis
   const unread = data.alerts.filter((a) => !a.seen).length
-  const rise = useRise()
-  useEffect(() => {
-    if (!appKit) return
-    sendDesktop({
-      kind: "workspace",
-      page: pages.indexOf(page),
-      ordinary: ordinary ?? "",
-      unread,
-      dark,
-      rise,
-      factors,
-      showStudies: !!showStudies,
-    })
-  }, [page, ordinary, unread, dark, rise, factors, showStudies])
-  useDesktopAction(true, ({ action }) => {
-    if (action === "mode") switchDesk()
-    if (action === "theme") toggleTheme()
-    if (ordinary) {
-      if (action === "overview" || action === "compare") everyday(action)
-      if (action === "factors" && showStudies) selectStudy(!factors)
-    } else {
-      if (action === "alerts") open({ name: "alerts" })
-      if (action === "keys") help(true)
-    }
-  })
   useEffect(() => {
     const rail = matchMedia("(max-width: 1260px)")
     const narrowChanged = () => setNarrow(rail.matches)
@@ -211,7 +182,7 @@ export function Navigation({
     </div>
   )
   if (ordinary)
-    return appKit ? null : (
+    return (
       <header className="rail qa-normal-rail">
         {identity}
         {showStudies && (
@@ -250,22 +221,7 @@ export function Navigation({
         <Modal title="键盘快捷键" onDismiss={() => help(false)}>
           <div className="shortcut-list">
             <h3>窗口与导航</h3>
-            <Shortcut
-              label={appKit ? "在新标签页打开标的" : "在新标签页打开页面"}
-              keys={[modifier, "点按"]}
-            />
-            {native && (
-              <>
-                <Shortcut label="新建工作台窗口" keys={["⌘", "N"]} />
-                <Shortcut label="新建标签页" keys={["⌘", "T"]} />
-                <Shortcut label="切换证券或策略列表" keys={["⌃", "⌘", "S"]} />
-                <Shortcut label="搜索证券" keys={["⌥", "⌘", "F"]} />
-                <Shortcut label="后退与前进" keys={["⌘", "[ / ]"]} />
-                <Shortcut label="切换工作区" keys={["⌘", "1–8"]} />
-                <Shortcut label="设置与备份" keys={["⌘", ","]} />
-                <Shortcut label="关闭当前窗口" keys={["⌘", "W"]} />
-              </>
-            )}
+            <Shortcut label="在新标签页打开页面" keys={[modifier, "点按"]} />
             <h3>搜索与浏览</h3>
             <Shortcut label="搜索标的或前往页面" keys={[modifier, "Shift", "K"]} />
             <Shortcut label="行情页聚焦搜索框，其他页面打开搜索" keys={[modifier, "K"]} />
@@ -287,82 +243,71 @@ export function Navigation({
             <p>仅在输入框、下拉菜单和弹窗外生效。</p>
             <div data-enabled={singles}>
               <Shortcut label="搜索标的或页面" keys={["/"]} />
-              <Shortcut label={native ? "显示或隐藏边栏" : "切换导航文字长度（宽窗口）"} keys={["["]} />
+              <Shortcut label="切换导航文字长度（宽窗口）" keys={["["]} />
               <Shortcut label="切换右侧预览或参数栏" keys={["]"]} />
               <Shortcut label="打开本页说明" keys={["?"]} />
             </div>
           </div>
         </Modal>
       )}
-      {!appKit && (
-        <header className={"rail pro-rail" + (small || narrow ? " compact" : "")}>
-          <div className="rail-head">
-            {identity}
-            <button
-              className="rail-fold"
-              aria-label={small ? "展开导航文字" : "精简导航文字"}
-              title={small ? "展开导航文字" : "精简导航文字"}
-              aria-expanded={!small}
-              aria-keyshortcuts={singles ? "[" : undefined}
-              onClick={() => {
-                localStorage.setItem("qa-compact", small ? "no" : "yes")
-                collapse(!small)
-              }}
-            >
-              <PanelTop />
-            </button>
-          </div>
-          {search}
-          <nav aria-label="工作台">
-            {pages.map((item, i) => {
-              const [Icon, short] = entries[i]
-              return (
-                <div className={"nav-item" + (i >= 4 ? " secondary" : "")} key={item}>
-                  <button
-                    aria-label={item}
-                    title={
-                      item +
-                      (native ? "  ⌘" + (i + 1) : "") +
-                      " · " +
-                      modifier +
-                      " 点按在新" +
-                      (native ? "窗口" : "标签页") +
-                      "打开"
-                    }
-                    aria-keyshortcuts={native ? "Meta+" + (i + 1) : undefined}
-                    aria-current={page === item ? "page" : undefined}
-                    onClick={(event) => {
-                      if ((event.metaKey || event.ctrlKey) && openWorkspace(viewIds[i], native)) return
-                      visit(item)
-                    }}
-                    onAuxClick={(event) => {
-                      if (event.button === 1) openWorkspace(viewIds[i], native)
-                    }}
-                  >
-                    <Icon />
-                    <span>{item}</span>
-                    <span className="mini">{short}</span>
-                    {item === "投资研究" && running && <i className="active-task" />}
-                  </button>
-                </div>
-              )
-            })}
-            <button
-              className="nav-more"
-              aria-label="更多页面"
-              aria-haspopup="dialog"
-              aria-expanded={more}
-              aria-current={pages.indexOf(page) >= 4 ? "page" : undefined}
-              onClick={() => showMore(true)}
-            >
-              <MoreIcon />
-              <span>更多</span>
-            </button>
-          </nav>
-          {mode}
-          {tools}
-        </header>
-      )}
+      <header className={"rail pro-rail" + (small || narrow ? " compact" : "")}>
+        <div className="rail-head">
+          {identity}
+          <button
+            className="rail-fold"
+            aria-label={small ? "展开导航文字" : "精简导航文字"}
+            title={small ? "展开导航文字" : "精简导航文字"}
+            aria-expanded={!small}
+            aria-keyshortcuts={singles ? "[" : undefined}
+            onClick={() => {
+              localStorage.setItem("qa-compact", small ? "no" : "yes")
+              collapse(!small)
+            }}
+          >
+            <PanelTop />
+          </button>
+        </div>
+        {search}
+        <nav aria-label="工作台">
+          {pages.map((item, i) => {
+            const [Icon, short] = entries[i]
+            return (
+              <div className={"nav-item" + (i >= 4 ? " secondary" : "")} key={item}>
+                <button
+                  aria-label={item}
+                  title={item + " · " + modifier + " 点按在新标签页打开"}
+                  aria-current={page === item ? "page" : undefined}
+                  onClick={(event) => {
+                    if ((event.metaKey || event.ctrlKey) && openWorkspace(viewIds[i])) return
+                    visit(item)
+                  }}
+                  onAuxClick={(event) => {
+                    if (event.button === 1) openWorkspace(viewIds[i])
+                  }}
+                >
+                  <Icon />
+                  <span>{item}</span>
+                  <span className="mini">{short}</span>
+                  {item === "投资研究" && running && <i className="active-task" />}
+                </button>
+              </div>
+            )
+          })}
+          <button
+            className="nav-more"
+            aria-label="更多页面"
+            aria-haspopup="dialog"
+            aria-expanded={more}
+            aria-current={pages.indexOf(page) >= 4 ? "page" : undefined}
+            onClick={() => showMore(true)}
+          >
+            <MoreIcon />
+            <span>更多</span>
+          </button>
+        </nav>
+        {mode}
+        {tools}
+      </header>
       {more && (
         <Modal title="更多页面" onDismiss={() => showMore(false)}>
           <div className="nav-sheet">

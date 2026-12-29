@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { ArrowDown, ArrowUp, Check, ChevronRight, Filter, Plus, Search, X } from "lucide-react"
 import { Button, IconButton, Modal } from "../ui"
-import { fmt } from "../data"
+import { fmt } from "../core/format"
 import {
   controls,
   type Control,

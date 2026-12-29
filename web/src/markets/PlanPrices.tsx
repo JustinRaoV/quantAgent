@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { api, listedTicker, type Plan } from "../data"
+import { api } from "../core/http"
+import { listedTicker, type Plan } from "../data"
 import { External, Hint } from "../ui"
 import { noticeUrl, sign, stamp, tone, type Board } from "./model"
 

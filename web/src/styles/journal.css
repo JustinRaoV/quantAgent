@@ -1,0 +1,279 @@
+/* Research & decision journal */
+.research-grid,
+.journal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  align-items: start;
+  gap: 20px;
+}
+.workspace {
+  padding: 30px;
+  min-height: 520px;
+}
+.side-panel {
+  padding: 22px;
+}
+.side-panel h2 {
+  font-size: 16px;
+  margin-bottom: 15px;
+}
+.side-panel h2 svg,
+.note .row > svg {
+  color: var(--brand);
+}
+.side-panel p {
+  margin: 6px 0;
+  line-height: 1.8;
+}
+.side-panel > .button {
+  margin-top: 6px;
+}
+.task-row + .task-row {
+  border-top: 1px solid var(--border);
+  padding-top: 13px;
+  margin-top: 12px;
+}
+.task-row small {
+  margin: 3px 0 5px;
+}
+.task-row .icon-button {
+  height: 28px;
+  width: 28px;
+}
+.task-row .icon-button svg {
+  width: 15px;
+  height: 15px;
+}
+.runs {
+  max-height: 580px;
+  overflow: auto;
+  margin-inline: -10px;
+}
+.runs button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 11px 10px;
+  border-radius: 8px;
+}
+.runs button:hover {
+  background: var(--soft);
+}
+.runs button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--brand);
+}
+.runs button span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.runs button small {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.research-heading h2 {
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.research-heading h2 svg {
+  color: var(--brand);
+  width: 21px;
+  height: 21px;
+}
+.research-heading p {
+  font-size: 13px;
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+.composer {
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  box-shadow: 0 3px 10px #295d5210;
+  padding: 18px 20px;
+}
+.composer:focus-within {
+  box-shadow: 0 0 0 3px var(--focus);
+  border-color: var(--highlight);
+}
+.composer textarea,
+.composer textarea:focus {
+  border: none;
+  box-shadow: none;
+  outline: 0;
+  padding: 0;
+  resize: vertical;
+  font-size: 15px;
+  line-height: 1.75;
+}
+.composer textarea::placeholder {
+  font-size: 14px;
+}
+.symbols {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.symbols select {
+  width: auto;
+  max-width: 75%;
+  background: var(--soft);
+  border: 0;
+  font-size: 13px;
+  color: var(--text);
+  padding-right: 5px;
+}
+.symbol {
+  font-size: 12px;
+  font-weight: 550;
+  padding: 5px 8px;
+  border-radius: 6px;
+  gap: 6px;
+  background: var(--tint);
+  color: var(--brand);
+  min-height: 31px;
+}
+.symbol svg {
+  width: 13px;
+  height: 13px;
+}
+.composer .check {
+  color: var(--text);
+}
+.model-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  align-self: center;
+  margin-top: 9px;
+  text-align: center;
+}
+.model-name svg {
+  height: 15px;
+  width: 15px;
+  color: var(--brand);
+}
+.report h2 {
+  font-size: 21px;
+  white-space: pre-wrap;
+}
+.etf-prompts {
+  gap: 7px;
+}
+.etf-prompts .button {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 5px 9px;
+}
+.follow-up {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.steps {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 12px 15px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 13px;
+}
+.step small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.step svg {
+  color: var(--brand);
+  width: 15px;
+  height: 15px;
+}
+.interpretations {
+  display: grid;
+  gap: 17px;
+  margin-block: 5px 12px;
+}
+.interpretations h3 {
+  margin-bottom: 6px;
+}
+.interpretations p {
+  font-size: 15px;
+  line-height: 1.85;
+}
+.cite,
+.fact > span {
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 580;
+  padding: 3px 6px;
+  background: var(--tint);
+  color: var(--brand);
+  border-radius: 5px;
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: 0.1em;
+}
+.cite:hover {
+  background: var(--selection);
+}
+.sources h3 {
+  padding-bottom: 10px;
+}
+.fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--faint);
+}
+.fact > span {
+  flex-shrink: 0;
+}
+.fact.flag > span {
+  color: var(--amber);
+  background: var(--warn-bg);
+}
+.fact p {
+  line-height: 1.7;
+}
+.fact small {
+  margin-top: 5px;
+}
+.fact:focus {
+  background: var(--tint);
+  outline: 3px solid var(--highlight);
+  border-radius: 5px;
+}
+.note {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 13px;
+  padding: 22px 24px;
+  border-top: 1px solid var(--faint);
+}
+.note > .row,
+.note > .hint {
+  width: 100%;
+}
+.note > .actions {
+  align-self: flex-end;
+}
+.note > p {
+  line-height: 1.8;
+}
+.note .button {
+  font-size: 13px;
+  min-height: 31px;
+  padding-block: 6px;
+}
+.note > .row small {
+  white-space: nowrap;
+}

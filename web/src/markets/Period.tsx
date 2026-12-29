@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { fmt, pct, color } from "../data"
+import { fmt, pct, color } from "../core/format"
 import { Modal } from "../ui"
 import { sign, tone, type Detail } from "./model"
 import { period } from "./periodStats"

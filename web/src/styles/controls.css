@@ -1,0 +1,83 @@
+/* Only shorten data rows. Keep controls, heatmaps and inputs usable. */
+:root[data-density="compact"]
+  :is(.table-wrap, .aa-table, .m-table, .sc-matrix, .cy-scroll, .eq-table, .fl-table, .os-matrix, .os-grid)
+  tbody
+  tr
+  > :is(td, th) {
+  padding-block: 5px;
+}
+:root[data-density="compact"] .sc-table tbody tr > :is(td, th) {
+  padding-block: 2px;
+  --sc-row: 36px;
+}
+@media (pointer: fine) {
+  :where(.button.solid, .button.soft, .rail button, .icon-button):active:not(:disabled) {
+    scale: 0.975;
+  }
+}
+@media (max-width: 619px) {
+  /* iPhone Safari zooms a page on focus if the type is smaller than 16px. */
+  html body :is(input:not([type="checkbox"], [type="file"], [type="radio"], [type="range"]), textarea):focus {
+    font-size: max(16px, 1em);
+  }
+}
+
+.action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--chrome-shadow);
+  border-radius: 28px;
+}
+.action-group .icon-button,
+.icon-button.actions-more {
+  color: var(--text);
+  width: 34px;
+  height: 34px;
+}
+.action-group .icon-button:is(:hover, :focus-visible) {
+  color: var(--brand);
+  background: var(--tint);
+}
+.icon-button.actions-more {
+  background: var(--surface);
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  box-shadow: var(--chrome-shadow);
+}
+.action-sheet {
+  display: grid;
+  border-radius: 16px;
+  background: var(--soft);
+  padding: 4px 12px;
+}
+.action-sheet .button,
+.action-sheet .icon-button {
+  height: auto;
+  min-height: 48px;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 15px;
+  gap: 12px;
+  background: none;
+  justify-content: flex-start;
+  box-shadow: none;
+  padding: 6px 4px;
+}
+.action-sheet button + button {
+  border-top: 1px solid var(--border);
+}
+.action-sheet svg.lucide {
+  color: var(--brand);
+  width: 20px;
+  height: 20px;
+}
+.action-sheet .icon-button::after {
+  content: attr(aria-label);
+}

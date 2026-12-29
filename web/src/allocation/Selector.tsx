@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Check, ChevronDown, Search } from "lucide-react"
 import { Modal } from "../ui"
-import { pct } from "../data"
+import { pct } from "../core/format"
 import { cadence, cycles, gain, groups, label, spans, type Recorded, type Span } from "./model"
 
 export const simpleChoices = [

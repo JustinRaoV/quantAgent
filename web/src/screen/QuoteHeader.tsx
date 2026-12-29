@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, GitCompareArrows, ListFilter, Plus, Star, X } from "lucide-react"
-import { color } from "../data"
+import { color } from "../core/format"
 import { Button, IconButton } from "../ui"
 import { stamp, tone } from "../markets/model"
 import type { InspectProps } from "./Detail"

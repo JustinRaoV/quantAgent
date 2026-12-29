@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { Bot, Download } from "lucide-react"
-import { api, color, err, pct } from "../data"
+import { api, err } from "../core/http"
+import { color, pct } from "../core/format"
 import { Button, ErrorLine, External, Hint, Modal, useAction, useDesk } from "../ui"
 import { stamp, type Item } from "./model"
 import { encode, saveCsv } from "../csv"

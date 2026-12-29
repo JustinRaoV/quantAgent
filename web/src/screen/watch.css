@@ -80,14 +80,20 @@
   height: 30px;
   width: 30px;
   flex: none;
+  border-radius: 8px;
 }
 .watch-scope label:hover {
   background: var(--hover);
-  border-radius: 8px;
 }
 .watch-scope label:focus-within {
   outline: 2px solid var(--focus-ring);
-  border-radius: 8px;
+}
+.watch-scope label select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
 }
 .watch-scope > select {
   height: 30px;
@@ -101,12 +107,18 @@
   cursor: pointer;
   text-overflow: ellipsis;
 }
-.watch-scope label select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-  width: 100%;
+.watch-scope > .quote-metric {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: auto;
+  flex: none;
+  width: 84px;
+}
+.watch-scope > select:first-child {
+  min-width: 0;
+  width: auto;
+  flex: 1;
 }
 .watch-list {
   min-height: 0;
@@ -145,7 +157,13 @@
   background: var(--border);
 }
 .watch-row[aria-selected="true"] {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  background: color-mix(in srgb, var(--selection) 62%, var(--surface));
+}
+.watch-row[aria-selected="true"] > span:first-child b {
+  color: var(--brand-strong);
+}
+.watch-row[aria-selected="true"] small:not(.positive, .negative) {
+  color: var(--text);
 }
 .watch-row[aria-selected="true"]:after,
 .watch-row:has(+ .watch-row[aria-selected="true"]):after {
@@ -209,12 +227,8 @@
   --movement: var(--down);
 }
 .watch-row small:is(.positive, .negative) {
-  color: white;
-  background: color-mix(in srgb, var(--movement) 94%, black);
-}
-:root[data-theme="dark"] .watch-row small:is(.positive, .negative) {
-  color: #111318;
-  background: var(--movement);
+  color: color-mix(in srgb, var(--movement) 90%, var(--ink));
+  background: color-mix(in srgb, var(--movement) 10%, var(--surface));
 }
 .watch-sidebar footer {
   font-size: 11.5px;
@@ -553,13 +567,6 @@
 .watch-empty button {
   margin: 20px 6px;
 }
-html[data-appkit] .watch {
-  grid-template-columns: minmax(0, 1fr);
-  --watch-head: 0px;
-}
-html[data-appkit] .content:has(> div:not([hidden]) .sc-hub > div:not([hidden]) > .watch) {
-  padding: 0;
-}
 .watch-main {
   container: quote / inline-size;
 }
@@ -647,7 +654,7 @@ html[data-appkit] .content:has(> div:not([hidden]) .sc-hub > div:not([hidden]) >
   }
 }
 @media (max-width: 807px) {
-  html:not([data-appkit]) .watch {
+  html .watch {
     display: block;
     height: auto;
     min-height: 0;
@@ -662,10 +669,10 @@ html[data-appkit] .content:has(> div:not([hidden]) .sc-hub > div:not([hidden]) >
   .watch-sidebar footer {
     display: none;
   }
-  html:not([data-appkit]) .watch-scroll {
+  html .watch-scroll {
     overflow: visible;
   }
-  html:not([data-appkit]) .watch-main {
+  html .watch-main {
     display: block;
   }
 }

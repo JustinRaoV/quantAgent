@@ -3105,12 +3105,3 @@ body:has(.content > :not([hidden]) .sc-hub > :not([hidden]) .sc-tray) .toast {
     height: calc(100dvh - 63px);
   }
 }
-html[data-appkit] .sc-hub .sc-page {
-  height: 100dvh;
-  --top: 0px;
-}
-@media (max-width: 899px) {
-  html[data-appkit] .sc-hub .sc-page {
-    height: auto;
-  }
-}

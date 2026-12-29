@@ -22,7 +22,7 @@ def no_remote_market(event, args):
 
 def stop(_signum, _frame):
     # Uvicorn propagates the original signal after shutting down. Unwind the
-    # temporary directory on termination from the native window as well.
+    # temporary directory when the preview server exits.
     raise SystemExit(0)
 
 
@@ -40,8 +40,8 @@ def run(sample: bool, no_open: bool, print_url: bool):
             QUANTAGENT_LOCAL_MODEL="",
         )
         # Load the application only after selecting the new private directories.
-        from quantagent.__main__ import serve
         from quantagent.db import Database, save_setting
+        from quantagent.server import serve
 
         subprocess.run(
             ["npm", "run", "build", "--", "--outDir", str(site), "--emptyOutDir"],
@@ -66,13 +66,9 @@ def main():
     p = argparse.ArgumentParser(prog="./dev", description="临时开发环境，不加载个人账本或模型。")
     p.add_argument("--sample", action="store_true", help="使用离线合成行情")
     window = p.add_mutually_exclusive_group()
-    window.add_argument("--mac", action="store_true", help="构建并运行隔离的原生 Mac 窗口")
     window.add_argument("--no-open", action="store_true", help="仅启动服务")
     window.add_argument("--print-url", action="store_true", help="在终端显示私人启动链接")
     args = p.parse_args()
-    if args.mac:
-        os.environ["QA_DEVELOP_MARKET"] = "sample" if args.sample else "empty"
-        os.execl(str(ROOT / "macos/build"), "macos/build", "--preview")
     signal.signal(signal.SIGTERM, stop)
     run(args.sample, args.no_open, args.print_url)
 

@@ -6,23 +6,27 @@ import "./desk.css"
 import "./workspace.css"
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { LoaderCircle, CheckCircle2, LockKeyhole } from "lucide-react"
+import { LoaderCircle, CheckCircle2 } from "lucide-react"
 import { Navigation, viewIds, type SimpleView } from "./Navigation"
 import type { ResearchDraft } from "./research"
 import { Finder } from "./Finder"
-import { isMacWindow, singleKey } from "./keys"
-import { appKit, sendDesktop } from "./desktop"
+import { singleKey } from "./keys"
 import { endStudy, studyQuery, useTopic } from "./studyRoute"
 import type { StudyLaunch, StudyView } from "./optimize/model"
-import mark from "./mark.svg"
-import { acceptSession, active, api, err, Locked, type Data, type Query } from "./data"
-import { Context, pages, Button, type Page, type Panel } from "./ui"
-import { Monthly, MonthPanel } from "./monthly"
-import { Ledger, LedgerPanel } from "./ledger"
-import { Journal, GeneralPanel } from "./journal"
+import { Access } from "./app/Access"
+import { acceptSession, api, err, lockSession, Locked } from "./core/http"
+import { active, type Data, type Query } from "./data"
+import { Context, pages, Button, type Page } from "./ui"
+import type { Panel, Dialog } from "./app/panels"
 import type { MarketRequest } from "./markets/Markets"
 
 acceptSession()
+const Monthly = lazy(() => import("./plans/Monthly").then((m) => ({ default: m.Monthly })))
+const MonthPanel = lazy(() => import("./plans/Panel").then((m) => ({ default: m.MonthPanel })))
+const Ledger = lazy(() => import("./ledger/Ledger").then((m) => ({ default: m.Ledger })))
+const LedgerPanel = lazy(() => import("./ledger/Panel").then((m) => ({ default: m.LedgerPanel })))
+const Journal = lazy(() => import("./journal").then((m) => ({ default: m.Journal })))
+const GeneralPanel = lazy(() => import("./journal").then((m) => ({ default: m.GeneralPanel })))
 const MarketHub = lazy(() => import("./screen/Hub").then((m) => ({ default: m.MarketHub })))
 const Everyday = lazy(() => import("./Everyday"))
 const Research = lazy(() => import("./research").then((m) => ({ default: m.Research })))
@@ -130,14 +134,6 @@ function App() {
         return
       const shortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k"
       const key = singleKey(event)
-      if (appKit && (key === "[" || key === "?")) {
-        event.preventDefault()
-        if (!event.repeat) {
-          if (key === "[") sendDesktop({ kind: "toggle" })
-          else window.dispatchEvent(new CustomEvent("qa:action", { detail: { action: "keys", value: "" } }))
-        }
-        return
-      }
       const target =
         key === "[" ? ".rail-fold" : key === "]" ? "[data-inspector]" : key === "?" ? ".shortcut-help" : ""
       if (target) {
@@ -157,31 +153,17 @@ function App() {
     window.addEventListener("keydown", key)
     return () => window.removeEventListener("keydown", key)
   })
-  // The optional AppKit menu only navigates. It never submits forms, sends
-  // research questions or grants access to a data provider.
-  useEffect(() => {
-    const command = (event: Event) => {
-      const id: unknown = (event as CustomEvent).detail
-      if (
-        !data ||
-        locked ||
-        typeof id !== "number" ||
-        !Number.isInteger(id) ||
-        id < 0 ||
-        id > 9 ||
-        document.querySelector("dialog[open]")
-      )
-        return
-      const target = pages[id]
-      if (simple) expert(target || "行情与估值")
-      else if (target) visit(target)
-      if (id === 8) setPanel({ name: "settings" })
-      if (id === 9) find(true)
-    }
-    window.addEventListener("qa:desktop", command)
-    return () => window.removeEventListener("qa:desktop", command)
-  })
   const selected = useRef(sessionStorage.getItem("qa-strategy") || "main")
+  const lock = useCallback(() => {
+    requestId.current++
+    lockSession()
+    setLocked(true)
+    setData(null)
+    setPanel(null)
+    openLab(undefined)
+    find(false)
+    setNotice("")
+  }, [])
   const refresh = useCallback(async () => {
     const id = ++requestId.current
     try {
@@ -195,14 +177,19 @@ function App() {
       setLocked(false)
     } catch (e) {
       if (id !== requestId.current) return
-      if (e instanceof Locked) {
-        setLocked(true)
-        sendDesktop({ kind: "lock" })
-        setData(null)
-        setPanel(null)
-      } else setProblem("暂时无法连接本机服务。请确认 QuantAgent 仍在运行。")
+      if (e instanceof Locked) lock()
+      else setProblem("暂时无法连接本机服务。请确认 QuantAgent 仍在运行。")
     }
-  }, [])
+  }, [lock])
+  const [accessAttempt, setAccessAttempt] = useState(0)
+  const unlocked = !!data
+  useEffect(() => {
+    const onLink = () => {
+      if (acceptSession(unlocked)) void refresh().then(() => setAccessAttempt((n) => n + 1))
+    }
+    window.addEventListener("hashchange", onLink)
+    return () => window.removeEventListener("hashchange", onLink)
+  }, [unlocked, refresh])
   const running = data?.runs.some((r) => active(r.state))
   useEffect(() => {
     void refresh()
@@ -220,10 +207,9 @@ function App() {
     }
   }, [running, locked, refresh])
   useEffect(() => {
-    if (notice) {
-      const id = setTimeout(() => setNotice(""), 3800)
-      return () => clearTimeout(id)
-    }
+    if (!notice) return
+    const id = setTimeout(() => setNotice(""), 3800)
+    return () => clearTimeout(id)
   }, [notice])
   useEffect(() => {
     const pop = () => {
@@ -326,36 +312,11 @@ function App() {
     viewRun(res.id)
     await refresh()
   }
-  if (!data)
-    return (
-      <main className="lock-screen">
-        <img src={mark} alt="" width="50" />
-        <h1>QuantAgent</h1>
-        {locked ? (
-          <>
-            <LockKeyhole />
-            <h2>请从本机启动器进入</h2>
-            <p>
-              {isMacWindow()
-                ? "请按 ⌘Q 退出 QuantAgent，然后重新打开应用。"
-                : "在项目里打开 QuantAgent.app，或双击「启动.command」在浏览器使用。"}
-              <br />
-              直接访问网址无法读取你的个人账本。
-            </p>
-          </>
-        ) : problem ? (
-          <>
-            <p>{problem}</p>
-            <Button onClick={() => void refresh()}>重试</Button>
-          </>
-        ) : (
-          <LoaderCircle aria-label="正在读取本地账本" className="spin" />
-        )}
-      </main>
-    )
+  if (!data) return <Access key={accessAttempt} locked={locked} problem={problem} refresh={refresh} />
   const { status } = data
   const ctx = {
     data,
+    lock,
     refresh,
     open: setPanel,
     close: () => setPanel(null),
@@ -455,11 +416,11 @@ function App() {
         </div>
         <ResearchDesk visible={!simple && page === "投资研究"} />
         {!simple && (
-          <>
+          <Suspense fallback={<LoaderCircle className="spin" aria-label="加载工作区" />}>
             {page === "月度调仓" && <Monthly key={data.strategy.id} />}
             {page === "账户持仓" && <Ledger />}
             {page === "投资记录" && <Journal />}
-          </>
+          </Suspense>
         )}
       </main>
       {panel &&
@@ -479,7 +440,7 @@ function App() {
     </Context.Provider>
   )
 }
-function Popup({ panel }: { panel: Exclude<Panel, { name: "revisit" | "equitySeed" | "allocationJoin" }> }) {
+function Popup({ panel }: { panel: Dialog }) {
   switch (panel.name) {
     case "references":
       return <References initial={panel.reference} />

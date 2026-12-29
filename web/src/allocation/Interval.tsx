@@ -1,5 +1,5 @@
 import { CalendarRange, X } from "lucide-react"
-import { fmt } from "../data"
+import { fmt } from "../core/format"
 import { diff, gain, type Path } from "./model"
 
 export type Bounds = [number, number]

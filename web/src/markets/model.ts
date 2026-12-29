@@ -1,16 +1,17 @@
-import { fmt, pct, type ETFExperiment } from "../data"
+import { fmt, pct } from "../core/format"
+import { type ETFExperiment } from "../data"
 import { distribute, initial, yearsAgo, type Source } from "../lab/model"
 
-export interface Observation {
+interface Observation {
   day: string
   value: string
 }
-export interface Dividend {
+interface Dividend {
   ex: string
   pay: string
   cash: string
 }
-export interface Distribution {
+interface Distribution {
   start: string
   end: string
   close: string
@@ -28,7 +29,7 @@ export interface Notice {
   title: string
   code: string
 }
-export interface Premium {
+interface Premium {
   day: string
   close: string
   nav: string
@@ -41,7 +42,7 @@ export interface Premium {
   median: number
   rank: number | null
 }
-export interface Reference {
+interface Reference {
   key: string
   day: string
   fetched: string
@@ -54,7 +55,7 @@ export interface Reference {
   five: string | null
   ten: string | null
 }
-export interface Profile {
+interface Profile {
   full: string
   kind: string
   manager: string

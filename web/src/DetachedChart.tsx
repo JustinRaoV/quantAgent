@@ -1,39 +1,106 @@
 import { PanelsTopLeft } from "lucide-react"
-import { appKit, sendDesktop } from "./desktop"
+import { useMemo, useState } from "react"
+import { createRoot } from "react-dom/client"
+import { color } from "./core/format"
+import { useDesk } from "./ui"
+import { Interactive } from "./markets/Interactive"
+import type { Zoom } from "./markets/plot"
+import "./markets/markets.css"
 import type { Point } from "./lab/model"
 import type { Plot } from "./markets/plot"
 
-type Series = {
-  name: string
-  values: (number | null)[]
-  digits: number
-  dotted?: boolean
-}
-export type ChartSnapshot = {
-  title: string
-  note: string
-  days: string[]
-  scale: "price" | "percent" | "bp" | "yuan"
-  compounded?: boolean
-  lines: Series[]
-  volume?: (number | null)[]
-  volumeUnit?: "股" | "份"
-  estimated?: boolean[]
-  ohl?: [number, number, number][]
+type Series = Omit<Plot["lines"][number], "stroke"> & { stroke?: string }
+type ChartSnapshot = Omit<Plot, "lines"> & { title: string; candles?: boolean; lines: Series[] }
+
+function Snapshot({ data, close }: { data: ChartSnapshot; close: () => void }) {
+  const [zoom, focus] = useState<Zoom | null>(null)
+  const view = useMemo<Plot>(() => {
+    const i = zoom ? data.days.indexOf(zoom.first) : 0
+    const j = zoom ? data.days.indexOf(zoom.last) + 1 : data.days.length
+    return {
+      ...data,
+      days: data.days.slice(i, j),
+      bars: data.bars?.slice(i, j),
+      lines: data.lines.map((line, k) => ({
+        ...line,
+        stroke: line.stroke ?? color(k),
+        values: line.values.slice(i, j),
+      })),
+    }
+  }, [data, zoom])
+  return (
+    <main className="snapshot-window market">
+      <header>
+        <h1>{data.title}</h1>
+        {zoom && (
+          <button type="button" onClick={() => focus(null)}>
+            完整区间
+          </button>
+        )}
+        <button type="button" onClick={close}>
+          关闭快照
+        </button>
+      </header>
+      <p>
+        {data.note} · {view.days[0]} 至 {view.days.at(-1)}
+      </p>
+      <Interactive data={view} candles={!!data.candles} zoom={focus} tall reader reset={() => focus(null)} />
+      <footer>
+        打开时的快照 · 不自动更新<span>拖动量取区间，回车放大，双击复原</span>
+      </footer>
+    </main>
+  )
 }
 
-// Send only the visible, already-computed series on an explicit click.
-// No URLs, account details, live subscriptions or background data requests.
+// The empty document holds only the computed series. Cut its opener and
+// discard the browser's copy of sessionStorage before rendering anything.
+function openChart(data: ChartSnapshot) {
+  const child = window.open("", "_blank", "popup,width=920,height=640")
+  if (!child) return false
+  try {
+    child.opener = null
+    child.sessionStorage.clear()
+    const page = child.document
+    page.title = data.title + " · QuantAgent"
+    page.documentElement.lang = "zh-CN"
+    Object.assign(page.documentElement.dataset, document.documentElement.dataset)
+    document.querySelectorAll('link[rel="stylesheet"],style').forEach((node) => {
+      const style = node.cloneNode(true) as HTMLElement
+      if (node instanceof HTMLLinkElement) style.setAttribute("href", node.href)
+      page.head.append(style)
+    })
+    const root = createRoot(page.body.appendChild(page.createElement("div")))
+    const close = () => child.close()
+    const clean = () => {
+      window.removeEventListener("pagehide", close)
+      window.removeEventListener("qa:locked", close)
+      root.unmount()
+    }
+    window.addEventListener("pagehide", close)
+    window.addEventListener("qa:locked", close)
+    child.addEventListener("pagehide", clean, { once: true })
+    root.render(<Snapshot data={data} close={close} />)
+    return true
+  } catch {
+    child.close()
+    return false
+  }
+}
+
 export function Detach({ snapshot, disabled }: { snapshot: () => ChartSnapshot; disabled?: boolean }) {
-  if (!appKit) return null
+  const { notify } = useDesk()
   return (
     <button
       type="button"
       className="chart-size chart-detach"
       aria-label="在独立窗口查看图表"
-      title="在独立窗口查看此时的图表，可与工作台并排"
+      title="在独立窗口保留此刻的图表"
       disabled={disabled}
-      onClick={() => sendDesktop({ kind: "chart", ...snapshot() })}
+      onClick={() => {
+        const data = snapshot()
+        if (!data.days.length || !data.lines.length) return notify("当前没有可查看的图表")
+        if (!openChart(data)) notify("无法打开快照，请允许浏览器为此网站打开弹出窗口。")
+      }}
     >
       <PanelsTopLeft />
     </button>
@@ -41,32 +108,7 @@ export function Detach({ snapshot, disabled }: { snapshot: () => ChartSnapshot; 
 }
 
 export function quoteSnapshot(plot: Plot, title: string, candles: boolean): ChartSnapshot {
-  if (!["price", "percent", "bp"].includes(plot.scale)) throw Error("不支持此图的单位")
-  const bars = plot.bars
-  return {
-    title,
-    note: plot.note || "",
-    days: plot.days,
-    scale: plot.scale as ChartSnapshot["scale"],
-    compounded: !!plot.compounded,
-    lines: plot.lines.map(({ name, values, digits, dotted }) => ({ name, values, digits, dotted: !!dotted })),
-    ...(bars
-      ? {
-          volume: bars.map((b) => (b.volume == null ? null : Number(b.volume))),
-          volumeUnit: plot.volumeUnit ?? "份",
-          estimated: bars.map((b) => !!b.approx_volume),
-          ...(candles
-            ? {
-                ohl: bars.map((b): [number, number, number] => [
-                  Number(b.open),
-                  Number(b.high),
-                  Number(b.low),
-                ]),
-              }
-            : {}),
-        }
-      : {}),
-  }
+  return { ...plot, title, candles }
 }
 
 export function backtestSnapshot(

@@ -1,4 +1,6 @@
-import { fmt, money, pct, saveBlob, type Config, type Data, type Decimal, type RuleMode } from "../data"
+import { fmt, money, pct } from "../core/format"
+import { saveBlob } from "../core/http"
+import { type Config, type Data, type Decimal, type RuleMode } from "../data"
 import { encode, saveCsv } from "../csv"
 
 export type Mode = "hold" | RuleMode | "ma" | "momentum"
@@ -83,7 +85,7 @@ export interface Metrics {
   trade_count: number
   trade_cost: string
 }
-export interface Trade {
+interface Trade {
   day: string
   signal_day: string | null
   placed: string
@@ -225,7 +227,7 @@ export const tickers: Record<string, string> = {
 export function label(symbol: string, sources: Fund[] = []) {
   return tickers[symbol] ?? sources.find((s) => s.symbol === symbol)?.name ?? symbol.slice(0, 6)
 }
-export function equal(index: number, n: number) {
+function equal(index: number, n: number) {
   return (Math.floor(10000 / n) + (index < 10000 % n ? 1 : 0)) / 100
 }
 export function distribute<T extends { weight: Decimal | null }>(items: T[]): T[] {

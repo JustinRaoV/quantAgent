@@ -2,7 +2,7 @@ import { Detach, backtestSnapshot } from "../DetachedChart"
 import { useChartWindow } from "../ChartWindow"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { ChevronDown, X } from "lucide-react"
-import { fmt, money, pct } from "../data"
+import { fmt, money, pct } from "../core/format"
 import { Button, IconButton } from "../ui"
 import { label, type Result, type Snapshot } from "./model"
 

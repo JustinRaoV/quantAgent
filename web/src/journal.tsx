@@ -1,3 +1,5 @@
+import type { JournalDialog } from "./app/panels"
+import { AccessSettings } from "./app/AccessSettings"
 import { useInspector } from "./Inspector"
 import { useEffect, useState } from "react"
 import {
@@ -21,7 +23,9 @@ import {
   ShieldCheck,
   Target,
 } from "lucide-react"
-import { api, download, err, form, money, pct, time, type Note } from "./data"
+import { api, download, err } from "./core/http"
+import { form, money, pct, time } from "./core/format"
+import { type Note } from "./data"
 import {
   Amount,
   Button,
@@ -36,9 +40,8 @@ import {
   Submit,
   useAction,
   useDesk,
-  type Panel,
 } from "./ui"
-import { HistoryList } from "./monthly"
+import { HistoryList } from "./plans/History"
 import {
   currentDensity,
   currentRise,
@@ -647,7 +650,11 @@ function Settings() {
           <small>
             任务检查 {time(s.last_tick)} · {s.worker && !s.clock_error ? "服务运行中" : "请检查本机服务"}
           </small>
-          <small>仅监听 127.0.0.1。账户通过官方渠道登录，尚未授权持仓直读和自动下单。</small>
+          <small>
+            {s.container ? "Docker 本地部署" : "仅监听 127.0.0.1"} ·
+            账户通过官方渠道登录，尚未授权持仓直读和自动下单。
+          </small>
+          {!s.preview && <AccessSettings />}
         </section>
         <Appearance />
         <div className="stack tight">
@@ -736,7 +743,7 @@ function AuditLog() {
     </Modal>
   )
 }
-export function GeneralPanel({ panel: p }: { panel: Panel }) {
+export function GeneralPanel({ panel: p }: { panel: JournalDialog }) {
   switch (p.name) {
     case "alerts":
       return <Alerts />

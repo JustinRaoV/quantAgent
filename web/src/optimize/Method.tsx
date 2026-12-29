@@ -1,6 +1,6 @@
 import { Database, ExternalLink } from "lucide-react"
 import { Button } from "../ui"
-import { fmt, time } from "../data"
+import { fmt, time } from "../core/format"
 import { controls, type Edition } from "../equity/model"
 import { label, phases, range, stageKeys, type Report } from "./model"
 

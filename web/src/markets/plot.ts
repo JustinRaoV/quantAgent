@@ -1,5 +1,5 @@
 import { priceOverlay } from "./overlay"
-import { color, fmt } from "../data"
+import { color, fmt } from "../core/format"
 import { percentage } from "./periodStats"
 import { sign, type Bar, type ChartMode, type Detail, type SeriesType } from "./model"
 

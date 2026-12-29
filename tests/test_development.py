@@ -41,7 +41,7 @@ def test_preview_is_disposable_and_uses_no_user_settings(tmp_path, monkeypatch, 
     with (
         patch("scripts.develop.subprocess.run"),
         patch("scripts.develop.sys.addaudithook") as attach,
-        patch("quantagent.__main__.serve", inspect),
+        patch("quantagent.server.serve", inspect),
     ):
         develop.run(sample, True, False)
         assert attach.called == sample

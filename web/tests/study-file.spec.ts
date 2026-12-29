@@ -19,13 +19,11 @@ async function exported(p: Page) {
   return data
 }
 async function file(p: Page, content: string) {
-  await p
-    .locator("dialog input[type=file]")
-    .setInputFiles({
-      name: "本地参数.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(content, "utf8"),
-    })
+  await p.locator("dialog input[type=file]").setInputFiles({
+    name: "本地参数.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(content, "utf8"),
+  })
 }
 const action = (p: Page) => button(p, "载入新草稿")
 

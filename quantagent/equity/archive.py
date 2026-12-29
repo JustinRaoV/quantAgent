@@ -167,7 +167,7 @@ def seal(folder, meta):
     meta["version"] = VERSION
     meta["checksum"] = digest(folder / DATA)
     meta["fingerprint"] = hashlib.sha256(dump(meta).encode()).hexdigest()
-    (folder / MANIFEST).write_text(dump(meta))
+    (folder / MANIFEST).write_text(dump(meta), encoding="utf-8", newline="\n")
     (folder / MANIFEST).chmod(0o600)
     return meta["fingerprint"]
 
@@ -177,7 +177,7 @@ def read(folder) -> Market:
     file = folder / MANIFEST
     if folder.is_symlink() or file.is_symlink() or file.stat().st_size > 64_000_000:
         raise Problem("回测数据目录异常")
-    meta = json.loads(file.read_text())
+    meta = json.loads(file.read_text(encoding="utf-8"))
     key = meta.pop("fingerprint")
     if (
         meta.get("version") != VERSION

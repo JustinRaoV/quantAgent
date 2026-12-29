@@ -1,7 +1,8 @@
 import { DisclosureHistory } from "./DisclosureHistory"
 import { useEffect, useState } from "react"
 import { CheckCircle2, FileClock, LoaderCircle } from "lucide-react"
-import { api, err, fmt } from "../data"
+import { api, err } from "../core/http"
+import { fmt } from "../core/format"
 import { ErrorLine, External, Modal } from "../ui"
 import { features, featureKeys, fundamental, root, shown, type Feature } from "./model"
 

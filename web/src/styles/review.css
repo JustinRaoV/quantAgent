@@ -1,0 +1,353 @@
+/* Review progress, journal capture and account allocation */
+.plan-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.plan-progress button {
+  border-top: 3px solid var(--border);
+  border-radius: 2px 2px 0 0;
+  padding-top: 8px;
+  text-align: left;
+  color: var(--muted);
+  font-size: 12px;
+}
+.plan-progress button[data-ready="true"] {
+  border-top-color: var(--good);
+}
+.plan-progress button:hover {
+  color: var(--brand);
+  border-top-color: var(--brand);
+}
+.plan-progress button:focus-visible {
+  outline-color: var(--brand);
+}
+.plan-progress b {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  margin-top: 3px;
+  font-weight: 560;
+}
+.ledger-start,
+.allocation-summary.with-mix {
+  display: grid;
+  gap: 20px;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) minmax(275px, 31%);
+}
+.ledger-start {
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 0.85fr);
+  padding: 26px 30px;
+  gap: 36px;
+  align-items: center;
+}
+.ledger-start p,
+.journal-start p {
+  max-width: 455px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 8px 0 18px;
+}
+.account-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--brand);
+  margin-bottom: 13px;
+}
+.account-emblem svg.lucide {
+  width: 21px;
+  height: 21px;
+}
+.start-accounts {
+  border-left: 1px solid var(--border);
+  padding-left: 28px;
+}
+.start-accounts > div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+}
+.start-accounts > div + div {
+  border-top: 1px solid var(--faint);
+}
+.start-accounts .button {
+  padding: 6px 10px;
+  font-size: 13px;
+  min-height: 34px;
+}
+.start-accounts .actions {
+  gap: 6px;
+}
+.ledger-intro {
+  display: grid;
+  gap: 5px;
+  color: var(--text);
+  font-size: 13px;
+  padding: 26px;
+  border-top: 1px solid var(--faint);
+}
+.ledger-intro span {
+  color: var(--muted);
+}
+.allocation-summary {
+  margin-top: 18px;
+}
+.allocation-summary .timeline {
+  margin-top: 0;
+}
+.mix-card {
+  padding: 18px 20px;
+}
+.mix-card h2 {
+  font-size: 16px;
+}
+.mix-card h2 svg {
+  color: var(--brand);
+}
+.mix-card .button {
+  min-height: 34px;
+  font-size: 12px;
+}
+.mix-stack {
+  display: flex;
+  height: 13px;
+  gap: 2px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 19px 0 16px;
+}
+.mix-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mix-card li {
+  display: grid;
+  grid-template-columns: 9px 1fr auto;
+  align-items: center;
+  gap: 1px 8px;
+  padding: 9px 0;
+  font-size: 13px;
+}
+.mix-card li + li {
+  border-top: 1px solid var(--faint);
+}
+.mix-card li span:last-child {
+  grid-column: 2/-1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mix-card li i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.position-filter {
+  display: flex;
+  gap: 10px;
+  padding: 0 24px 17px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.position-filter input[type="search"],
+.position-filter select,
+.runs input[type="search"],
+.note-search input[type="search"] {
+  width: min(100%, 220px);
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-color: var(--stroke);
+}
+.position-filter select {
+  width: auto;
+  max-width: 188px;
+}
+.position-filter small {
+  margin-left: auto;
+}
+.research-actions,
+.journal-start > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.research-actions button,
+.journal-start button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  border: 1px solid var(--border);
+  padding: 16px;
+  gap: 14px;
+  border-radius: 11px;
+}
+.research-actions button small,
+.journal-start button small {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.research-actions button svg.lucide,
+.journal-start button svg.lucide:first-child {
+  box-sizing: content-box;
+  padding: 10px;
+  color: var(--good);
+  background: var(--good-bg);
+  border-radius: 10px;
+  width: 20px;
+  height: 20px;
+}
+.research-actions button:nth-child(2) svg,
+.journal-start button:nth-child(2) svg.lucide:first-child {
+  background: var(--warn-bg);
+  color: var(--amber);
+}
+.research-actions button:nth-child(3) svg,
+.journal-start button:nth-child(3) svg.lucide:first-child {
+  background: var(--tint);
+  color: var(--brand);
+}
+.research-actions button:nth-child(4) svg {
+  background: var(--purple-bg);
+  color: var(--purple);
+}
+.research-actions button:hover,
+.journal-start button:hover {
+  border-color: var(--highlight);
+  background: var(--tint);
+}
+.journal-start {
+  margin: 0 24px;
+  padding: 24px 0 30px;
+  border-top: 1px solid var(--faint);
+}
+.journal-start > div {
+  grid-template-columns: 1fr;
+}
+.journal-start button svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.side-panel progress {
+  width: 100%;
+  accent-color: var(--brand);
+  height: 12px;
+}
+.personal-limits > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.personal-limits dt {
+  color: var(--muted);
+}
+.personal-limits dd {
+  font-weight: 550;
+}
+.note-search {
+  position: relative;
+  margin: 0 23px 18px;
+}
+.note-search svg.lucide {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  color: var(--muted);
+  width: 15px;
+}
+.note-search input[type="search"] {
+  width: 100%;
+  padding-left: 35px;
+}
+.runs input[type="search"] {
+  width: 100%;
+  margin: 0 0 12px;
+}
+@media (max-width: 1050px) {
+  .ledger-start {
+    gap: 22px;
+    padding: 22px;
+  }
+  .start-accounts {
+    padding-left: 18px;
+  }
+  .research-actions button {
+    padding: 12px;
+    gap: 10px;
+  }
+  .research-actions button svg.lucide {
+    padding: 7px;
+  }
+}
+@media (max-width: 870px) {
+  .ledger-start,
+  .allocation-summary.with-mix {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .start-accounts {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .start-accounts > div {
+    border-top: 1px solid var(--faint);
+  }
+  .start-accounts > div:last-child {
+    padding-bottom: 0;
+  }
+  .mix-card ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 20px;
+  }
+  .mix-card li + li {
+    border-top: 0;
+  }
+}
+@media (max-width: 600px) {
+  .research-actions {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .ledger-start {
+    padding: 17px;
+  }
+  .start-accounts > div {
+    padding: 13px 0;
+  }
+  .position-filter {
+    padding-inline: 14px;
+  }
+  .position-filter input[type="search"] {
+    width: 100%;
+  }
+  .journal-start {
+    margin-inline: 16px;
+  }
+  .journal-start button {
+    padding: 13px;
+    gap: 10px;
+  }
+  .mix-card ul {
+    grid-template-columns: 1fr;
+  }
+  .mix-card li {
+    grid-template-columns: 9px 1fr auto auto;
+  }
+  .mix-card li span:last-child {
+    grid-column: auto;
+  }
+  .note-search {
+    margin-inline: 16px;
+  }
+}

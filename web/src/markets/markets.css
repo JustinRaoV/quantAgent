@@ -1146,79 +1146,6 @@ button.m-peer-row:hover {
 .m-sources {
   gap: 12px;
 }
-.m-intro {
-  width: min(556px, 100%);
-  margin: clamp(28px, 11vh, 140px) auto 24px;
-}
-.m-intro-lead {
-  text-align: center;
-  margin-bottom: 24px;
-}
-.m-intro h2 {
-  font-size: clamp(22px, 2.1vw, 28px);
-  letter-spacing: -0.02em;
-  line-height: 1.4;
-  margin: 0 0 8px;
-}
-.m-intro-lead p {
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.m-options {
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border);
-  overflow: hidden;
-}
-.m-options button {
-  padding: 18px 20px;
-  display: grid;
-  width: 100%;
-  grid-template-columns: 27px 1fr 18px;
-  gap: 14px;
-  align-items: center;
-  text-align: left;
-  color: var(--text);
-  line-height: 1.5;
-}
-.m-options button + button {
-  border-top: 1px solid var(--faint);
-}
-.m-options button:hover {
-  background: var(--hover);
-}
-.m-options button:focus-visible {
-  outline-offset: -4px;
-}
-.m-options button > svg.lucide:first-child {
-  width: 24px;
-  height: 24px;
-  color: var(--brand);
-}
-.m-options button > svg.lucide:last-child {
-  color: var(--muted);
-  width: 16px;
-  height: 16px;
-}
-.m-options b {
-  display: block;
-  font-weight: 600;
-  font-size: 15px;
-}
-.m-options small {
-  display: block;
-  margin-top: 3px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.m-intro-offline {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 24px;
-  padding-top: 16px;
-}
 @media (max-height: 830px) and (min-width: 981px) {
   .content {
     padding-top: 14px;
@@ -1605,9 +1532,6 @@ button.m-peer-row:hover {
   .m-bottom span {
     width: 100%;
   }
-  .m-intro {
-    margin-block-start: 24px;
-  }
 }
 @media (max-width: 580px) {
   .m-head-group,
@@ -1712,9 +1636,6 @@ button.m-peer-row:hover {
   }
   .m-table-tools h2 {
     font-size: 14px;
-  }
-  .m-options button {
-    padding: 12px;
   }
   .m-table-tools .m-nav button,
   .m-chart-body .m-nav button {

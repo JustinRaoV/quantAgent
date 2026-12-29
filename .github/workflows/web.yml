@@ -1,0 +1,131 @@
+name: Web
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.2"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Check source, build the site and test the investment engine
+        run: ./scripts/check core
+      - name: Build release files
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            .venv/bin/python -m scripts.package_web --tag "$GITHUB_REF_NAME"
+          else
+            .venv/bin/python -m scripts.package_web
+          fi
+          (cd dist && sha256sum --check SHA256SUMS)
+      - name: Run outside the checkout on Linux
+        run: .venv/bin/python -I scripts/smoke_install.py dist/*.whl
+      - name: Start the downloaded style of Docker bundle
+        run: |
+          unzip -q dist/QuantAgent-Web.zip -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/QuantAgent-Web"
+          export COMPOSE_PROJECT_NAME="qa-ci-$GITHUB_RUN_ID"
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --build --wait --wait-timeout 90
+          docker compose exec -T app quantagent verify
+          curl -fsS http://127.0.0.1:8765/healthz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-release
+          path: |
+            dist/QuantAgent-Web.zip
+            dist/quantagent-*.whl
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 5
+
+  install:
+    needs: build
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.2"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-release
+          path: dist
+      - name: Install the wheel in a clean environment
+        shell: bash
+        run: uv run --no-project --python 3.12 python -I scripts/smoke_install.py dist/*.whl
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.2"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Test the web workflows using isolated books
+        env:
+          QA_BROWSER_CHANNEL: bundled
+        run: |
+          ./scripts/prepare check
+          cd web
+          npm run build
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+          npm test -- --workers=2
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [build, browser, install]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-release
+          path: dist
+      - name: Attach the verified files to the version tag
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
+            --title "QuantAgent $GITHUB_REF_NAME · 个人投研工作台" \
+            --notes "个人用户请下载 **QuantAgent-Web.zip** 并解压，用 Docker 启动。也可以用 uv 直接运行 wheel。两种方式均已包含网页，不需要保留源码目录。首次打开为空账本，可离线练习。默认仅在本机访问，不会下单。
+
+          [安装、登录与升级](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/install.md) · [使用手册](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/guide.md) · [二次开发](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/development.md)" \
+            QuantAgent-Web.zip quantagent-*.whl SHA256SUMS

@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react"
 import { Download, RefreshCw } from "lucide-react"
-import { color, fmt } from "../data"
+import { color, fmt } from "../core/format"
 import { Button, Hint } from "../ui"
-import { Interactive } from "../markets/Trend"
+import { Interactive } from "../markets/Interactive"
 import { encode, saveCsv } from "../csv"
 import type { Plot } from "../markets/plot"
 import {

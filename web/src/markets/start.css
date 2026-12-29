@@ -1,0 +1,437 @@
+.market-start {
+  width: min(100%, 1190px);
+  margin: clamp(25px, calc(25vh - 150px), 140px) auto 36px;
+  display: grid;
+  grid-template-columns: minmax(350px, 0.78fr) minmax(460px, 1.2fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 84px);
+}
+.start-guide {
+  padding-left: clamp(0px, calc(10vw - 100px), 25px);
+}
+.start-local,
+.practice-head span,
+.practice-weights span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.start-local {
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 590;
+  gap: 8px;
+}
+.start-local svg.lucide {
+  width: 17px;
+  height: 17px;
+}
+.start-guide h2 {
+  font-size: clamp(27px, 2.4vw, 36px);
+  line-height: 1.3;
+  margin: 10px 0;
+  letter-spacing: -0.03em;
+  font-weight: 720;
+}
+.start-guide p {
+  font-size: 14px;
+  line-height: 1.76;
+  color: var(--muted);
+  max-width: 27em;
+  text-wrap: pretty;
+}
+.m-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 26px;
+}
+.m-options button {
+  display: grid;
+  grid-template-columns: 38px 1fr 18px;
+  align-items: center;
+  text-align: left;
+  gap: 13px;
+  min-height: 82px;
+  padding: 13px 17px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  transition:
+    background-color 140ms,
+    border-color 140ms;
+}
+.m-options button:hover {
+  border-color: var(--highlight);
+  background: color-mix(in srgb, var(--surface) 60%, var(--tint));
+}
+.m-options button > svg.lucide:first-child {
+  height: 38px;
+  width: 38px;
+  padding: 8px;
+  background: var(--good-bg);
+  color: var(--good);
+  border-radius: 11px;
+}
+.m-options button:last-child > svg.lucide:first-child {
+  background: var(--purple-bg);
+  color: var(--purple);
+}
+.m-options button > svg.lucide:last-child {
+  height: 16px;
+  width: 16px;
+}
+.m-options button:first-child {
+  color: white;
+  background: var(--solid);
+  border-color: transparent;
+}
+.m-options button:first-child:hover {
+  background: var(--solid-hover);
+}
+.m-options button:first-child > svg.lucide:first-child {
+  background: #ffffff26;
+  color: inherit;
+}
+.m-options b {
+  font-weight: 630;
+  font-size: 15px;
+}
+.m-options small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.m-options button:first-child small {
+  color: white;
+}
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  margin-top: 17px;
+}
+.start-actions .button.link {
+  font-weight: 550;
+}
+.practice {
+  --plot: var(--line);
+  min-width: 0;
+  border-radius: 24px;
+  background: linear-gradient(
+    164deg,
+    color-mix(in srgb, var(--tint) 39%, var(--surface)),
+    var(--surface) 31%
+  );
+  border: 1px solid var(--border);
+  box-shadow:
+    0 12px 42px -24px #172d5d2a,
+    var(--shadow);
+  padding: clamp(21px, 2.2vw, 34px);
+  font-variant-numeric: tabular-nums;
+}
+.practice.pending {
+  display: grid;
+  place-content: center;
+  min-height: 450px;
+}
+.practice-head,
+.practice-title,
+.practice-axis,
+.practice-footer,
+.practice-months,
+.practice-form > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.practice-head span {
+  color: var(--brand);
+  font-weight: 610;
+  font-size: 13px;
+}
+.practice-head span svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.practice-head select {
+  width: auto;
+  border-radius: 9px;
+  padding: 0 7px;
+  min-height: 32px;
+  height: 32px;
+  font-size: 12px;
+  font-weight: 560;
+  background: var(--surface);
+}
+.practice-title {
+  margin: 14px 0 6px;
+}
+.practice-title h3 {
+  color: var(--ink);
+  font-size: clamp(20px, 1.85vw, 27px);
+  letter-spacing: -0.022em;
+  font-weight: 665;
+}
+.practice-weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--text);
+}
+.practice-weights i,
+.practice-form i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.practice-chart {
+  margin-top: 20px;
+}
+.practice-chart.loss {
+  --plot: var(--rose);
+}
+.practice-axis {
+  margin-bottom: 20px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.practice-axis strong {
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  margin-left: 10px;
+}
+.practice-axis div {
+  display: flex;
+  border-radius: 9px;
+  padding: 3px;
+  background: var(--faint);
+}
+.practice-axis button {
+  color: var(--muted);
+  font-weight: 540;
+  border-radius: 7px;
+  padding: 0 12px;
+  min-height: 26px;
+  font-size: 12px;
+}
+.practice-axis [aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #0001;
+}
+.practice-plot {
+  height: clamp(135px, 20vh, 218px);
+  margin: 0 5px 0 45px;
+  position: relative;
+  color: var(--plot);
+  touch-action: pan-y;
+}
+.practice-plot:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 7px;
+  border-radius: 3px;
+}
+.practice-plot > svg,
+.practice-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.practice-plot input {
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.practice-tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--border);
+}
+.practice-tick span {
+  position: absolute;
+  white-space: nowrap;
+  right: calc(100% + 10px);
+  transform: translateY(-52%);
+  font-size: 11px;
+  color: var(--muted);
+}
+.practice-locator {
+  position: absolute;
+  height: 100%;
+  border-left: solid currentColor;
+  pointer-events: none;
+}
+.practice-locator i {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: currentColor;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 14%, transparent);
+}
+.practice-months {
+  margin: 12px 0 0 44px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.practice-stats {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 16px;
+  margin: 21px 0 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--border);
+}
+.practice-stats dt,
+.practice-footer small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.practice-stats dd {
+  color: var(--ink);
+  font-weight: 620;
+  font-size: clamp(16px, 1.4vw, 21px);
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.018em;
+}
+.practice-footer {
+  margin-top: 17px;
+}
+.practice > p,
+.practice-form p {
+  font-size: 13px;
+  margin-top: 10px;
+}
+.practice-form label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+}
+.practice-form label small {
+  display: block;
+  font-weight: 450;
+  color: var(--muted);
+  font-size: 12px;
+}
+.practice-form label input[type="number"] {
+  width: 96px;
+  margin-left: auto;
+  text-align: right;
+}
+.practice-form label:first-child input[type="number"] {
+  width: min(50%, 180px);
+}
+.practice-form > div {
+  margin: 20px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 1040px) {
+  .market-start {
+    gap: 24px;
+    grid-template-columns: minmax(300px, 0.78fr) minmax(412px, 1.2fr);
+  }
+  .m-options button {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 835px) {
+  .market-start {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 630px;
+    margin-top: 18px;
+  }
+  .start-guide p {
+    max-width: none;
+  }
+  .m-options {
+    margin-top: 14px;
+  }
+  .start-actions {
+    margin-top: 9px;
+  }
+}
+@media (max-width: 520px) {
+  .start-local {
+    display: none;
+  }
+  .market-start {
+    margin-top: 0;
+    gap: 18px;
+  }
+  .practice {
+    padding: 16px;
+    border-radius: 17px;
+  }
+  .practice-stats {
+    gap: 8px;
+    grid-template-columns: 1.25fr 0.9fr 1fr;
+  }
+  .practice-stats dd {
+    font-size: 14px;
+  }
+  .practice-stats dt {
+    font-size: 11px;
+  }
+  .practice-footer small {
+    width: 100%;
+  }
+  .practice-footer button {
+    width: 100%;
+  }
+  .practice-weights {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .practice-title {
+    margin: 10px 0;
+  }
+  .practice-title h3 {
+    font-size: 18px;
+  }
+  .practice-axis button {
+    padding-inline: 8px;
+  }
+  .practice-axis {
+    min-height: 32px;
+  }
+  .practice-axis strong {
+    font-size: 14px;
+    margin-left: 5px;
+  }
+  .practice-plot {
+    margin-left: 40px;
+  }
+  .practice-months {
+    margin-left: 39px;
+  }
+  .start-guide h2 {
+    font-size: 22px;
+  }
+  .m-options button {
+    min-height: 70px;
+    border-radius: 13px;
+  }
+}

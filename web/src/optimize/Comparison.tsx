@@ -1,7 +1,7 @@
 import { browseRows } from "../keys"
 import { useMemo, useState } from "react"
 import { ArrowRight, Download, Info, ChevronDown } from "lucide-react"
-import { fmt, money, pct } from "../data"
+import { fmt, money, pct } from "../core/format"
 import { Button } from "../ui"
 import { controls, costLabels, features, name, percent, tone, type Assets, type Study } from "../equity/model"
 import {

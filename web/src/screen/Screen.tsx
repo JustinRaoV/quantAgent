@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { Database, LoaderCircle, RefreshCw, SlidersHorizontal } from "lucide-react"
 import type { Catalog, Reading, GridQuery } from "./catalog"
 import type { MarketRequest } from "../markets/Markets"
@@ -80,14 +80,15 @@ export function Screen(p: ScreenProps) {
       view([])
     }
   }, [visible])
+  const openPicked = useEffectEvent((symbol: string) => open(symbol))
   useEffect(() => {
     if (!visible || !board || !p.pick?.symbol || p.pick === seenPick.current) return
     seenPick.current = p.pick
     if (board.items.some((r) => r.symbol === p.pick!.symbol)) {
-      open(p.pick.symbol)
+      openPicked(p.pick.symbol)
       peek.current = !!p.pick.peek
     } else notify("当前快照未收录该标的，请检查数据中心。")
-  }, [visible, board, p.pick])
+  }, [visible, board, p.pick, notify])
   const items = board?.items ?? empty
   const day = board?.day ?? ""
   const { names, bySymbol, groups, asOf } = useMemo(() => {

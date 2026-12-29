@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ChevronDown, Download } from "lucide-react"
-import { money, number } from "../data"
+import { money, number } from "../core/format"
 import { Button } from "../ui"
 import { csvUnfilled, type Result } from "./model"
 

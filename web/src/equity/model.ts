@@ -1,6 +1,7 @@
 import { fit } from "../weights"
 export { fit } from "../weights"
-import { fmt, type Decimal } from "../data"
+import { fmt } from "../core/format"
+import { type Decimal } from "../data"
 import definitions from "../../../quantagent/equity/factors.json" with { type: "json" }
 import type { Metrics, Point } from "../lab/model"
 
@@ -50,7 +51,7 @@ export const controls = {
   industry_size: "行业 + 市值",
 } as const
 export type Control = keyof typeof controls
-export const bySize = (s: Selector) => s.neutralize === "size" || s.neutralize === "industry_size"
+const bySize = (s: Selector) => s.neutralize === "size" || s.neutralize === "industry_size"
 export interface Selector {
   neutralize?: Control
   max_per_industry?: number
@@ -320,7 +321,7 @@ export interface Order {
   cash?: string
   reason: string
 }
-export interface Corporate {
+interface Corporate {
   reset_nav?: string
   day: string
   symbol: string
@@ -686,6 +687,7 @@ export function startAdvice(
     const chosen = hasWindow(next) ? next : first > today && hasWindow(first) ? first : null
     return { error: reason, hint: hint || reason, next: chosen == null ? undefined : dates[chosen] }
   }
+  return undefined
 }
 export function validate(study: Study, e: Edition, assets: Assets) {
   if (study.not_before && study.start < study.not_before)

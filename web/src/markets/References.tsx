@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { RefreshCw, RotateCcw } from "lucide-react"
-import { api, color, err, fmt } from "../data"
+import { api, err } from "../core/http"
+import { color, fmt } from "../core/format"
 import { Button, ErrorLine, External, Hint, Modal, useAction, useDesk } from "../ui"
 import { sign, stamp, tone, type Update } from "./model"
 import { windowed, type Plot, type Zoom } from "./plot"
-import { Interactive } from "./Trend"
+import { Interactive } from "./Interactive"
 
 const guides = {
   UST: {

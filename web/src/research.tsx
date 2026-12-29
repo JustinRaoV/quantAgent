@@ -1,3 +1,4 @@
+import type { ResearchDialog } from "./app/panels"
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react"
 import { useInspector } from "./Inspector"
 import {
@@ -27,23 +28,9 @@ import {
   Trash2,
   X,
 } from "lucide-react"
-import {
-  active,
-  api,
-  categories,
-  err,
-  form,
-  modes,
-  money,
-  pct,
-  saveBlob,
-  states,
-  time,
-  type Report,
-  type Result,
-  type Run,
-  type Task,
-} from "./data"
+import { active, categories, modes, states, type Report, type Result, type Run, type Task } from "./data"
+import { api, err, saveBlob } from "./core/http"
+import { form, money, pct, time } from "./core/format"
 import {
   Amount,
   Button,
@@ -59,7 +46,6 @@ import {
   Submit,
   useAction,
   useDesk,
-  type Panel,
 } from "./ui"
 
 function StrategyLabel({ id = "main" }: { id?: string }) {
@@ -923,6 +909,6 @@ function ScenarioForm() {
     </Modal>
   )
 }
-export function ResearchPanel({ panel: p }: { panel: Panel }) {
+export function ResearchPanel({ panel: p }: { panel: ResearchDialog }) {
   return p.name === "task" ? <TaskForm /> : <ScenarioForm />
 }

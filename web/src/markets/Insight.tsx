@@ -1,7 +1,8 @@
 import { pairedClose, parityValue } from "./periodStats"
 import { useMemo, useState } from "react"
 import { ArrowUpRight, ChevronRight, GitCompareArrows, Info, TriangleAlert } from "lucide-react"
-import { api, form, fmt, money, pct } from "../data"
+import { api } from "../core/http"
+import { form, fmt, money, pct } from "../core/format"
 import { Button, ErrorLine, Field, External, Hint, Modal, useDesk, useAction } from "../ui"
 import {
   amountLabel,

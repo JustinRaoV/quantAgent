@@ -1,6 +1,6 @@
 import { WalkForward } from "./WalkForward"
 import { ArrowUpRight } from "lucide-react"
-import { fmt, pct } from "../data"
+import { fmt, pct } from "../core/format"
 import { Button, Modal } from "../ui"
 import { diff, gain, label, yuan, type Recorded, type Span } from "./model"
 

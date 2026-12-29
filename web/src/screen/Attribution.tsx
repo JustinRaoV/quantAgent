@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react"
 import { Download } from "lucide-react"
-import { color, fmt } from "../data"
+import { color, fmt } from "../core/format"
 import { Button, Hint } from "../ui"
 import { encode, saveCsv } from "../csv"
 import { sign, tone } from "../markets/model"
 import { ranges, windowed, type Plot, type Zoom } from "../markets/plot"
-import { Interactive } from "../markets/Trend"
+import { Interactive } from "../markets/Interactive"
 import type { ChartData } from "./model"
 import { jointDays, navSeries, pairedReturns } from "./navReturns"
 

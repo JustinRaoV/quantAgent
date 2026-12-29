@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { ArrowUpRight, Download, LoaderCircle } from "lucide-react"
-import { api, err, fmt, pct } from "../data"
+import { api, err } from "../core/http"
+import { fmt, pct } from "../core/format"
 import { Button, ErrorLine } from "../ui"
 import { encode, saveCsv } from "../csv"
 import { features, name, percent, root, tone, type Assets, type Snapshot } from "./model"

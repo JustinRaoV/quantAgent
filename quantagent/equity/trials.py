@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -13,6 +12,7 @@ from typing import Literal
 from pydantic import StrictBool
 
 from ..db import Problem, dump, now
+from ..platform_io import lock_exclusive
 from ..screen_sync import Stopped
 from ..types import Model
 from .archive import file_revision
@@ -185,9 +185,9 @@ class Trials:
         name = self.root / ".lock"
         if name.is_symlink():
             raise Problem("研究锁路径异常")
-        f = name.open("a")
+        f = name.open("ab")
         try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_exclusive(f)
         except OSError:
             f.close()
             raise Problem("另一个研究任务正在运行") from None

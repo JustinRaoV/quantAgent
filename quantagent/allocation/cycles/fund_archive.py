@@ -10,6 +10,7 @@ from pathlib import Path
 from ...db import Problem
 from ...equity import archive
 from ...equity.service import current
+from ...platform_io import private_directory
 from ..design import SYMBOLS
 from . import END
 from .panel import ETF
@@ -56,7 +57,7 @@ def _write(dest: Path, tape):
 
 def open_funds(root: Path):
     dest = root / "etf"
-    if dest.is_symlink() or not dest.is_dir() or dest.stat().st_mode & 0o077:
+    if dest.is_symlink() or not dest.is_dir() or not private_directory(dest):
         raise Problem("本地九只基金快照缺失或目录权限异常")
     try:
         tape = archive.read(dest)

@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react"
-import { fmt, money, pct } from "../data"
+import { fmt, money, pct } from "../core/format"
 import { Button } from "../ui"
 import { anchor, diff, gain, label, yuan, type Recorded, type StudyReport } from "./model"
 import "./brief.css"

@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright"
 import { test, button, click, closed, field } from "./fixture"
 import { boundsFor, changeBetween } from "../src/allocation/Interval"
 import { withDates } from "../src/screen/Columns"
-import { byHolding } from "../src/ledger"
+import { byHolding } from "../src/ledger/holdings"
 import type { Position } from "../src/data"
 
 const visible = (page: Page, css: string) => page.locator(css + ":visible").first()

@@ -24,7 +24,14 @@ export function measurement(data: Plot, a: number, b: number) {
             ? (100 * (y - x)) / (100 + x)
             : null
           : y - x
-    const unit = price || data.compounded ? "%" : data.scale === "bp" ? " bp" : " 个百分点"
+    const unit =
+      price || data.compounded
+        ? "%"
+        : data.scale === "bp"
+          ? " bp"
+          : data.scale === "level"
+            ? " 元"
+            : " 个百分点"
     return { name: price ? label : line.name, stroke: line.stroke, change, value: sign(change, 2, unit) }
   })
   return { start: data.days[left], end: data.days[right], label, lines }

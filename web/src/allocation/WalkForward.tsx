@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react"
 import { Download, ArrowRight } from "lucide-react"
-import { fmt, money, pct } from "../data"
+import { fmt, money, pct } from "../core/format"
 import { Button } from "../ui"
 import { anchor, fileCSV, gain, label, type StudyReport } from "./model"
 import { criteria, rules, selectionTable, walk, type Criterion } from "./selection"

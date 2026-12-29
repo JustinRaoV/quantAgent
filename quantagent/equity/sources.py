@@ -276,7 +276,7 @@ def extract(folder: Path, progress):
                     raise Problem("行情文件截断")
     if pending:
         raise Problem("回测包缺少所需文件")
-    return json.loads((folder / "share_transformation.json").read_text())
+    return json.loads((folder / "share_transformation.json").read_text(encoding="utf-8"))
 
 
 def stock_closes(rows, day):

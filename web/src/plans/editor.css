@@ -1,0 +1,450 @@
+.fill-progress {
+  grid-column: 2/-1;
+  font-size: 13px;
+  color: var(--brand);
+}
+.route .find-fund {
+  width: fit-content;
+  font-size: 12px;
+  min-height: 24px;
+}
+.route .find-fund svg {
+  width: 14px;
+  height: 14px;
+}
+.fund-choices {
+  display: grid;
+  gap: 4px;
+  max-height: 166px;
+  overflow: auto;
+}
+.fund-choices button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  border-radius: 6px;
+  padding: 8px;
+  gap: 9px;
+  background: var(--surface);
+  font-size: 13px;
+  text-align: left;
+}
+.fund-choices button:hover,
+.fund-choices button[aria-pressed="true"] {
+  background: var(--tint);
+}
+.fund-choices button span:last-child {
+  color: var(--brand);
+}
+
+/* Strategy workspace */
+.home .titlebar {
+  margin-bottom: 18px;
+}
+.strategy-bar,
+.strategy-head,
+.strategy-select,
+.strategy-state,
+.library-row,
+.account-select > div,
+.account-select label,
+.target-editor,
+.target-editor label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.strategy-bar {
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.strategy-select {
+  color: var(--brand-strong);
+  max-width: 440px;
+  border-radius: 6px;
+  padding: 4px 0;
+}
+.strategy-select strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 18px;
+}
+.strategy-select svg {
+  width: 18px;
+  flex: none;
+}
+.strategy-select:hover,
+.library-name:hover strong {
+  color: var(--brand);
+}
+.strategy-select:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.strategy-state {
+  font-size: 12px;
+  color: var(--text);
+  gap: 6px;
+  white-space: nowrap;
+}
+.strategy-state i {
+  display: block;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: var(--subtle);
+}
+.strategy-state.on {
+  color: var(--brand);
+}
+.strategy-state.on i {
+  background: var(--good);
+}
+.rule-name {
+  padding-left: 12px;
+  border-left: 1px solid var(--stroke);
+  color: var(--muted);
+  font-size: 13px;
+}
+.strategy-bar .button {
+  font-size: 13px;
+  min-height: 34px;
+}
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.template-grid > button {
+  display: grid;
+  grid-template-columns: 36px 1fr 16px;
+  gap: 14px;
+  padding: 20px 16px;
+  align-items: start;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.template-icon {
+  background: var(--tint);
+  color: var(--brand);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+.template-grid > button:nth-child(1) .template-icon {
+  background: var(--warn-bg);
+  color: var(--amber);
+}
+.template-grid > button:nth-child(3) .template-icon,
+.template-grid > button:nth-child(5) .template-icon {
+  background: var(--tint);
+  color: var(--brand);
+}
+.template-grid > button > svg {
+  margin-top: 3px;
+  color: var(--muted);
+  width: 15px;
+}
+.template-grid > button:hover {
+  border-color: var(--brand);
+  background: var(--tint);
+}
+.template-grid small,
+.library-name > small,
+.library-name > span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 5px;
+}
+.template-grid strong,
+.library-name strong {
+  font-size: 15px;
+}
+.library-row {
+  justify-content: space-between;
+  align-items: start;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.library-row:first-child {
+  padding-top: 2px;
+}
+.library-row.selected strong {
+  color: var(--brand);
+}
+.library-name {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.library-name button {
+  text-align: left;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.library-name button:not(:disabled)::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+}
+.strategy-label,
+.market-fit p {
+  overflow-wrap: anywhere;
+}
+.listings > div {
+  line-height: 1.5;
+}
+.listings > div a {
+  margin-right: 8px;
+}
+.listings > div p {
+  margin-top: 3px;
+}
+.library-name strong svg {
+  width: 16px;
+  vertical-align: middle;
+}
+.library-name button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.library-actions {
+  text-align: right;
+  flex: none;
+}
+.library-actions .actions {
+  margin-top: 8px;
+  gap: 4px;
+}
+.weight-meter {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  max-width: 300px;
+  margin-top: 9px;
+}
+.legend {
+  max-height: 185px;
+  overflow-y: auto;
+  align-items: stretch;
+  max-width: 200px;
+}
+.legend button {
+  min-width: 0;
+  text-align: left;
+}
+.legend button span,
+.ring-label small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.legend button small {
+  margin-left: auto;
+}
+.ring {
+  flex: none;
+}
+.ring-label {
+  justify-items: center;
+  min-width: 0;
+}
+.ring-label small {
+  max-width: 85px;
+}
+.ring-label b {
+  font-size: 23px;
+}
+.account-select > div {
+  min-height: 44px;
+  flex-wrap: wrap;
+  padding-block: 4px;
+}
+.account-select > div + div {
+  border-top: 1px solid var(--faint);
+}
+.account-select label:first-child {
+  flex: 1;
+  min-width: 120px;
+}
+.account-select label:last-child:not(:first-child),
+.target-editor label {
+  color: var(--muted);
+  font-size: 13px;
+  gap: 7px;
+}
+.account-select input[type="number"],
+.target-editor input[type="number"] {
+  width: 86px;
+  text-align: right;
+  min-height: 34px;
+  padding: 5px 9px;
+}
+.target-editor > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.target-editor > input[type="text"],
+.target-editor > input:not([type]) {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  max-width: 340px;
+  font-weight: 600;
+}
+.target-editor > label {
+  margin-left: auto;
+}
+.config-row .route-tools {
+  margin-top: 6px;
+}
+.route-tools .button,
+.sample-row .button {
+  min-height: 25px;
+  font-size: 12px;
+  padding: 2px 0;
+}
+.route .sample-row {
+  grid-column: 1/-1;
+}
+.strategy-form .prefill {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+}
+
+@media (max-width: 1150px) {
+  .strategy-select {
+    max-width: 320px;
+  }
+  .legend {
+    max-width: 150px;
+  }
+  .rule-name {
+    font-size: 12px;
+  }
+}
+@media (max-width: 840px) {
+  .strategy-bar .actions {
+    margin-left: auto;
+  }
+  .strategy-head {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .strategy-select {
+    max-width: min(65%, 320px);
+  }
+  .strategy-bar .actions .button {
+    padding: 6px 9px;
+  }
+  .legend {
+    max-width: 200px;
+  }
+}
+@media (max-width: 680px) {
+  .strategy-bar {
+    padding-top: 10px;
+    margin-bottom: 12px;
+  }
+  .rule-name {
+    border: 0;
+    padding: 0;
+  }
+  .strategy-bar .actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .strategy-bar .actions .button {
+    font-size: 12px;
+    gap: 5px;
+    padding: 5px;
+  }
+  .strategy-bar .actions .button svg {
+    width: 14px;
+  }
+  .strategy-select strong {
+    font-size: 16px;
+  }
+  .strategy-select,
+  .strategy-head {
+    gap: 7px;
+  }
+  .template-grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .template-grid > button {
+    padding: 13px 12px;
+    gap: 10px;
+  }
+  .legend {
+    max-width: min(50vw, 210px);
+  }
+  .account-select > div small {
+    order: 3;
+    width: 100%;
+  }
+  .account-select label {
+    font-size: 12px;
+  }
+  .config-row {
+    padding: 12px;
+  }
+  .target-editor {
+    gap: 6px;
+  }
+  .target-editor > span {
+    display: none;
+  }
+  .target-editor input[type="number"],
+  .account-select input[type="number"] {
+    width: 69px;
+    padding-inline: 5px;
+  }
+  .library-actions .actions {
+    gap: 0;
+  }
+  .library-row {
+    gap: 6px;
+  }
+  .library-actions .icon-button {
+    width: 31px;
+  }
+  .library-name > small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .strategy-bar .actions .button svg {
+    display: none;
+  }
+  .legend {
+    max-width: 43vw;
+    gap: 6px;
+  }
+  .legend button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .legend button small {
+    font-size: 11px;
+  }
+  .ring-label b {
+    font-size: 20px;
+  }
+}

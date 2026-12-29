@@ -16,7 +16,7 @@ import numpy as np
 from ..db import Problem
 
 Control = Literal["none", "size", "industry", "industry_size"]
-PROTOCOL = json.loads(Path(__file__).with_name("protocol.json").read_text())
+PROTOCOL = json.loads(Path(__file__).with_name("protocol.json").read_text(encoding="utf-8"))
 ARCHIVE = Path(__file__).with_name("industry.json")
 INDUSTRY_SHA = hashlib.sha256(ARCHIVE.read_bytes()).hexdigest()
 
@@ -26,7 +26,7 @@ def archive():
     """Snapshots are separate maps. A deletion or correction never alters yesterday's map."""
     snapshots = []
     members = {}
-    for record in json.loads(ARCHIVE.read_text()):
+    for record in json.loads(ARCHIVE.read_text(encoding="utf-8")):
         for group, codes in record["changes"].items():
             for code in codes.split():
                 if group == "0":

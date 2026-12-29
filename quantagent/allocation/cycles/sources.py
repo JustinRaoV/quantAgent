@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from ...db import Problem
+from ...platform_io import private_directory
 from .annual import URL as ANNUAL_URL
 from .annual import extract_annual
 
@@ -223,7 +224,7 @@ def validate_payload(key: str, data: bytes):
 def acquire(dest: Path, progress=print):
     """Explicit, resumable network step. A sealed input directory is never refreshed in place."""
     dest.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if dest.is_symlink() or os.path.lexists(dest / "sources.json") or dest.stat().st_mode & 0o077:
+    if dest.is_symlink() or os.path.lexists(dest / "sources.json") or not private_directory(dest):
         raise Problem("需要新的私有下载目录，已封存的资料不覆盖")
     items = catalogue()
     with httpx.Client(timeout=55, follow_redirects=True) as client:

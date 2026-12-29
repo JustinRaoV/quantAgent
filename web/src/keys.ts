@@ -1,10 +1,9 @@
 import { useSyncExternalStore } from "react"
 
-export const isMacWindow = () => navigator.userAgent.includes("QuantAgentMac/")
 const key = "qa-single-keys"
 const event = "qa:keymap"
 
-export const shortcutsEnabled = () => localStorage.getItem(key) !== "off"
+const shortcutsEnabled = () => localStorage.getItem(key) !== "off"
 export function enableShortcuts(enabled: boolean) {
   localStorage.setItem(key, enabled ? "on" : "off")
   window.dispatchEvent(new Event(event))

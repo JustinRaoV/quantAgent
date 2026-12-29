@@ -35,7 +35,7 @@ def test_complete_market_authorization_blind_test_reveal_and_portfolio_replay(db
         assert client.get(PATH + "/result?slot=custom").json() is None
         assert client.post(PATH, json={"design": {}, "fingerprint": "0" * 64}).status_code == 422
         before = client.get("/api/state").json()
-        tape = app.state.equity_library.market()
+        tape = app.state.services.library.market()
         data = dict(design=json.loads(dump(CONFIG.model_dump())), fingerprint=tape.fingerprint)
         preview = PATH + "/design"
         assert client.post(preview, json={}).status_code == 422
@@ -53,7 +53,7 @@ def test_complete_market_authorization_blind_test_reveal_and_portfolio_replay(db
         assert first.json()["slot"] == "custom"
         assert client.post(PATH, json=data).status_code == 422
         assert client.post("/api/lab/equity/financials", json={}).status_code == 422
-        app.state.factor_trials.thread.join(timeout=30)
+        app.state.services.experiments.thread.join(timeout=30)
         now = client.get(PATH).json()
         assert not now["job"]["running"] and now["job"]["progress"] == 100, now
         p = client.get(PATH + "/result?slot=custom").json()

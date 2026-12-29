@@ -34,6 +34,8 @@ def home() -> Path:
         return Path(override).expanduser().resolve()
     if sys.platform == "darwin":
         return Path.home() / "Library/Application Support/QuantAgent"
+    if sys.platform == "win32":
+        return Path(os.getenv("LOCALAPPDATA", Path.home() / "AppData/Local")) / "QuantAgent"
     return Path(os.getenv("XDG_DATA_HOME", Path.home() / ".local/share")) / "quantagent"
 
 
@@ -98,7 +100,7 @@ class Database:
             if version == 0:
                 if c.execute("SELECT 1 FROM sqlite_schema WHERE type='table'").fetchone():
                     raise Problem("检测到未知数据库，已停止初始化。")
-                c.executescript(Path(__file__).with_name("schema.sql").read_text())
+                c.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
             if c.execute("PRAGMA application_id").fetchone()[0] != 1363234354:
                 raise Problem("此文件不是 QuantAgent 账本")
             if c.execute("PRAGMA quick_check").fetchone()[0] != "ok":

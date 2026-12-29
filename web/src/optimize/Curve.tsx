@@ -1,6 +1,6 @@
 import { useChartWindow } from "../ChartWindow"
 import { useMemo, useRef, useState, useLayoutEffect, type KeyboardEvent } from "react"
-import { fmt, money } from "../data"
+import { fmt, money } from "../core/format"
 import { percent } from "../equity/model"
 import { friendly, shades, type Trial } from "./model"
 

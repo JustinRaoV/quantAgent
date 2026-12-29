@@ -75,7 +75,7 @@ def current(root):
         raise Problem("历史库路径异常")
     if not (root / "current").exists():
         return None
-    key = (root / "current").read_text().strip()
+    key = (root / "current").read_text(encoding="utf-8").strip()
     if not re.fullmatch("[0-9a-f]{64}", key):
         raise Problem("历史库索引异常")
     return key
@@ -217,7 +217,7 @@ class Library:
             else:
                 finished.rename(target)
             marker = work / "marker"
-            marker.write_text(key + "\n")
+            marker.write_text(key + "\n", encoding="utf-8", newline="\n")
             marker.chmod(0o600)
             marker.replace(self.root / "current")
             self.cached = financial_store.attach(candidate, self.folder)

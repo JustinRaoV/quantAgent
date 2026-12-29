@@ -9,7 +9,8 @@ import {
   LoaderCircle,
   WalletCards,
 } from "lucide-react"
-import { color, dateLabel, money, pct, type D } from "./data"
+import { color, dateLabel, money, pct } from "./core/format"
+import { type D } from "./data"
 import { Button, ErrorLine, useDesk, type Page } from "./ui"
 import { Comparison } from "./optimize/Comparison"
 import { useReport } from "./optimize/useReport"

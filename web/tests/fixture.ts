@@ -44,7 +44,7 @@ export const test = original.extend<{
       optimization,
       allocation,
     },
-    use,
+    provide,
   ) => {
     const dir = await mkdtemp(path.join(tmpdir(), "qa-test-"))
     if (allocation) {
@@ -58,7 +58,7 @@ export const test = original.extend<{
     if (cache) await seedCache(dir, markets)
     const cwd = path.resolve(import.meta.dirname, "../..")
     const server = spawn(
-      path.join(cwd, ".venv/bin/python"),
+      path.join(cwd, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python"),
       [
         "-m",
         optimization
@@ -103,7 +103,13 @@ export const test = original.extend<{
         )
         .toBe(true)
       const { port, token } = JSON.parse(await readFile(filename, "utf-8"))
-      await page.goto("http://127.0.0.1:" + port + "/#access=" + token)
+      const origin = "http://127.0.0.1:" + port
+      const reply = await page.request.post(origin + "/api/session/link", {
+        headers: { Authorization: "Bearer " + token },
+        data: {},
+      })
+      expect(reply.ok()).toBe(true)
+      await page.goto(origin + "/#ticket=" + (await reply.json()).ticket)
       await expect(page.getByRole("heading", { name: "行情与估值", exact: true })).toBeVisible()
       if (allocation) {
         await page.getByRole("button", { name: "资产配置", exact: true }).click()
@@ -112,7 +118,7 @@ export const test = original.extend<{
       expect(new URL(page.url()).hash).toBe("")
       if (!markets && !allocation)
         await page.getByRole("button", { name: monthly ? "月度调仓" : "策略工作台", exact: true }).click()
-      await use(page)
+      await provide(page)
       expect(errors).toEqual([])
       await expect(page.locator("#warning")).toBeEmpty()
     } finally {

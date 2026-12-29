@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ArrowUpRight } from "lucide-react"
-import { color, fmt, pct } from "../data"
+import { color, fmt, pct } from "../core/format"
 import { ink, title, weight, yuan, type AllocationData, type Result } from "./model"
 
 const labels = { mean: "实际仓位", target: "目标仓位", risk: "风险贡献" }
@@ -13,6 +13,20 @@ function arc(a: number, b: number) {
   const [x, y] = ringPoint(a + gap)
   const [u, v] = ringPoint(b - gap)
   return "M" + x + " " + y + "A83 83 0 " + (b - a - 2 * gap > 0.5 ? 1 : 0) + " 1 " + u + " " + v
+}
+
+function ringSegments(positions: Result["risk"]["rows"], field: Field) {
+  const ids = Object.values(ink)
+  const order = positions.toSorted((a, b) => ids.indexOf(ink[a.symbol]) - ids.indexOf(ink[b.symbol]))
+  const rows = []
+  let angle = 0
+  for (const [index, row] of order.entries()) {
+    const from = angle
+    const value = row[field]
+    if (value && value > 0) angle += value / 100
+    rows.push({ ...row, from, to: angle, valueShown: value, tone: ink[row.symbol] ?? color(index) })
+  }
+  return rows
 }
 
 export function Exposure({
@@ -34,17 +48,7 @@ export function Exposure({
     lock(locked === key ? undefined : key)
     set(undefined)
   }
-  let t = 0
-  const order = [...result.risk.rows].sort((a, b) => {
-    const ids = Object.values(ink)
-    return ids.indexOf(ink[a.symbol]) - ids.indexOf(ink[b.symbol])
-  })
-  const rows = order.map((row, i) => {
-    const from = t
-    const value = row[field]
-    if (value && value > 0) t += value / 100
-    return { ...row, from, to: t, valueShown: value, tone: ink[row.symbol] ?? color(i) }
-  })
+  const rows = ringSegments(result.risk.rows, field)
   const active = rows.find((x) => x.symbol === over)
   const cash = rows.find((x) => x.symbol === "cash")
   return (

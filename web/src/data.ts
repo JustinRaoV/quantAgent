@@ -11,7 +11,7 @@ export interface Quote {
   fetched: string
   entry_id?: number
 }
-export interface Account {
+interface Account {
   provider?: Provider | null
   id: number
   name: string
@@ -57,7 +57,7 @@ export interface Point {
   twr: D
   estimated: boolean
 }
-export interface Policy {
+interface Policy {
   label: string
   goal: D
   deadline: string | null
@@ -67,7 +67,7 @@ export interface Policy {
   horizon: string
   risk: string
 }
-export interface Portfolio {
+interface Portfolio {
   accounts: Account[]
   positions: Position[]
   value: D
@@ -158,7 +158,7 @@ export interface Balance {
   ask: string | null
   cost: string | null
 }
-export interface Statement {
+interface Statement {
   account: number
   day: string
   cash: string
@@ -167,7 +167,7 @@ export interface Statement {
   checked_at: string
   source: string
 }
-export interface Check {
+interface Check {
   status: "pending" | "confirmed" | "changed" | "stale"
   provider: Provider
   statement: Statement | null
@@ -252,13 +252,13 @@ export interface Month {
   closed: string | null
   note: string | null
 }
-export interface Issue {
+interface Issue {
   key: string
   level: string
   title: string
   body: string
 }
-export interface Alert extends Issue {
+interface Alert extends Issue {
   id: number
   run_id: string | null
   seen: string | null
@@ -321,7 +321,7 @@ export interface Run {
   error: string | null
   attempts: number
 }
-export interface Fact {
+interface Fact {
   id: string
   tool: string
   text: string
@@ -382,6 +382,8 @@ export interface Data {
     backup: string | null
     revision: number
     vision: boolean
+    container: boolean
+    password_set: boolean
   }
 }
 export const golden = "CIB.GOLD"
@@ -439,103 +441,6 @@ export const states: Record<string, string> = {
   interrupted: "已中断",
 }
 export const active = (state: string) => ["queued", "running", "cancelling"].includes(state)
-const palette = [
-  "var(--line)",
-  "var(--gold)",
-  "var(--cyan)",
-  "var(--purple)",
-  "var(--rose)",
-  "#54983e",
-  "#84aa57",
-  "#ea7852",
-  "#a87da5",
-  "#445079",
-  "#709a8a",
-  "#b67817",
-]
-export const color = (index: number) => palette[index % palette.length]
-export const fmt = (v: D | undefined, precision = 2, minimum = precision) =>
-  v == null || v === ""
-    ? "—"
-    : Number(v).toLocaleString("zh-CN", { minimumFractionDigits: minimum, maximumFractionDigits: precision })
-export const money = (v: D | undefined, cur = "CNY", digits = cur === "JPY" ? 0 : 2) =>
-  v == null || v === ""
-    ? "—"
-    : (Number(v) < 0 ? "−" : "") +
-      ({ CNY: "¥", USD: "$", HKD: "HK$", EUR: "€", GBP: "£" }[cur] || cur + " ") +
-      fmt(Math.abs(Number(v)), digits)
-export const number = (v: D | undefined) => fmt(v, 8, 0)
-export const pct = (v: D | undefined, p = 2) => (v == null ? "—" : fmt(v, p) + "%")
-export const signed = (v: D | undefined) => (v == null ? "—" : (Number(v) > 0 ? "+" : "") + fmt(v))
-export const time = (v?: string | null) =>
-  !v
-    ? "—"
-    : new Intl.DateTimeFormat("zh-CN", {
-        timeZone: "Asia/Shanghai",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }).format(new Date(v))
-export const dateLabel = (s: string) => s.slice(0, 4) + " 年 " + Number(s.slice(5, 7)) + " 月"
-export function form(e: React.FormEvent<HTMLFormElement>) {
-  e.preventDefault()
-  return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
-}
-export const err = (e: unknown) => (e instanceof Error ? e.message : "发生错误，请稍后重试")
-
-const authKey = "qa-token"
-export function acceptSession() {
-  const fragment = new URLSearchParams(globalThis.location?.hash.slice(1))
-  if (fragment.has("access")) {
-    const token = fragment.get("access")!
-    history.replaceState(null, "", location.pathname + location.search)
-    sessionStorage.setItem(authKey, token)
-  }
-}
-export class Locked extends Error {}
-export class HistoryRange extends Error {
-  constructor(
-    message: string,
-    readonly dates: { start: string; end: string },
-  ) {
-    super(message)
-  }
-}
-async function request(path: string, body?: unknown, method?: string) {
-  const resp = await fetch("/api/" + path, {
-    method: method ?? (body === undefined ? "GET" : "POST"),
-    cache: "no-store",
-    redirect: "error",
-    credentials: "omit",
-    headers: {
-      Authorization: "Bearer " + (sessionStorage.getItem(authKey) || ""),
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  if (resp.status === 401) throw new Locked()
-  if (!resp.ok) {
-    const data = await resp.json().catch(() => null)
-    if (path === "lab/backtest" && data?.available) throw new HistoryRange(data.error, data.available)
-    throw new Error(data?.error || "本机服务未能处理此请求")
-  }
-  return resp
-}
-export async function api<T = unknown>(path: string, body?: unknown, method?: string): Promise<T> {
-  return (await request(path, body, method)).json()
-}
-export function saveBlob(data: Blob, name: string) {
-  const link = document.createElement("a")
-  link.href = URL.createObjectURL(data)
-  link.download = name
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(link.href), 3000)
-}
-export async function download(path: string, name: string) {
-  saveBlob(await (await request(path)).blob(), name)
-}
 export const fullSymbol = (s: string) => {
   const t = s.trim().toUpperCase()
   return /^[15]\d{5}$/.test(t) ? t + (t.startsWith("5") ? ".SH" : ".SZ") : t

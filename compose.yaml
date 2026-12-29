@@ -1,0 +1,26 @@
+name: quantagent
+services:
+  app:
+    build:
+      context: .
+      args:
+        PACKAGE: source
+    ports:
+      - "127.0.0.1:${QA_PORT:-8765}:${QA_PORT:-8765}"
+    environment:
+      QUANTAGENT_HOME: "/data/${QA_BOOK:-.}"
+      QUANTAGENT_PORT: "${QA_PORT:-8765}"
+    volumes:
+      - book:/data
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    stop_grace_period: 30s
+    restart: unless-stopped
+volumes:
+  book:

@@ -2,13 +2,28 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { ArrowUpDown, Check, Search, Star, X } from "lucide-react"
 import { IconButton } from "../ui"
 import { tone } from "../markets/model"
-import type { DesktopAction, SourceList } from "../desktop"
-import { printed, type Security } from "./model"
+import { printed, quoteBadges, type Security } from "./model"
 import { Spark } from "./Spark"
 
+export type QuoteAction = { action: "end" | "mark" | "select" | "sort" | "group" | "search"; value: string }
+export type QuoteGroup = { id: string; title: string }
+export type QuoteSource = {
+  query: string
+  order: string
+  group: string
+  groups: QuoteGroup[]
+  sort: QuoteGroup[]
+  saved: string[]
+  active: string
+  marked: string[]
+  status: string
+}
+
+const metrics = { change: "涨跌幅", amountChange: "涨跌额", valuation: "估值" }
+type Badge = keyof typeof metrics
 const height = 62
 
-// The browser counterpart to NSTableView. Keep a single focus stop and
+// Keep a single focus stop for keyboard navigation and
 // render just the rows around the viewport, even for the full A-share list.
 export function QuoteList({
   rows,
@@ -18,8 +33,8 @@ export function QuoteList({
   focus,
 }: {
   rows: Security[]
-  source: SourceList
-  send: (command: DesktopAction) => void
+  source: QuoteSource
+  send: (command: QuoteAction) => void
   search: React.RefObject<HTMLInputElement | null>
   focus: number
 }) {
@@ -28,7 +43,11 @@ export function QuoteList({
   const [top, scroll] = useState(0)
   const [visible, fit] = useState(18)
   const [cursor, move] = useState("")
-  const action = (action: string, value = "") => send({ action, value })
+  const [metric, setMetric] = useState<Badge>(() => {
+    const key = localStorage.getItem("qa-list-metric")
+    return key === "amountChange" || key === "valuation" ? key : "change"
+  })
+  const action = (action: QuoteAction["action"], value = "") => send({ action, value })
   const comparing = marked.length > 0
   const current = rows.findIndex((r) => r.symbol === (comparing && cursor ? cursor : active))
   const start = Math.max(0, Math.min(rows.length - visible, Math.floor(top / height)) - 5)
@@ -137,6 +156,23 @@ export function QuoteList({
             </option>
           ))}
         </select>
+        <select
+          className="quote-metric"
+          aria-label="行情列表副指标"
+          title="估值显示股票市盈率或 ETF 参考折溢价"
+          value={metric}
+          onChange={(event) => {
+            const key = event.currentTarget.value as Badge
+            setMetric(key)
+            localStorage.setItem("qa-list-metric", key)
+          }}
+        >
+          {Object.entries(metrics).map(([key, title]) => (
+            <option value={key} key={key}>
+              {title}
+            </option>
+          ))}
+        </select>
         <label title={"排序 · " + sort.find((t) => t.id === order)?.title}>
           <ArrowUpDown />
           <select aria-label="列表排序" value={order} onChange={(e) => action("sort", e.target.value)}>
@@ -204,8 +240,8 @@ export function QuoteList({
                 </div>
                 <span>
                   <b>{printed(row, "price")}</b>
-                  <small className={row.traded === false ? "" : tone(row.pct)}>
-                    {row.traded === false ? "无成交" : printed(row, "pct")}
+                  <small className={row.traded === false || metric === "valuation" ? "" : tone(row.pct)}>
+                    {quoteBadges(row)[metric]}
                   </small>
                 </span>
               </div>

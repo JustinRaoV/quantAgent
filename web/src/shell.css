@@ -291,17 +291,16 @@
 :root:has(.qa-normal-rail) {
   --top: 68px;
 }
-/* The desktop toolbar stays a single row. AppKit supplies it in the
-   local Mac app. The browser has the same navigation without a second sidebar. */
+
 :root {
   --toolbar-height: 0px;
 }
 @media (min-width: 981px) {
-  :root:not([data-appkit]):has(.pro-rail) {
+  :root:has(.pro-rail) {
     --toolbar-height: 52px;
     --top: var(--toolbar-height);
   }
-  :root:not([data-appkit]):has(.pro-rail) body {
+  :root:has(.pro-rail) body {
     padding-block-start: var(--toolbar-height);
   }
   .pro-rail {
@@ -315,8 +314,8 @@
     border-bottom: 1px solid var(--border);
   }
   .pro-rail .wordmark img {
-    width: 25px;
-    height: 25px;
+    width: 28px;
+    height: 28px;
     filter: none;
   }
   .pro-rail .wordmark {
@@ -338,15 +337,17 @@
   .pro-rail nav button {
     justify-content: center;
     min-width: 42px;
-    height: 32px;
-    padding: 0 clamp(9px, 0.9vw, 14px);
+    height: 34px;
+    padding: 0 clamp(9px, 0.78vw, 14px);
+    gap: 7px;
+    font-weight: 540;
     font-size: 13px;
-    border-radius: 7px;
+    border-radius: 9px;
   }
   .pro-rail nav button[aria-current],
   .pro-rail nav button[aria-current]:hover {
-    color: var(--ink);
-    background: var(--faint);
+    color: var(--brand);
+    background: var(--tint);
     box-shadow: none;
   }
   .pro-rail .rail-tools {
@@ -373,13 +374,20 @@
     height: 17px;
     color: var(--text);
   }
-  .pro-rail nav button svg.lucide,
+  .pro-rail nav button svg.lucide {
+    width: 16px;
+    height: 16px;
+    color: inherit;
+  }
   .pro-rail .quick-find :is(kbd, span) {
     display: none;
   }
   .pro-rail .qa-mode select {
-    background: none;
-    border: none;
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    height: 32px;
+    min-height: 32px;
     font-size: 12px;
   }
   .pro-rail .qa-mode svg {
@@ -390,6 +398,28 @@
   }
   .pro-rail.compact nav button .mini {
     display: block;
+  }
+}
+@media (min-width: 981px) and (max-width: 1379px) {
+  .pro-rail:not(.compact) nav button svg.lucide {
+    display: none;
+  }
+}
+@media (min-width: 1620px) {
+  .rail.pro-rail .quick-find {
+    width: 187px;
+    gap: 8px;
+    padding-inline: 10px;
+    border-radius: 9px;
+    background: var(--soft);
+  }
+  .pro-rail .quick-find :is(kbd, span) {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .quick-find kbd::before {
+    content: attr(data-keys);
   }
 }
 @media (min-width: 981px) and (max-width: 1260px) {
@@ -794,7 +824,7 @@
   }
 }
 
-/* A Mac split-screen window keeps navigation above the document. The compact
+/* A split-screen window keeps navigation above the document. The compact
    dock at the bottom is reserved for smaller windows and touch devices. */
 @media (min-width: 645px) and (max-width: 980px) and (pointer: fine) {
   :root,

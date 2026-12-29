@@ -1,10 +1,9 @@
 import { StudyFiles } from "../lab/StudyFile"
 import { WeightBar } from "../lab/WeightBar"
 import { unique } from "../lab/model"
-import { DocumentList, JoinOptions, useSaveShortcut } from "../lab/Library"
-import { appKit } from "../desktop"
+import { JoinOptions, useSaveShortcut } from "../lab/Library"
 import { useInspector } from "../Inspector"
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react"
 import {
   BookMarked,
   ChevronRight,
@@ -17,7 +16,8 @@ import {
   Trash2,
   X,
 } from "lucide-react"
-import { api, err, fmt, money, pct } from "../data"
+import { api, err } from "../core/http"
+import { fmt, money, pct } from "../core/format"
 import { Button, ErrorLine, Header, IconButton, Modal, useDesk } from "../ui"
 import {
   ComboGallery,
@@ -86,7 +86,6 @@ function scrollToId(id: string) {
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }))
 }
 
-const describeBasket = (s: Basket) => s.sleeves.length + " 条策略 · " + money(s.capital, "CNY", 0)
 export function Baskets({
   visible,
   switcher,
@@ -101,7 +100,7 @@ export function Baskets({
 }: Props) {
   const { ask, open, navigate, close, notify, data } = useDesk()
   const [models, templates] = useState<Awaited<ReturnType<typeof presetsForPortfolios>>>()
-  const [fromCatalog, useCatalog] = useState(false)
+  const [fromCatalog, setFromCatalog] = useState(false)
   const ready = data.status.allocation_ready
   const [draft, setDraft] = useState<Draft>()
   const [list, saveList] = useState<SavedBasket[]>([])
@@ -124,11 +123,6 @@ export function Baskets({
   const issue = s ? basketIssue(s, edition, assets) : ""
   const stale = !!value && !!s && (!same(value.study, s) || value.result.fingerprint !== edition.fingerprint)
   const boot = useRef(false)
-  const examples = useMemo(() => {
-    const sample = models?.templates.satellite,
-      basic = exampleBasket(edition)
-    return sample && isBasket(sample) && sample.name !== basic.name ? [sample, basic] : [basic]
-  }, [models, edition])
   useSaveShortcut(
     visible && !!s && !joining && !revisit,
     () => (issue ? notify(issue) : popup("save")),
@@ -170,7 +164,7 @@ export function Baskets({
       active = false
       window.removeEventListener("focus", refresh)
     }
-  }, [visible, retry, ready])
+  }, [visible, retry, ready, edition])
   useEffect(() => {
     if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => {
@@ -180,13 +174,14 @@ export function Baskets({
     window.addEventListener("beforeunload", warn)
     return () => window.removeEventListener("beforeunload", warn)
   }, [dirty])
+  const startInitialBasket = useEffectEvent((study: Basket) => run(study))
   useEffect(() => {
     if (!visible || !s || issue || boot.current || joining || revisit) return
     boot.current = true
-    void run(s)
+    void startInitialBasket(s)
   }, [visible, s, issue, joining, revisit])
   function popup(to?: Popup) {
-    if (to === "choose") useCatalog(false)
+    if (to === "choose") setFromCatalog(false)
     warn("")
     dialog(to)
   }
@@ -328,19 +323,6 @@ export function Baskets({
   const shared = r?.positions.filter((p) => p.members.length > 1).length ?? 0
   return (
     <div className={"lab eq eq-basket mixed-workspace " + (mobile ? "show-controls" : "")}>
-      {appKit && visible && (
-        <DocumentList
-          title="组合"
-          study={s}
-          record={draft.record}
-          dirty={dirty}
-          saved={list}
-          templates={examples}
-          describe={describeBasket}
-          choose={choose}
-          locked={busy || !!modal || !!joining || !!revisit}
-        />
-      )}
       <Header title="策略组合" meta={switcher}>
         <Button tone="quiet" className="eq-version" onClick={sources}>
           <Database />
@@ -355,12 +337,10 @@ export function Baskets({
             apply={(study) => choose(study, undefined, true)}
           />
         )}
-        {(!appKit || !value || mobile) && (
-          <Button onClick={() => popup("library")} disabled={busy}>
-            <BookMarked />
-            组合库
-          </Button>
-        )}
+        <Button onClick={() => popup("library")} disabled={busy}>
+          <BookMarked />
+          组合库
+        </Button>
         <Button
           className="eq-edit-short"
           data-inspector="mixed"
@@ -687,10 +667,10 @@ export function Baskets({
         >
           {models && (
             <div className="segments eq-sources" role="group" aria-label="子策略来源">
-              <button aria-pressed={!fromCatalog} onClick={() => useCatalog(false)}>
+              <button aria-pressed={!fromCatalog} onClick={() => setFromCatalog(false)}>
                 我的方案与示例
               </button>
-              <button aria-pressed={fromCatalog} onClick={() => useCatalog(true)}>
+              <button aria-pressed={fromCatalog} onClick={() => setFromCatalog(true)}>
                 资产配置
               </button>
             </div>

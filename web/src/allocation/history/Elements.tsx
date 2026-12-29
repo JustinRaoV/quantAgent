@@ -155,7 +155,7 @@ export function RowButton({ name, go }: { name: string; go: () => void }) {
   )
 }
 const colors = ["var(--line)", "var(--cy-teal)", "var(--purple)", "var(--gold)"]
-export const assetColor: Record<string, string> = {
+const assetColor: Record<string, string> = {
   ndx: "var(--line)",
   cn5: "var(--cy-teal)",
   cn7: "var(--cyan)",

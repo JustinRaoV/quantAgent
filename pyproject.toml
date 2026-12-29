@@ -1,6 +1,6 @@
 [project]
 name = "quantagent"
-version = "4.0.0"
+version = "4.1.0"
 description = "Local-first personal investing platform for market research, backtests and portfolio management"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -16,7 +16,29 @@ dependencies = [
     "beautifulsoup4>=4.14,<5",
     "numpy>=2.2,<3",
     "h5py>=3.15,<4",
+    "argon2-cffi>=25.1,<27",
+    # 26.x no longer ships wheels for Intel Macs or Python under Rosetta.
+    "argon2-cffi-bindings==25.1.0; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "argon2-cffi-bindings>=26.2; sys_platform != 'darwin' or platform_machine != 'x86_64'",
 ]
+
+[project.scripts]
+quantagent = "quantagent.__main__:entrypoint"
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+dev-mode-dirs = ["."]
+
+[tool.hatch.build.targets.wheel]
+only-include = ["quantagent", "web/dist", "scripts/qmt_statement.py"]
+artifacts = ["web/dist/**"]
+
+[tool.hatch.build.targets.wheel.sources]
+"web/dist" = "quantagent/static"
+"scripts" = "quantagent/integrations"
 
 [project.urls]
 Repository = "https://github.com/JustinRaoV/quantAgent"

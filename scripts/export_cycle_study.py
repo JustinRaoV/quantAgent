@@ -38,7 +38,7 @@ def page(data, css, script):
 def render(folder, data):
     with tempfile.TemporaryDirectory(dir=folder) as work:
         css, script = compile_assets(Path(work), cycles=True)
-        (folder / "index.html").write_text(page(data, css, script))
+        (folder / "index.html").write_text(page(data, css, script), encoding="utf-8", newline="\n")
 
 
 def table(folder, name, head, rows):
@@ -847,10 +847,16 @@ def export(target, folder):
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         dest = Path(tmp) / "study"
         dest.mkdir(mode=0o700)
-        (dest / "cycle.json").write_text(dump(data) + "\n")
-        (dest / "sources.json").write_text(dump(snap.manifest) + "\n")
+        (dest / "cycle.json").write_text(dump(data) + "\n", encoding="utf-8", newline="\n")
+        (dest / "sources.json").write_text(
+            dump(snap.manifest) + "\n", encoding="utf-8", newline="\n"
+        )
         (dest / "protocol.json").write_bytes(RAW)
-        (dest / "研究说明.md").write_text((WEB.parent / "docs/long-history.md").read_text())
+        (dest / "研究说明.md").write_text(
+            (WEB.parent / "docs/long-history.md").read_text(encoding="utf-8"),
+            encoding="utf-8",
+            newline="\n",
+        )
         (dest / "verify.py").write_bytes(
             Path(__file__).with_name("check_cycle_tables.py").read_bytes()
         )
@@ -861,7 +867,9 @@ def export(target, folder):
             table(dest, name, fields, ([r[k] for k in fields] for r in records))
         render(dest, data)
         (dest / "SHA256SUMS").write_text(
-            "".join(f"{digest(p)}  {p.name}\n" for p in sorted(dest.iterdir()))
+            "".join(f"{digest(p)}  {p.name}\n" for p in sorted(dest.iterdir())),
+            encoding="utf-8",
+            newline="\n",
         )
         print(verify(dest))
         archive = Path(tmp) / "QuantAgent-long-history.zip"

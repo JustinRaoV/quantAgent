@@ -1,9 +1,8 @@
-import { Detach } from "../DetachedChart"
 import { useChartWindow } from "../ChartWindow"
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react"
 import { ArrowLeftRight, CalendarRange } from "lucide-react"
 import { Interval, boundsFor } from "./Interval"
-import { fmt, money, pct } from "../data"
+import { fmt, money, pct } from "../core/format"
 import { diff, gain, yuan, type Path } from "./model"
 
 type Metric = "return" | "value" | "drawdown"
@@ -78,7 +77,10 @@ export function Performance({
   dates,
   controls,
   ordinary = false,
+  Detach,
 }: {
+  // The standalone report cannot depend on browser sessions or launch a connected view.
+  Detach?: typeof import("../DetachedChart").Detach
   candidate: Path
   baseline?: Path
   dates: string[]
@@ -108,9 +110,11 @@ export function Performance({
     observer.observe(el)
     return () => observer.disconnect()
   }, [wide])
+  const firstDate = dates[0]
+  const lastDate = dates.at(-1)
   useEffect(() => {
     clear()
-  }, [dates[0], dates.at(-1), candidate.result.run_id, baseline?.result.run_id])
+  }, [firstDate, lastDate, candidate.result.run_id, baseline?.result.run_id])
   const { series, low, high, ticks, paths, xticks } = useMemo(() => {
     const series = [measures(candidate, metric), ...(baseline ? [measures(baseline, metric)] : [])]
     const origin = metric === "value" ? candidate.result.initial : 0
@@ -119,7 +123,7 @@ export function Performance({
     const size = Math.min(length, Math.max(2, Math.min(7, Math.ceil(width / 102))))
     const xticks = Array.from({ length: size }, (_, i) => Math.round(((length - 1) * i) / (size - 1)))
     return { series, low, high, ticks, paths, xticks }
-  }, [candidate.result.run_id, candidate.path, baseline?.path, metric, width, length])
+  }, [candidate, baseline, metric, width, length])
   const idx = Math.min(at ?? length - 1, length - 1)
   const place = (position: number) => (100 * position) / Math.max(1, length - 1)
   const focus = place(idx)
@@ -209,12 +213,12 @@ export function Performance({
               </button>
             ))}
           </div>
-          {!wide && !ordinary && (
+          {!wide && !ordinary && Detach && (
             <Detach
               snapshot={() => ({
                 title: candidate.name + " · " + metrics[metric],
                 note: "资产配置 · 历史模拟",
-                scale: metric === "value" ? "yuan" : "percent",
+                scale: metric === "value" ? "level" : "percent",
                 days: dates,
                 compounded: metric === "return",
                 lines: [candidate, ...(baseline ? [baseline] : [])].map((item, i) => ({

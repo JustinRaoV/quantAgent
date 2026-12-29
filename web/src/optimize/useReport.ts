@@ -1,5 +1,6 @@
+import { readSequence } from "../core/reads"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { api, err } from "../data"
+import { api, err } from "../core/http"
 import { endpoint, type Design, type Info, type Progress, type Report, type Slot } from "./model"
 
 // The cached paths are about a megabyte each. Poll only job metadata, and load
@@ -11,20 +12,20 @@ export function useReport(slot: Slot, visible = true) {
   const [fetchProblem, failed] = useState("")
   const [busy, working] = useState(false)
   const [reload, retry] = useState(0)
-  const serial = useRef(0)
+  const [reads] = useState(readSequence)
   const fetching = useRef(false)
   const refresh = useCallback(async () => {
-    const n = ++serial.current
+    const current = reads.begin()
     try {
       const r = await api<Info>(endpoint)
-      if (serial.current === n) {
+      if (current()) {
         setInfo(r)
         fail("")
       }
     } catch (e) {
-      if (serial.current === n) fail(err(e))
+      if (current()) fail(err(e))
     }
-  }, [])
+  }, [reads])
   const running = !!info?.job.running
   useEffect(() => {
     if (!visible) return
@@ -34,10 +35,10 @@ export function useReport(slot: Slot, visible = true) {
     }
     window.addEventListener("focus", refetch)
     return () => {
-      serial.current++
+      reads.invalidate()
       window.removeEventListener("focus", refetch)
     }
-  }, [visible, refresh, reload])
+  }, [visible, refresh, reload, reads])
   useEffect(() => {
     if (!running || !visible) return
     const handle = window.setInterval(() => {
@@ -74,7 +75,7 @@ export function useReport(slot: Slot, visible = true) {
   async function action<T>(fn: () => Promise<T>): Promise<T | undefined> {
     if (fetching.current) return
     fetching.current = true
-    serial.current++
+    reads.invalidate()
     working(true)
     fail("")
     try {

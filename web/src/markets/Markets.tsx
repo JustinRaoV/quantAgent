@@ -1,12 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import {
   Globe2,
   BellPlus,
   Bot,
-  ChartCandlestick,
-  ChevronRight,
-  PieChart,
-  Search,
   ChevronDown,
   Database,
   FolderSync,
@@ -15,9 +11,12 @@ import {
   RefreshCw,
   X,
 } from "lucide-react"
-import { api, err, fmt, listedTicker, researchable } from "../data"
+import { api, err } from "../core/http"
+import { fmt } from "../core/format"
+import { listedTicker, researchable } from "../data"
 import { Button, ErrorLine, Header, Hint, useDesk, useAction } from "../ui"
 import { FundPicker } from "../lab/Editor"
+import { FirstRun } from "./FirstRun"
 import { Trend } from "./Trend"
 import { Facts, Insight, Monitor, type InfoPage } from "./Insight"
 import { Favorite, Universe } from "./Universe"
@@ -234,78 +233,6 @@ function Headline({
     </div>
   )
 }
-function FirstRun({
-  load,
-  browse,
-  search,
-  disabled,
-  registered,
-}: {
-  load: () => void
-  browse: () => void
-  search: () => void
-  disabled: boolean
-  registered: boolean
-}) {
-  const { data, navigate, open } = useDesk()
-  const actions = [
-    {
-      icon: ChartCandlestick,
-      title: registered ? "打开全市场筛选" : "联网同步全市场",
-      caption: registered
-        ? "筛选沪深 ETF 和沪深北股票，查看同类标的。"
-        : "下载沪深 ETF、沪深北股票的名单、报价和最新财报。历史日线可按需补齐。",
-      action: browse,
-    },
-    {
-      icon: Search,
-      title: "查找一只 ETF",
-      caption: "按名称或代码查找，选择后再下载日线、净值和持仓披露。",
-      action: search,
-    },
-    {
-      icon: PieChart,
-      title: "先看四类资产",
-      caption: "联网读取纳指、场内黄金、人民币国债（511010）和红利低波 ETF。",
-      action: load,
-    },
-  ]
-  return (
-    <section className="m-intro" aria-labelledby="market-setup-title">
-      <div className="m-intro-lead">
-        <h2 id="market-setup-title">建立本机行情库</h2>
-        <p>暂未下载深度行情。选择需要的公开数据，或先离线记账。</p>
-      </div>
-      <div className="m-options">
-        {actions.map(({ icon: Icon, title, caption, action }) => (
-          <button key={title} type="button" disabled={disabled} onClick={action}>
-            <Icon aria-hidden="true" />
-            <span>
-              <b>{title}</b>
-              <small>{caption}</small>
-            </span>
-            <ChevronRight aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      <div className="m-intro-offline">
-        <Button
-          tone="link"
-          onClick={() => {
-            navigate("账户持仓")
-            if (!data.portfolio.accounts.length) open({ name: "newAccount" })
-          }}
-        >
-          {data.portfolio.accounts.length ? "查看账户持仓" : "添加第一个账户"}
-        </Button>
-        <Button tone="link" onClick={() => navigate("月度调仓")}>
-          {data.strategies.length ? "查看月度计划" : "制定月度计划"}
-        </Button>
-      </div>
-    </section>
-  )
-}
-
 export function Markets({
   visible,
   request,
@@ -381,9 +308,7 @@ export function Markets({
       window.removeEventListener("qa-reference-updated", reread)
     }
   }, [visible, read, lastSnapshot])
-  useEffect(() => {
-    if (!visible || !request || !board || seen.current === request || ready !== request) return
-    seen.current = request
+  const openRequest = useEffectEvent((request: MarketRequest, board: Board) => {
     if (request.scope) {
       activateScope(request.scope)
       return
@@ -400,6 +325,11 @@ export function Markets({
         } else fail("部分历史标的尚未下载，暂时只显示首只。")
       }
     } else find(request.symbol ?? "")
+  })
+  useEffect(() => {
+    if (!visible || !request || !board || seen.current === request || ready !== request) return
+    seen.current = request
+    openRequest(request, board)
   }, [visible, request, board, ready])
   const tracked = scope === "计划" ? planned : scope === "持仓" ? owned : null
   const available = tracked ? board?.items.filter((q) => tracked.includes(q.symbol)) : board?.items

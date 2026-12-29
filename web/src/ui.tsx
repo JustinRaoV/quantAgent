@@ -1,6 +1,6 @@
-import { presentSheet } from "./desktop"
 import {
   createContext,
+  useCallback,
   useContext,
   useId,
   useEffect,
@@ -20,18 +20,9 @@ import {
   RefreshCw,
   X,
 } from "lucide-react"
-import {
-  api,
-  err,
-  type BucketKey,
-  type Data,
-  type Entry,
-  type Month,
-  type Note,
-  type Order,
-  type Query,
-  type Config,
-} from "./data"
+import { api, err } from "./core/http"
+import type { Data, Query } from "./data"
+import type { Panel } from "./app/panels"
 
 export const pages = [
   "行情与估值",
@@ -44,53 +35,11 @@ export const pages = [
   "投资记录",
 ] as const
 export type Page = (typeof pages)[number]
-export type Panel =
-  | {
-      name:
-        | "settings"
-        | "alerts"
-        | "library"
-        | "templates"
-        | "brokers"
-        | "lots"
-        | "quick"
-        | "newAsset"
-        | "policy"
-        | "import"
-        | "task"
-        | "scenario"
-        | "log"
-        | "reviewMonth"
-    }
-  | { name: "references"; reference?: import("./markets/References").Benchmark }
-  | { name: "newAccount"; attach?: boolean }
-  | { name: "plan"; draft?: Config }
-  | { name: "revisit"; fromMarket?: boolean; direct?: boolean; experiment: NonNullable<Query["experiment"]> }
-  | {
-      name: "equitySeed"
-      symbols: string[]
-      direct?: boolean
-      costs?: { etf_fee_bps: string; etf_min_fee: string }
-    }
-  | { name: "allocationJoin"; study: import("./equity/model").Study }
-  | { name: "month"; item: Month }
-  | { name: "login" | "statement" | "rename"; account: number }
-  | { name: "quote"; symbol: string }
-  | {
-      name: "entry"
-      order?: Order
-      link?: { strategy_id: string; month: string; revision: string }
-      account?: number
-      symbol?: string
-    }
-  | { name: "void"; entry: Entry }
-  | { name: "note"; run?: string; symbol?: string; content?: string; kind?: string }
-  | { name: "reviewNote"; note: Note }
-  | { name: "bucket"; key: BucketKey }
 interface Desk {
   data: Data
   open: (panel: Panel) => void
   close: () => void
+  lock: () => void
   refresh: () => Promise<void>
   switchStrategy: (id: string) => Promise<void>
   notify: (message: string) => void
@@ -118,7 +67,7 @@ export function useAction() {
     }
   }, [])
   const { refresh, close, notify } = useDesk()
-  async function run(action: () => Promise<unknown>) {
+  const run = useCallback(async (action: () => Promise<unknown>) => {
     if (gate.current) return
     setError("")
     setBusy(true)
@@ -131,7 +80,7 @@ export function useAction() {
       gate.current = false
       setBusy(false)
     }
-  }
+  }, [])
   function save(path: string, body: unknown, msg: string, method?: string) {
     return run(async () => {
       await api(path, body, method)
@@ -189,7 +138,7 @@ export function Modal({
   useEffect(() => {
     const node = ref.current!
     const before = dialogOrigin()
-    const dismiss = presentSheet(node)
+    node.showModal()
     const name = node.querySelector<HTMLInputElement>("input[data-select-name]")
     if (name) {
       name.focus({ preventScroll: true })
@@ -197,7 +146,7 @@ export function Modal({
     }
     node.scrollTop = 0
     return () => {
-      dismiss()
+      node.close()
       before?.focus({ preventScroll: true })
     }
   }, [])
@@ -359,7 +308,7 @@ export function External({
   children: ReactNode
   className?: string
 }) {
-  return /^https:\/\//.test(href) ? (
+  return href.startsWith("https://") ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
       <ArrowUpRight aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { browseRows } from "../keys"
 import { Fragment, useState, type CSSProperties } from "react"
 import { ArrowRight, ArrowUpDown, Check, Download, Search } from "lucide-react"
-import { fmt, pct } from "../data"
+import { fmt, pct } from "../core/format"
 import { Button } from "../ui"
 import { categories, family, match } from "../equity/FactorControls"
 import { controls, features, percent, type Feature } from "../equity/model"

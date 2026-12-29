@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react"
 import { ArrowRight, Download, Plus, X } from "lucide-react"
 import { Button } from "../ui"
-import { fmt, pct } from "../data"
+import { fmt, pct } from "../core/format"
 import { encode, saveCsv } from "../csv"
 import { features, percent, type Feature, type Study } from "../equity/model"
 import { label, num, range, reasonText, bp, prob, phases, type Split, type Report } from "./model"
