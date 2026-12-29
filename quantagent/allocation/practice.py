@@ -5,46 +5,33 @@ from __future__ import annotations
 from datetime import date, timedelta
 from functools import lru_cache
 from random import Random
-from typing import Literal, Self
 
-from pydantic import Field, StrictInt, model_validator
-
-from .backtest import simulate
-from .history import Bar, Series
-from .studies import Allocation, Part, Study
-from .types import Model
+from ..backtest import simulate
+from ..history import Bar, Series
+from .four_assets import BASKET, Budget, Cadence, fixed_rule
 
 # Internal keys let the normal ETF engine apply lot rules. No series can be
 # saved to History. Dates and prices here do not represent exchange observations.
-ASSETS = (
-    ("513100.SH", "纳指", 2.0, 0.014),
-    ("518880.SH", "黄金", 4.0, 0.008),
-    ("511010.SH", "人民币国债", 100.0, 0.0015),
-    ("512890.SH", "红利低波", 1.2, 0.009),
-)
+SAMPLE_PARAMETERS = {
+    "513100.SH": (2.0, 0.014),
+    "518880.SH": (4.0, 0.008),
+    "511010.SH": (100.0, 0.0015),
+    "512890.SH": (1.2, 0.009),
+}
 START = date(2023, 1, 1)
 END = date(2024, 12, 31)
 
 
-class Practice(Model):
-    capital: int = Field(100_000, ge=10_000, le=100_000_000, strict=True)
-    weights: list[StrictInt] = Field(
-        default_factory=lambda: [25, 25, 25, 25], min_length=4, max_length=4
-    )
-    frequency: Literal["monthly", "quarterly", "hold"] = "monthly"
-
-    @model_validator(mode="after")
-    def check(self) -> Self:
-        if min(self.weights) < 0 or sum(self.weights) != 100:
-            raise ValueError("四项权重应为非负整数，合计 100%。")
-        return self
+class Practice(Budget):
+    frequency: Cadence = "monthly"
 
 
 class Sample:
     @staticmethod
     @lru_cache(maxsize=4)
     def get(symbol):
-        code, name, level, sigma = next(asset for asset in ASSETS if asset[0] == symbol)
+        code, name = symbol, dict(BASKET)[symbol]
+        level, sigma = SAMPLE_PARAMETERS[symbol]
         rng = Random("QuantAgent practice / " + code)
         bars = []
         day = START - timedelta(days=7)
@@ -66,21 +53,7 @@ class Sample:
 
 
 def practice(config: Practice):
-    targets = [
-        Allocation(symbol=item[0], weight=w)
-        for item, w in zip(ASSETS, config.weights, strict=True)
-        if w
-    ]
-    rule = Part(
-        name="离线练习",
-        weight=100,
-        mode="hold" if config.frequency == "hold" else "rebalance",
-        frequency="quarterly" if config.frequency == "quarterly" else "monthly",
-        targets=targets,
-    )
-    study = Study(
-        name=rule.name, capital=config.capital, start=START, end=END, benchmark=None, parts=[rule]
-    )
+    study = fixed_rule("离线练习", config.frequency, config.capital, config.weights, START, END)
     result = simulate(study, Sample())
     initial = result["opening"]
     fills = {p["symbol"]: p for p in initial["positions"]}
@@ -101,7 +74,7 @@ def practice(config: Practice):
                 "shares": fills.get(code, {}).get("quantity", 0),
                 "value": fills.get(code, {}).get("gross", 0),
             }
-            for code, name, _, _ in ASSETS
+            for code, name in BASKET
         ],
         "curve": [
             {

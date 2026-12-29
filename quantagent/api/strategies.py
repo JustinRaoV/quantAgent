@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Query
 
 from .. import backtest, parameters, studies
-from ..practice import Practice, practice
+from ..allocation.practice import Practice, practice
 from .responses import output
 from .schema import ListedQuote, ParameterText
 from .services import Services

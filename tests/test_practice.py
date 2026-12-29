@@ -5,8 +5,8 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 
+from quantagent.allocation.practice import Practice, practice
 from quantagent.api import create_app
-from quantagent.practice import Practice, practice
 
 
 @pytest.fixture

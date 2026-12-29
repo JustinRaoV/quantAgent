@@ -81,12 +81,16 @@ def current(root):
     return key
 
 
+class NoHistory(Problem):
+    """An uninitialized library is expected for a new book."""
+
+
 def pinned(folder, expected=None):
     root = folder / "equity"
     try:
         key = current(root)
         if key is None:
-            raise Problem("尚无历史回测数据，请先同步")
+            raise NoHistory("尚无历史回测数据，请先同步")
         market = read(root / key)
         if market.fingerprint != key:
             raise Problem("本机历史版本与数据不一致，请重新同步")

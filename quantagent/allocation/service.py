@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from ..db import Problem, audit, dump, now, save_setting, setting, today
 from ..equity.broker import anniversary
-from ..equity.service import Fingerprint
+from ..equity.service import Fingerprint, NoHistory
 from ..equity.spec import Basket, Mandate
 from ..types import Model
 from .analysis import VERSION, WINDOWS, identity, run_window, series
@@ -31,6 +31,8 @@ def desk(trials):
     issue = None
     try:
         tape = trials.library.market()
+    except NoHistory:
+        tape = None
     except Problem as exc:
         issue = str(exc)
         tape = None

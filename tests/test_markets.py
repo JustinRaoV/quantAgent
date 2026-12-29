@@ -224,7 +224,9 @@ def test_public_http_paths_are_authenticated_read_only_by_default(db):
         assert h.get("/api/markets").status_code == 401
         assert h.post("/api/markets/fund", json={"symbol": A}).status_code == 401
         h.headers.update(AUTH)
-        assert not h.get("/api/markets").json()["items"]
+        initial = h.get("/api/markets").json()
+        assert not initial["items"]
+        assert initial["starters"] == ["513100.SH", "518880.SH", "511010.SH", "512890.SH"]
         assert h.get("/api/markets/" + A).status_code == 422
         assert h.post("/api/markets/watch", json={"symbol": A, "watching": True}).status_code == 422
         for payload in ([], ["123456.SZ"], [A] * 41):

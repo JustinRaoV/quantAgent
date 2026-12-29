@@ -19,17 +19,16 @@ import httpx
 
 from . import benchmarks
 from . import funds as f
+from .allocation.four_assets import BASKET
 from .backtest import Tape, percentage
 from .db import TZ, Problem, now, today
 from .history import History, public_json
 from .market import FUND, QUOTE, VALUE, Unavailable
 
 # A first run can optionally download this public list. No default positions or watch flags.
+STARTERS = tuple(symbol for symbol, _ in BASKET)
 UNIVERSE = (
-    "513100.SH",
-    "518880.SH",
-    "511010.SH",
-    "512890.SH",
+    *STARTERS,
     "510300.SH",
     "510500.SH",
     "159915.SZ",
@@ -346,7 +345,13 @@ class MarketBook:
             except Problem:
                 invalid.append(row["symbol"])
         items.sort(key=lambda item: priority.get(item["symbol"], len(priority)))
-        return {"items": items, "invalid": invalid, "universe": UNIVERSE, "checked": now()}
+        return {
+            "items": items,
+            "invalid": invalid,
+            "universe": UNIVERSE,
+            "starters": STARTERS,
+            "checked": now(),
+        }
 
     def reference(self, key, issues):
         ref = self.cached("reference", key, issues)

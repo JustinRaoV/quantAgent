@@ -5,7 +5,9 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from .. import trials
+from ..allocation import cadence
 from ..allocation import service as allocation
+from ..allocation.four_assets import Budget
 from ..db import Problem
 from ..equity import service as equity
 from .responses import output
@@ -21,6 +23,26 @@ def routes(services: Services) -> APIRouter:
     @router.get("/lab/allocation")
     def allocation_data():
         return output(allocation.desk(experiments))
+
+    def comparison(source, years, budget=None):
+        return output(
+            cadence.compare(
+                services.worker.market.prices,
+                source,
+                years,
+                preview=services.preview == "sample",
+                budget=budget,
+            )
+        )
+
+    @router.get("/lab/allocation/cadence")
+    def compare_frequencies(source: cadence.Source = "auto", years: int = 0):
+        return comparison(source, years)
+
+    @router.post("/lab/allocation/cadence")
+    def compare_budget(budget: Budget, source: cadence.Source = "auto", years: int = 0):
+        # Keep custom amounts and weights out of URLs, browser history and access logs.
+        return comparison(source, years, budget)
 
     @router.get("/lab/allocation/templates")
     def allocation_presets():
