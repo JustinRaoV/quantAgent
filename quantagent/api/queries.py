@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from .. import __version__, connections, memory, rebalance, strategy
+from .. import __version__, memory, rebalance, strategy
 from ..analytics import portfolio
 from ..db import rows, setting, today
 from ..market import supports
@@ -94,7 +94,6 @@ def dashboard(c, worker, strategy_id="main"):
             "worker": worker.worker.is_alive(),
             "last_tick": worker.last_tick,
             "clock_error": bool(worker.last_error),
-            "vision": connections.vision_available(),
             "version": __version__,
             "directory": str(worker.db.folder),
             "backup": setting(c, "last_backup"),

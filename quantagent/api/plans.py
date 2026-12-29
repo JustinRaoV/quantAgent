@@ -22,10 +22,14 @@ def routes(services: Services) -> APIRouter:
 
     @router.get("/clients")
     def clients():
+        if services.container or services.preview:
+            return output({})
         return output(connections.clients())
 
     @router.post("/clients/{client}")
     def launch(client: str):
+        if not services.client_handoff:
+            raise Problem("请直接使用券商官方客户端登录")
         return output(connections.launch(client))
 
     @router.get("/qmt-statement")

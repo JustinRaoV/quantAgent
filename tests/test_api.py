@@ -441,3 +441,23 @@ def test_streamed_restore_creates_a_separate_verified_book(client, monkeypatch, 
     with pytest.raises((Problem, sqlite3.DatabaseError)):
         restore(Path("-"), tmp_path / "invalid")
     assert not (tmp_path / "invalid").exists()
+
+
+@pytest.mark.parametrize(
+    "environment", [{"container": True}, {"preview": "sample"}, {"preview": "empty"}]
+)
+def test_isolated_web_hosts_never_probe_or_open_native_clients(db, monkeypatch, environment):
+    from quantagent import connections
+
+    monkeypatch.setattr(connections, "supports_clients", lambda: True)
+    monkeypatch.setattr(
+        connections, "clients", lambda: pytest.fail("probed installed applications")
+    )
+    monkeypatch.setattr(connections, "launch", lambda *_: pytest.fail("opened application"))
+    monkeypatch.setattr(connections, "vision_available", lambda: pytest.fail("probed OCR tools"))
+    app = create_app(db, TOKEN, start_worker=False, **environment)
+    with TestClient(app, base_url=HOST, headers=HEADERS) as client:
+        status = client.get("/api/state").json()["status"]
+        assert not status["client_handoff"] and not status["vision"]
+        assert client.get("/api/clients").json() == {}
+        assert client.post("/api/clients/ths", json={}).status_code in (403, 422)

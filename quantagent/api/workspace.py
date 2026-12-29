@@ -6,7 +6,7 @@ from datetime import date
 
 from fastapi import APIRouter
 
-from .. import strategy
+from .. import connections, strategy
 from ..analytics import portfolio, simulate
 from ..types import Scenario
 from .queries import dashboard
@@ -26,6 +26,10 @@ def routes(services: Services) -> APIRouter:
         with db.txn() as c:
             desk = dashboard(c, agent, strategy_id)
             desk["status"]["container"] = services.container
+            desk["status"]["client_handoff"] = services.client_handoff
+            desk["status"]["vision"] = (
+                not (services.container or preview) and connections.vision_available()
+            )
             desk["status"]["password_set"] = services.signin.configured
             if preview:
                 desk["status"]["preview"] = preview

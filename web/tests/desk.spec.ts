@@ -46,6 +46,33 @@ async function verifyGold(p: Page) {
   await closed(p)
 }
 
+test("unsupported hosts guide account review without probing or suggesting Mac applications", async ({
+  desk: p,
+}) => {
+  await p.route("**/api/state*", async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    body.status.client_handoff = false
+    body.status.vision = false
+    body.status.container = true
+    await route.fulfill({ response, json: body })
+  })
+  const probes: string[] = []
+  p.on("request", (request) => {
+    if (request.url().includes("/api/clients")) probes.push(request.method())
+  })
+  await p.reload()
+  await click(p, "登录信达证券")
+  const dialog = p.getByRole("dialog")
+  await expect(dialog).toContainText("另一台设备")
+  await expect(dialog).not.toContainText("本机可用的官方终端")
+  await expect(dialog.locator("a[href*='apps.apple.com']")).toHaveCount(0)
+  await expect(dialog.getByRole("link", { name: "券商软件下载" })).toBeVisible()
+  await click(p, "去核对持仓")
+  await expect(p.getByRole("dialog")).toContainText("持仓")
+  expect(probes).toEqual([])
+})
+
 test("official handoff is distinct from authentication and estimate is independent", async ({ desk: p }) => {
   await expect(p.locator(".total")).toHaveText("¥100,000.00")
   await expect(p.locator(".targets")).toContainText("25,000.00")
@@ -67,7 +94,7 @@ test("official handoff is distinct from authentication and estimate is independe
     if (r.url().includes("/api/clients")) lookups.push(r.method())
   })
   await click(p, "登录京东黄金 · 兴业银行")
-  await expect(p.getByRole("dialog")).not.toContainText("Mac 券商终端")
+  await expect(p.getByRole("dialog")).not.toContainText("本机可用的官方终端")
   await expect(p.locator("dialog input")).toHaveCount(0)
   await expect(p.getByRole("link", { name: "登录京东账号" })).toHaveAttribute(
     "href",

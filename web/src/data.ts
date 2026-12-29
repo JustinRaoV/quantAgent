@@ -385,6 +385,7 @@ export interface Data {
     directory: string
     backup: string | null
     revision: number
+    client_handoff: boolean
     vision: boolean
     container: boolean
     password_set: boolean

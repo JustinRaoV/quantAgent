@@ -3,6 +3,7 @@
 from contextlib import ExitStack, contextmanager
 from typing import Literal
 
+from .. import connections
 from ..db import Database
 from ..equity.service import Library
 from ..screen_sync import Refresh
@@ -22,6 +23,7 @@ class Services:
         self.preview = preview
         self.signin = SignIn(db.folder, preview=preview is not None)
         self.container = container
+        self.client_handoff = not (container or preview) and connections.supports_clients()
         self.worker = worker or Worker(db)
         self.universe = Universe(db.folder)
         self.sync = Refresh(self.universe, self.worker.provider)

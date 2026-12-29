@@ -16,10 +16,14 @@ CLIENTS = {
 }
 
 
+def supports_clients() -> bool:
+    return sys.platform == "darwin"
+
+
 def clients():
     """List only these clients. Never enumerate the user's applications."""
     found = []
-    if sys.platform == "darwin":
+    if supports_clients():
         script = (
             'ObjC.import("AppKit"); JSON.stringify('
             + json.dumps([v[1] for v in CLIENTS.values()])
@@ -49,7 +53,7 @@ def clients():
 
 
 def launch(client: str):
-    if client not in CLIENTS or sys.platform != "darwin":
+    if client not in CLIENTS or not supports_clients():
         raise Problem("请在本机打开支持的官方 Mac 客户端")
     try:
         subprocess.run(
