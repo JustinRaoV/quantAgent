@@ -20,7 +20,7 @@ import { useInspector } from "../Inspector"
 import { Button, ErrorLine, IconButton, Modal } from "../ui"
 import { FullScreen } from "./ScreenReview"
 import { Histogram, HistoryCheck, Library } from "./Distribution"
-import { Pool } from "./Editor"
+import { Pool } from "./RuleSettings"
 import { Evidence } from "./Evidence"
 import { Condition, count, family, replaceBound } from "./FactorControls"
 import {

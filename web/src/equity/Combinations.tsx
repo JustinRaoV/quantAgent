@@ -29,7 +29,7 @@ import {
 import { isBasket } from "../allocation/model"
 import { Dashboard } from "./Dashboard"
 import { Verify } from "./Verify"
-import { Dates, Numeric, Picker } from "./Editor"
+import { Dates, Numeric, Picker } from "./Inputs"
 import { description, Save } from "./Dialogs"
 import {
   name,

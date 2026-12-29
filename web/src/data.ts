@@ -1,3 +1,7 @@
+import type { BasketRevisit } from "./equity/basket"
+import type { Revisit } from "./equity/model"
+import type { Study as ETFStudy } from "./lab/model"
+
 export type Decimal = string | number
 export type D = Decimal | null
 export interface Quote {
@@ -284,7 +288,7 @@ export interface Note {
     price_change?: D
   }
 }
-export type ETFExperiment = { study: import("./lab/model").Study; fingerprints: Record<string, string> }
+export type ETFExperiment = { study: ETFStudy; fingerprints: Record<string, string> }
 export interface Query {
   strategy_id?: string
   mode: string
@@ -296,7 +300,7 @@ export interface Query {
   trigger?: string
   threshold?: D
   premium_limit?: D
-  experiment?: ETFExperiment | import("./equity/model").Revisit | import("./equity/basket").BasketRevisit
+  experiment?: ETFExperiment | Revisit | BasketRevisit
   scenario?: { shocks: Record<string, string>; fx: string; contribution: string }
 }
 export interface Task {

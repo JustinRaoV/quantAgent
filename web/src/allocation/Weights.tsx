@@ -3,7 +3,8 @@ import { Plus, X } from "lucide-react"
 import { type Decimal } from "../data"
 import { fmt } from "../core/format"
 import { Button, IconButton } from "../ui"
-import { Execution, Picker } from "../equity/Editor"
+import { Execution } from "../equity/RuleSettings"
+import { Picker } from "../equity/Inputs"
 import { PolicyControls, even } from "../equity/PolicyControls"
 import {
   equal,

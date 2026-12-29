@@ -1,4 +1,5 @@
 import { useChartWindow } from "../ChartWindow"
+import type { Detach as ChartDetach } from "../DetachedChart"
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react"
 import { ArrowLeftRight, CalendarRange } from "lucide-react"
 import { Interval, boundsFor } from "./Interval"
@@ -80,7 +81,7 @@ export function Performance({
   Detach,
 }: {
   // The standalone report cannot depend on browser sessions or launch a connected view.
-  Detach?: typeof import("../DetachedChart").Detach
+  Detach?: typeof ChartDetach
   candidate: Path
   baseline?: Path
   dates: string[]

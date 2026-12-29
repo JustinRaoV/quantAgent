@@ -8,7 +8,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { createRoot } from "react-dom/client"
 import { LoaderCircle, CheckCircle2 } from "lucide-react"
 import { Navigation, viewIds, type SimpleView } from "./Navigation"
-import type { ResearchDraft } from "./research"
+import type { ResearchDraft } from "./research/Question"
 import { Finder } from "./Finder"
 import { singleKey } from "./keys"
 import { endStudy, studyQuery, useTopic } from "./studyRoute"
@@ -25,12 +25,12 @@ const Monthly = lazy(() => import("./plans/Monthly").then((m) => ({ default: m.M
 const MonthPanel = lazy(() => import("./plans/Panel").then((m) => ({ default: m.MonthPanel })))
 const Ledger = lazy(() => import("./ledger/Ledger").then((m) => ({ default: m.Ledger })))
 const LedgerPanel = lazy(() => import("./ledger/Panel").then((m) => ({ default: m.LedgerPanel })))
-const Journal = lazy(() => import("./journal").then((m) => ({ default: m.Journal })))
-const GeneralPanel = lazy(() => import("./journal").then((m) => ({ default: m.GeneralPanel })))
+const Journal = lazy(() => import("./journal/Journal").then((m) => ({ default: m.Journal })))
+const GeneralPanel = lazy(() => import("./journal/Panel").then((m) => ({ default: m.GeneralPanel })))
 const MarketHub = lazy(() => import("./screen/Hub").then((m) => ({ default: m.MarketHub })))
 const Everyday = lazy(() => import("./Everyday"))
-const Research = lazy(() => import("./research").then((m) => ({ default: m.Research })))
-const ResearchPanel = lazy(() => import("./research").then((m) => ({ default: m.ResearchPanel })))
+const Research = lazy(() => import("./research/Research").then((m) => ({ default: m.Research })))
+const ResearchPanel = lazy(() => import("./research/Panel").then((m) => ({ default: m.ResearchPanel })))
 const References = lazy(() => import("./markets/References").then((m) => ({ default: m.References })))
 const Lab = lazy(() => import("./lab/Lab").then((module) => ({ default: module.Lab })))
 const Allocation = lazy(() => import("./allocation/Allocation"))

@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import AxeBuilder from "@axe-core/playwright"
 import { test, click, field, button, closed } from "./fixture"
-import type { Study } from "../src/lab/model"
+import type { Result, Study } from "../src/lab/model"
 
 test.use({ monthly: false, cache: true, legacyBook: true })
 const curve = async (p: Page) => {
@@ -440,7 +440,7 @@ test("unfilled adjustments explain lot sizing and limit prices, filters and CSV 
   await field(p, "买入限价上浮 (%)").fill("0")
   const response = p.waitForResponse((r) => r.url().endsWith("/api/lab/backtest"))
   await click(p, "运行回测")
-  const data = (await (await response).json()) as import("../src/lab/model").Result
+  const data = (await (await response).json()) as Result
   await curve(p)
   await click(p, "交易明细")
   const details = p.locator(".lab-skipped")

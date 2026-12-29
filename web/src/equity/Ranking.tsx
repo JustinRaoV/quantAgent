@@ -14,7 +14,7 @@ import {
 import { useState } from "react"
 import { pct } from "../core/format"
 import { Button, ErrorLine, IconButton } from "../ui"
-import { Numeric } from "./Editor"
+import { Numeric } from "./Inputs"
 import { count, family, Neutral } from "./FactorControls"
 import {
   features,

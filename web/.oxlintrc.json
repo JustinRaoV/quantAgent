@@ -3,8 +3,28 @@
   "plugins": ["typescript", "unicorn", "oxc", "react"],
   "categories": { "correctness": "error" },
   "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "react/set-state-in-effect": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "fetch", "message": "Use core/http for same-origin API calls and authentication." },
+          "XMLHttpRequest",
+          "WebSocket",
+          "EventSource"
+        ]
+      }
+    },
+    {
+      "files": ["src/core/http.ts"],
+      "rules": { "no-restricted-globals": "off" }
+    }
+  ]
 }

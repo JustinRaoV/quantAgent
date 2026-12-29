@@ -25,7 +25,7 @@ import {
   describe,
   diff,
   gain,
-  groups,
+  type groups,
   label,
   periods,
   spans,

@@ -18,7 +18,8 @@ import { Button, ErrorLine, Header, Hint, useDesk, useAction } from "../ui"
 import { FundPicker } from "../lab/Editor"
 import { FirstRun } from "./FirstRun"
 import { Trend } from "./Trend"
-import { Facts, Insight, Monitor, type InfoPage } from "./Insight"
+import { Facts, Monitor, type InfoPage } from "./FundDetails"
+import { Insight } from "./Insight"
 import { Favorite, Universe } from "./Universe"
 import {
   limit,

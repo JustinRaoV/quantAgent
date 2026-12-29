@@ -2,7 +2,8 @@ import { readSequence } from "../core/reads"
 import { LoaderCircle } from "lucide-react"
 import { lazy, Suspense, useEffect, useState } from "react"
 import { api, err } from "../core/http"
-import { type Query } from "../data"
+import type { Query } from "../data"
+import type { Study as EquityStudy } from "../equity/model"
 import { type StudyLaunch } from "../optimize/model"
 import { Button, ErrorLine, useDesk } from "../ui"
 import { type Inventory } from "./model"
@@ -27,7 +28,7 @@ export function Lab({
   revisit?: Query["experiment"]
   seed?: string[]
   costs?: { etf_fee_bps: string; etf_min_fee: string }
-  joining?: import("../equity/model").Study
+  joining?: EquityStudy
   launch?: StudyLaunch
 }) {
   const [inv, setInv] = useState<Inventory>()
