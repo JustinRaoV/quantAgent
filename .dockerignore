@@ -14,6 +14,7 @@
 !quantagent/schema.sql
 !quantagent/vision.swift
 !scripts/qmt_statement.py
+!web/install.sh
 !web/package.json
 !web/package-lock.json
 !web/tsconfig.json

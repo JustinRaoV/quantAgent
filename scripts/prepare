@@ -31,9 +31,5 @@ process.exit(major > 22 || (major === 22 && minor >= 12) ? 0 : 1)' 2>/dev/null; 
   echo "构建界面需要 Node.js 22.12 或更高版本以及 npm（https://nodejs.org/）。" >&2
   exit 1
 fi
-if [ "$mode" = check ] || [ ! -x node_modules/.bin/vite ] || [ ! -x node_modules/.bin/tsc ] ||
-   [ ! -e node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ] ||
-   [ package.json -nt node_modules/.package-lock.json ]; then
-  npm ci --no-fund --no-audit --ignore-scripts
-fi
+sh ./install.sh "$mode"
 if [ "$mode" = run ]; then npm run build; fi
