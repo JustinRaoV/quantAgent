@@ -236,10 +236,10 @@ def main():
 
 
 def entrypoint():
-    # Redirected output on Windows may use a legacy code page without Chinese.
-    # Leave terminal encoding and non-file streams (e.g. test capture) alone.
+    # Windows NUL can report isatty() even with a legacy code page. Use the
+    # actual encoding so that Chinese messages also work in pipes and services.
     for stream in (sys.stdout, sys.stderr):
-        if stream is not None and not stream.isatty() and hasattr(stream, "reconfigure"):
+        if hasattr(stream, "reconfigure") and stream.encoding != "utf-8":
             stream.reconfigure(encoding="utf-8")
     try:
         main()

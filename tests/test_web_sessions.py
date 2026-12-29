@@ -1,18 +1,37 @@
 """Fresh browser sessions, optional local login and container port ownership."""
 
+import io
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from quantagent import __main__ as cli
 from quantagent import session
 from quantagent.api import create_app
 from quantagent.db import Problem
 from quantagent.server import login_link
 from quantagent.session import SignIn, set_password
 from tests.test_api import HEADERS, HOST, TOKEN
+
+
+@pytest.mark.parametrize("is_terminal", [True, False])
+def test_cli_can_print_chinese_to_a_legacy_stream(monkeypatch, is_terminal):
+    class LegacyStream(io.TextIOWrapper):
+        def isatty(self):
+            return is_terminal
+
+    target = io.BytesIO()
+    with LegacyStream(target, encoding="cp1252") as stream:
+        with monkeypatch.context() as patch:
+            patch.setattr(sys, "stdout", stream)
+            patch.setattr(sys, "stderr", stream)
+            patch.setattr(cli, "main", lambda: print("个人工作台", flush=True))
+            cli.entrypoint()
+        assert target.getvalue().decode("utf-8").strip() == "个人工作台"
 
 
 def test_ticket_is_one_use_only_and_does_not_grant_general_api_access(db):
