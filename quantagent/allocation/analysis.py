@@ -14,7 +14,6 @@ from ..equity.simulation import ENGINE
 from .attribution import rounded, run_book
 from .design import BASE, CATALOG, FIT, PROTOCOL, SHA, mandate, scale_costs
 from .inference import paired
-from .observation import snapshot
 from .robustness import VERSION as ROBUSTNESS_VERSION
 from .robustness import checks
 
@@ -204,13 +203,7 @@ def diagnostics(tape, factors):
     return rows
 
 
-def analyze(library, trials, progress=lambda *_: None):
-    tape = library.market()
-    factors = None
-    if trials.ready():
-        cached = trials._load("main")
-        if cached and cached.get("fingerprint") == tape.fingerprint:
-            factors = trials.read("main")
+def analyze(tape, factors, progress=lambda *_: None):
     if (
         tape.fingerprint == PROTOCOL["market"]
         and factors
@@ -251,12 +244,4 @@ def analyze(library, trials, progress=lambda *_: None):
         diagnostics=extra,
         sensitivities=checks(tape, rows, progress),
     )
-    progress("单独核对延伸行情", 98)
-    try:
-        report["observation"] = snapshot(library, report)
-    except (Problem, ValueError, OSError, KeyError):
-        report["observation"] = None
-        report["observation_note"] = (
-            "补充行情缺失或核对未通过，未提供 12 月期末持仓静态估值。主实验截止日不变。"
-        )
     return report

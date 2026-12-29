@@ -35,7 +35,7 @@ def desk(trials):
         issue = str(exc)
         tape = None
     try:
-        stored = trials._load("allocation")
+        stored = trials.allocation_report()
         if stored:
             if stored.get("version") != VERSION or stored.get("protocol") != SHA:
                 issue = "配置规则已更新，请重新运行对照研究"

@@ -131,14 +131,12 @@ def main():
         )
     elif args.command in ("study-allocation", "verify-allocation"):
         from .equity.service import Library
-        from .equity.trials import AllocationRequest, Trials
+        from .trials import AllocationRequest, Trials
 
         research = Trials(Library(folder))
         tape = research.library.market()
         if args.command == "verify-allocation":
-            from .allocation.audit import verify
-
-            print(dump(verify(research, tape)))
+            print(dump(research.verify_allocation(tape)))
         else:
             report = research.compute(
                 AllocationRequest(fingerprint=tape.fingerprint),
@@ -156,7 +154,7 @@ def main():
             )
     elif args.command in ("study-factors", "verify-factors"):
         from .equity.service import Library
-        from .equity.trials import MAIN, Design, Request, Trials
+        from .trials import MAIN, Design, Request, Trials
 
         research = Trials(Library(folder))
         tape = research.library.market()

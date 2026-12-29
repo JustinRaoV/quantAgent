@@ -1,25 +1,22 @@
-"""Small, replaceable research cache. The application never writes a portfolio or order here."""
+"""Coordinate factor, allocation and long-horizon jobs against one local market library."""
 
 from __future__ import annotations
 
-import hashlib
 import json
-import os
-import tempfile
 import threading
 from typing import Literal
 
 from pydantic import StrictBool
 
-from ..db import Problem, dump, now
-from ..platform_io import lock_exclusive
-from ..screen_sync import Stopped
-from ..types import Model
-from .archive import file_revision
-from .census import Design, scan
-from .experiments import MAIN, analyze, key_for
-from .service import Fingerprint
-from .study_checks import compare_pairs, crosscheck, signatures
+from .db import Problem, dump, now
+from .equity.archive import file_revision
+from .equity.census import Design, scan
+from .equity.experiments import MAIN, analyze, key_for
+from .equity.service import Fingerprint
+from .equity.study_checks import compare_pairs, crosscheck, signatures
+from .screen_sync import Stopped
+from .trial_store import TrialStore
+from .types import Model
 
 Slot = Literal["all", "main", "custom"]
 
@@ -70,7 +67,7 @@ def blind(report):
 class Trials:
     def __init__(self, library):
         self.library = library
-        self.root = library.folder / "factor-research"
+        self.reports = TrialStore(library.folder)
         self.guard = threading.RLock()
         self.job = {"running": False}
         self.cancel = threading.Event()
@@ -83,38 +80,9 @@ class Trials:
         with self.guard:
             return dict(self.job)
 
-    def _file(self, slot):
-        if slot not in ("all", "main", "custom", "checks", "allocation") or self.root.is_symlink():
-            raise Problem("研究目录无效")
-        target = self.root / (slot + ".report")
-        if target.is_symlink() or (
-            target.exists() and (not target.is_file() or target.stat().st_size > 20_000_000)
-        ):
-            raise Problem("研究结果路径异常")
-        return target
-
-    def _load(self, slot):
-        target = self._file(slot)
-        if not target.exists():
-            return None
-        data = target.read_bytes()
-        if len(data) < 33 or hashlib.sha256(data[32:]).digest() != data[:32]:
-            raise Problem("研究结果校验失败，请重新计算")
-        return json.loads(data[32:])
-
-    def _write(self, slot, result):
-        target = self._file(slot)
-        body = dump(result).encode()
-        self.root.mkdir(mode=0o700, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=self.root, delete=False) as file:
-            file.write(hashlib.sha256(body).digest() + body)
-            file.flush()
-            os.fsync(file.fileno())
-        os.replace(file.name, target)
-
-    def ready(self):
+    def ready(self, slot: Literal["main", "allocation"] = "main"):
         try:
-            return self._file("main").is_file()
+            return self.reports.path(slot).is_file()
         except Problem:
             return False
 
@@ -122,7 +90,7 @@ class Trials:
         out = {}
         for key in ("all", "main", "custom"):
             try:
-                target = self._file(key)
+                target = self.reports.path(key)
                 if not target.is_file():
                     continue
                 sig = file_revision(target)
@@ -131,7 +99,7 @@ class Trials:
                     if cached and cached[0] == sig:
                         out[key] = cached[1]
                         continue
-                r = self._load(key)
+                r = self.reports.read(key)
                 if r:
                     item = dict(
                         as_of=r["as_of"],
@@ -146,7 +114,7 @@ class Trials:
             except Problem:
                 out[key] = dict(invalid=True)
         try:
-            stamp = str(self._file("checks").stat().st_mtime_ns)
+            stamp = str(self.reports.path("checks").stat().st_mtime_ns)
         except (OSError, Problem):
             stamp = None
         return dict(job=self.status(), cache=out, standard=Design().model_dump(), checks=stamp)
@@ -154,10 +122,13 @@ class Trials:
     def read(self, slot):
         if slot not in ("all", "main", "custom"):
             raise Problem("未知的研究范围")
-        r = self._load(slot)
+        r = self.reports.read(slot)
         if r is None:
             return None
-        tape = self.library.market()
+        return self._checked_factors(r, self.library.market())
+
+    @staticmethod
+    def _checked_factors(r, tape):
         if r["id"] != key_for(tape, Design(**r["design"])):
             raise Problem("行情、行业、财报或算法版本已变更，请重新计算此组结果")
         return blind(r)
@@ -170,7 +141,7 @@ class Trials:
         add_comparisons(value)
         if slot != "custom":
             try:
-                review = self._load("checks")
+                review = self.reports.read("checks")
             except Problem:
                 review = None
             if review and review["ids"] == signatures(self.library.market(value["fingerprint"])):
@@ -183,23 +154,9 @@ class Trials:
             raise Problem("参数文件不完整，请使用本版工作台导出的实验参数")
         return dict(design=design.model_dump(), id=key_for(self.library.market(), design))
 
-    def _exclusive(self):
-        self._file("custom")
-        self.root.mkdir(mode=0o700, exist_ok=True)
-        name = self.root / ".lock"
-        if name.is_symlink():
-            raise Problem("研究锁路径异常")
-        f = name.open("ab")
-        try:
-            lock_exclusive(f)
-        except OSError:
-            f.close()
-            raise Problem("另一个研究任务正在运行") from None
-        return f
-
     def reveal(self, request):
-        with self._exclusive():
-            result = self._load("custom")
+        with self.reports.exclusive():
+            result = self.reports.read("custom")
             if not result or result["id"] != request.id:
                 raise Problem("实验已变化，请重新载入")
             tape = self.library.market(result["fingerprint"])
@@ -209,16 +166,44 @@ class Trials:
                 result["revealed"] = True
                 result["views"] += 1
                 result["seen_ids"] = [*result.get("seen_ids", [])[-511:], result["id"]]
-                self._write("custom", result)
+                self.reports.write("custom", result)
         return self.read("custom")
 
+    def allocation_report(self):
+        return self.reports.read("allocation")
+
+    def _allocation(self, tape, progress):
+        from .allocation.analysis import analyze as allocations
+        from .allocation.observation import attach
+
+        # Only a published preset using exactly this tape can augment an allocation.
+        cached = self.reports.read("main") if self.ready() else None
+        factors = None
+        if cached and cached.get("fingerprint") == tape.fingerprint:
+            factors = self._checked_factors(cached, tape)
+        report = allocations(tape, factors, progress)
+        progress("单独核对延伸行情", 98)
+        attach(self.library, report)
+        return report
+
+    def verify_allocation(self, tape):
+        from .allocation.analysis import identity
+        from .allocation.audit import verify
+
+        with self.reports.exclusive():
+            old = self.allocation_report()
+            if not old or old["id"] != identity(tape):
+                raise Problem("未找到本版行情的资产配置研究，请先重算")
+            fresh = json.loads(dump(self._allocation(tape, lambda *_: None)))
+            outcome = verify(tape, old, fresh)
+            self.library.market(old["fingerprint"])
+            return outcome
+
     def compute(self, request, progress):
-        with self._exclusive():
+        with self.reports.exclusive():
             tape = self.library.market(request.fingerprint)
             if isinstance(request, AllocationRequest):
-                from ..allocation.analysis import analyze as allocations
-
-                report = allocations(self.library, self, progress)
+                report = self._allocation(tape, progress)
                 progress("核对版本与资金", 99)
                 report.update(as_of=now())
                 self._publish(request, "allocation", report)
@@ -239,7 +224,7 @@ class Trials:
             report = analyze(tape, design, self.panel, progress)
             progress("复核数据指纹，保存结果", 99)
             try:
-                previous = self._load(slot) or {}
+                previous = self.reports.read(slot) or {}
             except Problem:
                 previous = {}
             same = previous.get("id") == report["id"]
@@ -261,7 +246,7 @@ class Trials:
             if self.cancel.is_set() and self.thread is threading.current_thread():
                 raise Stopped()
             self.library.market(request.fingerprint)
-            self._write(slot, report)
+            self.reports.write(slot, report)
 
     def step(self, label, n):
         with self.guard:
@@ -277,7 +262,7 @@ class Trials:
         outcome = {}
         try:
             if isinstance(request, CycleRequest):
-                from ..allocation.cycles.study import run
+                from .allocation.cycles.study import run
 
                 result = run(
                     self.library.folder,
@@ -307,7 +292,7 @@ class Trials:
 
     def _prepare(self, request):
         if isinstance(request, CycleRequest):
-            from ..allocation.cycles.study import prerequisites
+            from .allocation.cycles.study import prerequisites
 
             inputs = prerequisites(self.library.folder)
             if not (inputs["funds"] or inputs["market"]):

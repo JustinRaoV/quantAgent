@@ -7,15 +7,15 @@ from hashlib import sha256
 import pytest
 from fastapi.testclient import TestClient
 
+from quantagent import trial_store, trials
 from quantagent.api import create_app
 from quantagent.db import Problem, dump
-from quantagent.equity import trials
 from quantagent.equity.census import Design
 from quantagent.equity.experiments import key_for
 from quantagent.equity.service import Library
 from quantagent.equity.simulation import simulate
 from quantagent.equity.spec import Mandate
-from quantagent.equity.trials import Request, Trials
+from quantagent.trials import Request, Trials
 from tests.optimization_seed import install
 from tests.test_api import HEADERS, HOST, TOKEN
 
@@ -161,7 +161,7 @@ def test_stop_lock_and_seen_experiment_id_survive_custom_slot_replacement(db, mo
     )
     run(second)
     assert len(called) == 2 and service.metadata()["cache"]["custom"]["attempts"] == 4
-    path = service._file("custom")
+    path = service.reports.path("custom")
     first = sha256(path.read_bytes()).digest()
 
     def block(t, d, progress):
@@ -191,8 +191,8 @@ def test_reject_corrupt_stale_or_external_cache(db):
     library = Library(db.folder)
     service = Trials(library)
     tape = library.market()
-    p = service._file("custom")
-    service._write(
+    p = service.reports.path("custom")
+    service.reports.write(
         "custom", dict(design=CONFIG.model_dump(), fingerprint=tape.fingerprint, id="e" * 64)
     )
     with pytest.raises(Problem, match="重新计算"):
@@ -209,7 +209,7 @@ def test_reject_corrupt_stale_or_external_cache(db):
         service.read("custom")
     assert service.metadata()["cache"]["custom"]["invalid"]
     with pytest.raises(Problem):
-        service._file("../")
+        service.reports.path("../")
 
 
 def test_optional_controls_follow_the_preset_id_only_and_hide_corrupted_cache(db, monkeypatch):
@@ -239,22 +239,82 @@ def test_optional_controls_follow_the_preset_id_only_and_hide_corrupted_cache(db
     def check(t, progress):
         return dict(ids=signatures(t), joint={}, rows={})
 
-    service._write("main", frame(MAIN))
-    service._write("custom", frame(CONFIG))
+    service.reports.write("main", frame(MAIN))
+    service.reports.write("custom", frame(CONFIG))
     assert not service.metadata()["checks"]
     assert not service.present("main").get("checks")
     monkeypatch.setattr(trials, "crosscheck", check)
-    before = service._file("custom").read_bytes()
+    before = service.reports.path("custom").read_bytes()
     assert service.start(rules)["compare_controls"]
     service.thread.join(timeout=3)
     assert service.status()["progress"] == 100
     assert service.metadata()["checks"]
     assert len(service.present("main")["checks"]["ids"]) == 10
     assert "checks" not in service.present("custom")
-    assert service._file("custom").read_bytes() == before
+    assert service.reports.path("custom").read_bytes() == before
     with pytest.raises(Problem, match="未知"):
         service.read("checks")
-    service._write("checks", {"ids": {}})
+    service.reports.write("checks", {"ids": {}})
     assert "checks" not in service.present("main")
-    service._file("checks").write_bytes(b"corrupt")
+    service.reports.path("checks").write_bytes(b"corrupt")
     assert "checks" not in service.present("main")
+
+
+def test_research_cache_never_publishes_a_partial_or_unreadable_report(tmp_path, monkeypatch):
+    store = trial_store.TrialStore(tmp_path)
+    store.write("allocation", {"old": True})
+    with monkeypatch.context() as patch:
+        patch.setattr(trial_store, "MAX_REPORT", 64)
+        with pytest.raises(Problem, match="过大"):
+            store.write("allocation", {"data": "x" * 80})
+
+    def full_file_system(_src, _dest):
+        raise OSError("test disk full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(trial_store.os, "replace", full_file_system)
+        with pytest.raises(OSError):
+            store.write("allocation", {"new": True})
+    assert list(store.root.iterdir()) == [store.path("allocation")]
+    assert store.read("allocation") == {"old": True}
+
+    for payload in (b"[]", b"{"):
+        store.path("allocation").write_bytes(sha256(payload).digest() + payload)
+        with pytest.raises(Problem, match="格式无效"):
+            store.read("allocation")
+
+
+def test_allocation_cannot_use_a_factor_study_from_a_different_market(db, monkeypatch):
+    from quantagent.allocation import analysis, observation
+    from quantagent.equity.experiments import MAIN
+
+    install(db.folder)
+    service = Trials(Library(db.folder))
+    tape = service.library.market()
+    request = trials.AllocationRequest(fingerprint=tape.fingerprint)
+    saved = dict(
+        id=key_for(tape, MAIN),
+        design=MAIN.model_dump(),
+        fingerprint=tape.fingerprint,
+        revealed=True,
+    )
+    received = []
+
+    def analyze(value, factors, progress):
+        assert value.fingerprint == tape.fingerprint
+        received.append(factors)
+        return {"id": analysis.identity(value)}
+
+    monkeypatch.setattr(analysis, "analyze", analyze)
+    monkeypatch.setattr(observation, "attach", lambda *_: None)
+    service.reports.write("main", dict(saved, fingerprint="a" * 64))
+    service.compute(request, lambda *_: None)
+    service.reports.write("main", saved)
+    service.compute(request, lambda *_: None)
+    assert received == [None, json.loads(dump(saved))]
+    assert service.ready("allocation")
+    before = service.allocation_report()
+    service.reports.write("main", dict(saved, id="b" * 64))
+    with pytest.raises(Problem, match="版本已变更"):
+        service.compute(request, lambda *_: None)
+    assert service.allocation_report() == before

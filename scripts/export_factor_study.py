@@ -28,7 +28,7 @@ from quantagent.equity.study_checks import (
     compare_pairs,
     conjunction,
 )
-from quantagent.equity.trials import Trials
+from quantagent.trials import Trials
 
 PHASES = {"train": "训练", "validation": "验证", "holdout": "留出", "continuous": "跨年重估"}
 FRIENDLY = {

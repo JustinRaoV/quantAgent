@@ -9,13 +9,19 @@ from scripts.package_web import check_version
 PACKAGE = Path(__file__).resolve().parents[1] / "quantagent"
 
 
-def test_business_logic_is_independent_of_the_delivery_layer():
-    forbidden = {"api", "server", "__main__", "fastapi", "starlette", "uvicorn", "scripts", "tests"}
+def test_calculations_do_not_depend_on_outer_layers():
+    delivery = {"api", "server", "__main__", "fastapi", "starlette", "uvicorn", "scripts", "tests"}
     violations = []
     for file in PACKAGE.rglob("*.py"):
         rel = file.relative_to(PACKAGE)
         if rel.parts[0] in {"api", "server.py", "__main__.py"}:
             continue
+        forbidden = delivery.copy()
+        # Coordination -> multi-asset research -> equity engine, never back up.
+        if rel.parts[0] in {"allocation", "equity"}:
+            forbidden.update({"trials", "trial_store"})
+        if rel.parts[0] == "equity":
+            forbidden.add("allocation")
         source = ast.parse(file.read_bytes(), filename=str(rel))
         for node in ast.walk(source):
             if isinstance(node, ast.ImportFrom) and node.module not in (None, "quantagent"):

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from .. import trials
 from ..allocation import service as allocation
 from ..db import Problem
 from ..equity import service as equity
-from ..equity import trials
 from .responses import output
 from .services import Services
 

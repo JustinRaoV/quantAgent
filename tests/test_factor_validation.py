@@ -29,8 +29,8 @@ from quantagent.equity.inference import adjust, allocate, bootstrap, long_only, 
 from quantagent.equity.neutral import Controls, archive, codes_at, edition, industry, robust
 from quantagent.equity.signals import choose, percentiles
 from quantagent.equity.simulation import simulate
-from quantagent.equity.trials import slot_for
 from quantagent.equity.verification import past_only, validate_prefix
+from quantagent.trials import slot_for
 from tests.equity_seed import sample
 from tests.test_equity import mandate, pick
 

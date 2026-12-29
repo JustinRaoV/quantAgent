@@ -25,7 +25,7 @@ from quantagent.allocation.service import split_check, templates
 from quantagent.db import Problem, dump, home
 from quantagent.equity.neutral import INDUSTRY_SHA
 from quantagent.equity.service import Library
-from quantagent.equity.trials import Trials
+from quantagent.trials import Trials
 from scripts.check_allocation_tables import verify
 
 WEB = Path(__file__).resolve().parents[1] / "web"
@@ -54,7 +54,7 @@ SCENARIO = {
 
 def dataset(library):
     tape = library.market()
-    report = Trials(library)._load("allocation")
+    report = Trials(library).allocation_report()
     if not report or report["id"] != identity(tape) or report["protocol"] != SHA:
         raise Problem("请先重算当前行情版本的配置研究")
     if set(CATALOG) != set(report["rows"]):

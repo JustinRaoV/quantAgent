@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Query
 
-from .. import studies
+from .. import studies, trials
 from ..equity import service as equity
 from ..equity import spec as mandates
-from ..equity import trials
 from ..equity.diagnostics import diagnose
 from ..equity.simulation import simulate as mixed_simulation
 from ..equity.verification import Checkpoint, partition

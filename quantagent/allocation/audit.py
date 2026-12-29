@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import json
 from datetime import date
 
 import numpy as np
 
-from ..db import Problem, dump
+from ..db import Problem
 from ..equity.simulation import simulate
 from ..equity.spec import Basket
 from ..equity.verification import past_only, portfolio_checks, validate_prefix
-from .analysis import WINDOWS, analyze, identity
+from .analysis import WINDOWS
 from .design import CATALOG, mandate
 
 
@@ -51,63 +50,58 @@ def prefix(tape, trimmed, study):
     return checks["signals"]["count"]
 
 
-def verify(trials, tape):
-    old = trials._load("allocation")
-    if not old or old["id"] != identity(tape):
-        raise Problem("未找到本版行情的资产配置研究，请先重算")
-    with trials._exclusive():
-        fresh = json.loads(dump(analyze(trials.library, trials)))
-        for k in (
-            "rows",
-            "tests",
-            "paths",
-            "calendar",
-            "diagnostics",
-            "refits",
-            "main_id",
-            "sensitivities",
-        ):
-            if fresh[k] != old[k]:
-                raise Problem(f"研究复算与已发布的 {k} 不一致")
-        days = signals = prefixes = 0
-        for k, row in old["rows"].items():
-            for w in WINDOWS:
-                days += path_checks(row[w], old["paths"][k][w])
-        dates = []
-        for cutoff in ("2022-05-09", "2023-12-31", "2024-10-08", "2025-10-31"):
-            trimmed = past_only(tape, tape.before_or_on(date.fromisoformat(cutoff)))
-            dates.append(trimmed.dates[-1])
-            for k, item in CATALOG.items():
-                if cutoff != "2023-12-31" and k not in (
-                    "dual.monthly",
-                    "erc.monthly",
-                    "trend.monthly",
-                    "stock25.monthly",
-                    "plus",
-                    "inverse.monthly",
-                    "weather.annual",
-                    "rotate.quarterly",
-                ):
-                    continue
-                signals += prefix(tape, trimmed, mandate(item, *WINDOWS["full"]))
-                prefixes += 1
-        trials.library.market(old["fingerprint"])
-        return dict(
-            id=old["id"],
-            strategies=len(old["rows"]),
-            sensitivity_runs=sum(
-                len(x["starts"])
-                + len(x["first_year"])
-                + len(x["caps"])
-                + sum(len(v) for v in x.get("controls", {}).values())
-                for x in old["sensitivities"]["rows"].values()
-            ),
-            matched_tests=old["tests"]["contrasts"],
-            days=days,
-            signals=signals,
-            cutoffs=dates,
-            prefixes=prefixes,
-            observation_matched=bool(
-                fresh.get("observation") and old.get("observation") == fresh["observation"]
-            ),
-        )
+def verify(tape, old, fresh):
+    """Check a re-computation against the published study and historical prefixes."""
+    for k in (
+        "rows",
+        "tests",
+        "paths",
+        "calendar",
+        "diagnostics",
+        "refits",
+        "main_id",
+        "sensitivities",
+    ):
+        if fresh[k] != old[k]:
+            raise Problem(f"研究复算与已发布的 {k} 不一致")
+    days = signals = prefixes = 0
+    for k, row in old["rows"].items():
+        for w in WINDOWS:
+            days += path_checks(row[w], old["paths"][k][w])
+    dates = []
+    for cutoff in ("2022-05-09", "2023-12-31", "2024-10-08", "2025-10-31"):
+        trimmed = past_only(tape, tape.before_or_on(date.fromisoformat(cutoff)))
+        dates.append(trimmed.dates[-1])
+        for k, item in CATALOG.items():
+            if cutoff != "2023-12-31" and k not in (
+                "dual.monthly",
+                "erc.monthly",
+                "trend.monthly",
+                "stock25.monthly",
+                "plus",
+                "inverse.monthly",
+                "weather.annual",
+                "rotate.quarterly",
+            ):
+                continue
+            signals += prefix(tape, trimmed, mandate(item, *WINDOWS["full"]))
+            prefixes += 1
+    return dict(
+        id=old["id"],
+        strategies=len(old["rows"]),
+        sensitivity_runs=sum(
+            len(x["starts"])
+            + len(x["first_year"])
+            + len(x["caps"])
+            + sum(len(v) for v in x.get("controls", {}).values())
+            for x in old["sensitivities"]["rows"].values()
+        ),
+        matched_tests=old["tests"]["contrasts"],
+        days=days,
+        signals=signals,
+        cutoffs=dates,
+        prefixes=prefixes,
+        observation_matched=bool(
+            fresh.get("observation") and old.get("observation") == fresh["observation"]
+        ),
+    )

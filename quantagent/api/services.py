@@ -5,9 +5,9 @@ from typing import Literal
 
 from ..db import Database
 from ..equity.service import Library
-from ..equity.trials import Trials
 from ..screen_sync import Refresh
 from ..session import SignIn
+from ..trials import Trials
 from ..universe import Universe
 from ..worker import Worker
 

@@ -29,7 +29,7 @@ def routes(services: Services) -> APIRouter:
             desk["status"]["password_set"] = services.signin.configured
             if preview:
                 desk["status"]["preview"] = preview
-            desk["status"]["allocation_ready"] = (experiments.root / "allocation.report").is_file()
+            desk["status"]["allocation_ready"] = experiments.ready("allocation")
             return output(desk)
 
     @router.get("/portfolio")

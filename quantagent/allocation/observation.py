@@ -94,3 +94,14 @@ def snapshot(library, report):
             if c and d > CUTOFF
         ],
     )
+
+
+def attach(library, report):
+    """Supplement an existing backtest. Missing quotes must never change the main experiment."""
+    try:
+        report["observation"] = snapshot(library, report)
+    except (Problem, ValueError, OSError, KeyError):
+        report["observation"] = None
+        report["observation_note"] = (
+            "补充行情缺失或核对未通过，未提供 12 月期末持仓静态估值。主实验截止日不变。"
+        )
