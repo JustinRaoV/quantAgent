@@ -46,6 +46,7 @@ KINDS = {
     "balance": "现金更正",
 }
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+LISTED_ETF = r"(?:5[0-9]{5}\.SH|15[0-9]{4}\.SZ)"
 Symbol = Annotated[
     str,
     StringConstraints(

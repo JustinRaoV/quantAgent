@@ -8,6 +8,7 @@ import threading
 from datetime import datetime, timedelta
 from itertools import batched
 from time import monotonic
+from uuid import uuid4
 
 import httpx
 
@@ -71,6 +72,7 @@ class Refresh:
                     raise Problem("选中的代码与市场或分类不一致")
             self.halt.clear()
             self.run = dict(
+                id=uuid4().hex,
                 mode=mode,
                 kind=kind,
                 running=True,
@@ -101,11 +103,13 @@ class Refresh:
             self.thread.join(10)
 
     def _execute(self, mode, kind, symbols):
+        complete = False
         phase = "更新完成"
         try:
             with exchange.client(getattr(self.provider, "transport", None)) as session:
                 self.sync(session, mode, kind, symbols)
-            if self.run["failed"]:
+            complete = not self.run["failed"]
+            if not complete:
                 phase = "部分资料未更新"
         except Stopped:
             phase = "更新已停止"
@@ -113,7 +117,7 @@ class Refresh:
             self._warn(self.run["phase"], e)
             phase = "同步中断"
         finally:
-            self._set(phase=phase, running=False, finished=now())
+            self._set(phase=phase, running=False, complete=complete, finished=now())
 
     def _progress(self, phase, done, total, count=0):
         self._check()
@@ -136,23 +140,29 @@ class Refresh:
         def tick():
             return self._check(0.17)
 
-        if mode == "all":
-            self._progress("核对沪深北交易所名单", 0, 0)
-            rows = self._fetch(lambda: exchange.directory(session, tick))
+        scope = None if mode == "all" else kind
+        if mode in ("all", "listings"):
+            title = {None: "沪深北交易所", "stock": "沪深北股票", "etf": "沪深场内 ETF"}[scope]
+            self._progress(f"核对{title}名单", 0, 0)
+            rows = self._fetch(lambda: exchange.directory(session, tick, kind=scope))
             self._check()
-            self.cache.update_directory(rows)
+            self.cache.update_directory(rows, scope)
+            self._set(listed=True)
         entries = self.cache.symbols()
         if not entries:
             raise Problem("请先同步交易所名单与全市场行情")
         if mode == "valuation":
-            self._valuations(session)
+            self._valuations(session, symbols)
             return
         if mode == "quarters":
             self._quarters(session)
             return
-        if mode in ("all", "quotes"):
+        if mode in ("all", "listings", "quotes"):
             chosen = {k: v for k, v in entries.items() if mode == "all" or v["kind"] == kind}
-            self._quotes(chosen)
+            if not chosen:
+                raise Problem("请先同步这一类证券的名单和行情")
+            self._quotes(chosen, kind=scope)
+            self._set(quoted=True)
             try:
                 self._progress("核对最近交易日", 0, 0)
                 dates = screen_series.calendar(self.provider)
@@ -164,12 +174,15 @@ class Refresh:
                     except ERRORS as e:
                         self._warn("两日单位净值", e)
                 changed = self.cache.advance(
-                    dates, units, lambda n, m: self._progress("衔接收盘与单位净值", n, m)
+                    dates,
+                    units,
+                    lambda n, m: self._progress("衔接收盘与单位净值", n, m),
+                    kind=scope,
                 )
                 self._set(advanced=changed)
             except ERRORS as e:
                 self._warn("衔接收盘", e)
-            if mode == "quotes":
+            if mode != "all":
                 return
         if mode in ("all", "financials"):
             stocks = {k for k, r in entries.items() if r["kind"] == "stock"}
@@ -212,11 +225,12 @@ class Refresh:
             self._set(updated=completed)
         self._progress("历史财报", len(periods), len(periods))
 
-    def _quotes(self, entries):
+    def _quotes(self, entries, *, kind=None):
+        label = {None: "更新全市场行情", "etf": "更新 ETF 行情", "stock": "更新股票行情"}[kind]
         quotes = {}
         bj = {}
         for block in batched(sorted(entries), 180):
-            self._progress("更新全市场行情", len(quotes), len(entries))
+            self._progress(label, len(quotes), len(entries))
             targets = {k: entries[k] for k in block}
             params = {"q": ",".join(funds.feed_code(k) for k in block)}
             try:
@@ -235,8 +249,8 @@ class Refresh:
             raise Unavailable("有效快照不足 90%，已保留旧行情")
         if bj:
             self._blocks(quotes, bj, entries)
-        count = self.cache.save_batch("quote", quotes)
-        self._progress("更新全市场行情", len(entries), len(entries), count)
+        count = self.cache.save_batch("quote", quotes, kind=kind)
+        self._progress(label, len(entries), len(entries), count)
         if count != len(entries):
             self._warn("行情", Problem(f"{len(entries) - count} 只缺价、过期或未通过校验"))
 
@@ -269,17 +283,30 @@ class Refresh:
                 ):
                     break
 
-    def _valuations(self, session):
+    def _valuations(self, session, symbols):
         rows = self.cache.board("etf")["items"]
+        if symbols:
+            wanted = set(symbols)
+            rows = [r for r in rows if r["symbol"] in wanted]
         tracked = valuation.stock_indices(rows)
+        if not tracked:
+            raise Problem("所选基金没有可匹配的股票指数")
+        foreign = tracked.intersection(valuation.OVERSEAS)
+        domestic = tracked - foreign
         cni = {r["indexCode"] for r in rows if r.get("valueBasis") == valuation.BASIS["cni"]}
-        for title, fetch in (
-            ("国证指数", lambda: valuation.cni_records(session, tracked, lambda: self._check(0.4))),
-            ("境外指数", lambda: valuation.overseas(self.provider, tracked)),
+        for title, codes, fetch in (
+            (
+                "国证指数",
+                domestic,
+                lambda: valuation.cni_records(session, domestic, lambda: self._check(0.4)),
+            ),
+            ("境外指数", foreign, lambda: valuation.overseas(self.provider, foreign)),
         ):
+            if not codes:
+                continue
             self._progress("更新" + title + "估值", 0, 0)
             try:
-                data = fetch()
+                data = {k: v for k, v in fetch().items() if k in codes}
                 self._check()
                 cni.update(data)
                 count = self.cache.save_values(data)
@@ -309,7 +336,7 @@ class Refresh:
                     count = self.cache.save_values({key: record})
                     if not count:
                         raise Problem("日期回退或指标缺失")
-                elif any(r.get("indexCode") == key and r.get("valueDay") for r in rows):
+                elif symbols or any(r.get("indexCode") == key and r.get("valueDay") for r in rows):
                     self._warn(key, Problem("未找到最新指标表，保留已有记录"))
                 failures = 0
             except ERRORS as err:

@@ -12,7 +12,7 @@ from quantagent.fund_review import check_premium
 from quantagent.history import Bar, Dividend, History, Series, Split
 from quantagent.jobs import Request, Schedule, Task, change_task, enqueue, read_run, schedule_task
 from quantagent.market import Unavailable
-from quantagent.markets import MarketBook
+from quantagent.markets import MarketBook, plan_reference
 from quantagent.model import LocalModel
 from quantagent.worker import Worker
 from tests.test_funds import THEN, A, feed, index_data, public
@@ -70,6 +70,33 @@ def profile(m, symbol=A, fee="0.50", tracker="纳斯达克100指数"):
 @pytest.fixture
 def book(db):
     return MarketBook(public(feed()), History(db.folder))
+
+
+def test_plan_check_preserves_each_date_and_suppresses_conflicts_and_split_days():
+    at = "2024-03-12T15:00:01+08:00"
+    detail = dict(at=at, indicative=2.5, premium=dict(day="2024-03-08", pct=1.2))
+    screen = dict(at=at, premium=2.4, traded=True, pairDay="2024-03-11", pair=1.1)
+    checked = plan_reference(A, detail, screen)
+    assert checked["snapshot"] is None and "参考折溢价" in checked["issues"][0]
+    assert checked["premium"] == {"day": "2024-03-11", "pct": 1.1, "source": "筛选库"}
+    detail["excluded"] = [date(2024, 3, 11)]
+    checked = plan_reference(A, detail, screen)
+    assert checked["premium"]["day"] == "2024-03-08"
+    screen.update(pairDay="2024-03-08", at="2024-03-12T15:01:00+08:00")
+    checked = plan_reference(A, detail, screen)
+    assert checked["premium"] is None
+    assert checked["snapshot"]["pct"] == 2.4
+    assert checked["snapshot"]["source"] == "筛选库"
+    assert plan_reference(A, {}, dict(screen, traded=False))["snapshot"] is None
+    close = dict(end=date(2024, 3, 12), price=D("1.23"))
+    assert plan_reference(A, close, dict(screen, price=1.21))["snapshot"] is None
+    assert plan_reference(A, close, dict(screen, price=1.23))["snapshot"]["pct"] == 2.4
+    assert (
+        plan_reference(A, close, dict(screen, price=1.23, at="2024-03-12T13:00:00+08:00"))[
+            "snapshot"
+        ]
+        is None
+    )
 
 
 def test_matched_price_nav_and_intraday_quote_never_cross_dates(book):
@@ -222,8 +249,11 @@ def test_public_http_paths_are_authenticated_read_only_by_default(db):
     app = create_app(db, TOKEN, worker=worker, start_worker=False)
     with TestClient(app, base_url=HOST) as h:
         assert h.get("/api/markets").status_code == 401
+        assert h.get("/api/markets/plan").status_code == 401
         assert h.post("/api/markets/fund", json={"symbol": A}).status_code == 401
         h.headers.update(AUTH)
+        assert h.get("/api/markets/plan").json() == []
+        assert h.get("/api/markets/plan?strategy_id=../data").status_code == 422
         initial = h.get("/api/markets").json()
         assert not initial["items"]
         assert initial["starters"] == ["513100.SH", "518880.SH", "511010.SH", "512890.SH"]

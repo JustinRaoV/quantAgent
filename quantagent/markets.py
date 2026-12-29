@@ -24,6 +24,7 @@ from .backtest import Tape, percentage
 from .db import TZ, Problem, now, today
 from .history import History, public_json
 from .market import FUND, QUOTE, VALUE, Unavailable
+from .types import LISTED_ETF
 
 # A first run can optionally download this public list. No default positions or watch flags.
 STARTERS = tuple(symbol for symbol, _ in BASKET)
@@ -165,11 +166,7 @@ class MarketBook:
         self.lock = Lock()
 
     def _file(self, kind, key):
-        fmt = (
-            r"[A-Z0-9]{2,18}"
-            if kind in ("reference", "history", "macro")
-            else r"(?:5\d{5}\.SH|15\d{4}\.SZ)"
-        )
+        fmt = r"[A-Z0-9]{2,18}" if kind in ("reference", "history", "macro") else LISTED_ETF
         if kind not in KINDS or not re.fullmatch(fmt, key, re.ASCII):
             raise Problem("未知的资料标识")
         file = self.path / f"{kind}-{key}.json"
@@ -352,6 +349,21 @@ class MarketBook:
             "starters": STARTERS,
             "checked": now(),
         }
+
+    def review_funds(self, symbols, directory):
+        """Check only the instruments in this plan. A read never downloads or updates prices."""
+        items = []
+        for symbol in dict.fromkeys(symbols):
+            if not re.fullmatch(LISTED_ETF, symbol):
+                continue
+            try:
+                detail = self.inspect(symbol)["item"]
+            except Problem:
+                detail = {}
+            screen = directory.find(symbol) if directory.exists(symbol) else {}
+            if detail or screen:
+                items.append(plan_reference(symbol, detail, screen))
+        return items
 
     def reference(self, key, issues):
         ref = self.cached("reference", key, issues)
@@ -554,6 +566,68 @@ def distribution(series):
 
 def volume(bar):
     return bar.volume or (bar.confirmed_volume * 100 if bar.confirmed_volume else None)
+
+
+def plan_reference(symbol, detail, screen):
+    """Keep each price and its NAV together. Do not blend incompatible observations."""
+    issues = list(detail.get("issues", []))
+
+    def latest(first, second, label):
+        if not first or not second:
+            return first or second
+        if first["day"] != second["day"]:
+            return max((first, second), key=lambda x: x["day"])
+        if abs(first["pct"] - second["pct"]) > 0.005:
+            issues.append(f"{label}在两份本机资料中不符，已隐藏，请重新核对")
+            return None
+        return first
+
+    def observation(day, pct, source):
+        if day is None or pct is None:
+            return None
+        return {"day": str(day), "pct": float(pct), "source": source}
+
+    # A quote's timestamp, not its retrieval time, is its comparison key.
+    def stamp(at):
+        return datetime.fromisoformat(str(at)).astimezone(TZ).isoformat() if at else None
+
+    pair = detail.get("premium") or {}
+    exclusions = {str(day) for day in detail.get("excluded", [])}
+    paired = latest(
+        observation(pair.get("day"), pair.get("pct"), "深度行情"),
+        None
+        if screen.get("pairDay") in exclusions
+        else observation(screen.get("pairDay"), screen.get("pair"), "筛选库"),
+        "同日折溢价",
+    )
+    market_stamp = stamp(screen.get("at"))
+    close = str(detail.get("end") or "")
+    usable = market_stamp and screen.get("traded") and not screen.get("amountIssue")
+    # A stale/corrupt quote previously rejected against the validated daily
+    # close must not reappear via the other cache.
+    if usable and close and not detail.get("at"):
+        if market_stamp[:10] < close:
+            usable = False
+        elif market_stamp[:10] == close:
+            if market_stamp[11:16] < "15:00":
+                usable = False
+            elif D(str(screen["price"])) != detail.get("price"):
+                issues.append("筛选报价与日线收盘价不符，未引用该快照")
+                usable = False
+    snapshot = latest(
+        observation(stamp(detail.get("at")), detail.get("indicative"), "深度行情"),
+        observation(market_stamp, screen.get("premium"), "筛选库") if usable else None,
+        "参考折溢价",
+    )
+    return {
+        "symbol": symbol,
+        "name": detail.get("name") or screen.get("name") or symbol,
+        "snapshot": snapshot,
+        "premium": paired,
+        "notices": detail.get("fetched", {}).get("notices"),
+        "alert": detail.get("alert"),
+        "issues": issues,
+    }
 
 
 def premium(pairs):

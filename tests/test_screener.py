@@ -15,7 +15,7 @@ from quantagent.api import create_app
 from quantagent.db import TZ, Problem
 from quantagent.history import Dividend, History, Split
 from quantagent.market import Unavailable
-from quantagent.screen_sync import Refresh
+from quantagent.screen_sync import NAV_SHEET, Refresh
 from quantagent.substitution import Substitution, compare
 from quantagent.universe import Universe, enrich_close, group, unpack
 from tests.screen_seed import BEIJING, FIXED, FLOORS, SHARE, A, B, C, bar, fund, sample, seed
@@ -58,6 +58,82 @@ def test_exchange_list_validation_fails_closed_and_reused_codes_drop_old_charts(
     assert store.details(B)["chart"]["symbol"] == B
     assert store.file.stat().st_mode & 0o077 == 0
     assert store.root.stat().st_mode & 0o077 == 0
+
+
+@pytest.mark.parametrize("kind,other", [("etf", SHARE), ("stock", A)])
+def test_scoped_listing_refresh_preserves_unrequested_market(store, monkeypatch, kind, other):
+    monkeypatch.setattr(exchange, "MINIMUM", FLOORS)
+    before = store.details(other)
+    initial = store.state()
+    rows = [row for row in sample() if row["kind"] == kind]
+    rows[0]["name"] = "新简称"
+    store.update_directory(rows, kind)
+    assert store.find(rows[0]["symbol"])["name"] == "新简称"
+    assert store.details(other) == before
+    assert store.state()["directory"] == initial["directory"]
+    assert store.state()["counts"] == initial["counts"]
+    assert store.board(kind)["meta"]["directoryForKind"]
+    for bad in (
+        sample(),
+        rows[:-1] if kind == "stock" else [r for r in rows if r["symbol"] != C],
+        [rows[0] | {"symbol": other}, *rows[1:]],
+        [rows[0] | {"kind": "other"}, *rows[1:]],
+    ):
+        with pytest.raises(Problem):
+            store.update_directory(bad, kind)
+        assert store.find(rows[0]["symbol"])["name"] == "新简称"
+        assert store.details(other) == before
+    assert store.verify()["etf"]["charts"] == 5
+
+
+def test_first_etf_download_never_requests_stock_lists_quotes_or_statements(tmp_path, monkeypatch):
+    monkeypatch.setattr(exchange, "MINIMUM", FLOORS)
+    rows = [r for r in sample() if r["kind"] == "etf"]
+
+    def sse(_, url, *args):
+        assert url == exchange.SSE_FUNDS
+        return []
+
+    def request(_, url, params):
+        if url == exchange.SZSE:
+            assert params["CATALOGID"] in ("fund_etf", "1105")
+        else:
+            assert url == NAV_SHEET and not params
+        return b""
+
+    monkeypatch.setattr(exchange, "paged_sse", sse)
+    monkeypatch.setattr(exchange, "read_source", request)
+    monkeypatch.setattr(exchange, "worksheet", lambda _: [])
+    monkeypatch.setattr(
+        exchange, "sh_funds", lambda _: [r for r in rows if r["board"] == "沪市 ETF"]
+    )
+    monkeypatch.setattr(
+        exchange, "sz_funds", lambda *_: [r for r in rows if r["board"] == "深市 ETF"]
+    )
+    monkeypatch.setattr(exchange, "beijing", lambda *_: pytest.fail("不应请求北交所"))
+    monkeypatch.setattr(exchange, "statements", lambda *_: pytest.fail("不应请求财报"))
+    monkeypatch.setattr(series, "calendar", lambda *_: [])
+    monkeypatch.setattr(series, "recent_units", lambda *_: {})
+    cache = Universe(tmp_path)
+    task = Refresh(cache, SimpleNamespace())
+
+    def quotes(entries, *, kind):
+        assert kind == "etf" and set(entries) == {r["symbol"] for r in rows}
+        cache.save_batch("quote", {A: {"at": STAMP, "price": 3.5}}, kind=kind)
+
+    monkeypatch.setattr(task, "_quotes", quotes)
+    task.start("listings", "etf", [])
+    task.thread.join(2)
+    assert task.status()["phase"] == "更新完成"
+    assert task.status()["listed"] and task.status()["quoted"]
+    assert cache.board("stock")["items"] == []
+    assert not cache.board("stock")["meta"]["quoteForKind"]
+    assert cache.board("etf")["meta"]["quoteForKind"]
+    assert cache.find(A)["price"] == 3.5
+    assert "directory" not in cache.state()
+    # Adding stocks later does not invalidate the ETF download.
+    cache.update_directory([r for r in sample() if r["kind"] == "stock"], "stock")
+    assert cache.find(A)["price"] == 3.5 and cache.verify()["stock"]["listed"] == 2
 
 
 def test_two_shenzhen_lists_must_agree_and_shanghai_cash_is_included():
@@ -520,6 +596,30 @@ def test_valuation_exact_index_header_units_and_no_backdating(monkeypatch, store
     assert not store.details(FIXED)["item"].get("indexPE")
 
 
+def test_selected_fund_values_fetch_each_index_once_and_skip_unrelated_sources(store, monkeypatch):
+    sync = Refresh(store, SimpleNamespace())
+    calls = []
+    as_of = date.fromisoformat(store.details(A)["item"]["valueDay"])
+
+    def overseas(_, codes):
+        calls.append(codes)
+        return {
+            "NDX": valuation.point("NDX", "纳指100", as_of, "dj", indexPE=28, indexPB=3),
+            "H30269": valuation.point("H30269", "其他指数", as_of, "csi", indexPE=111),
+        }
+
+    monkeypatch.setattr(valuation, "overseas", overseas)
+    monkeypatch.setattr(valuation, "cni_records", lambda *_: pytest.fail("unselected CNI request"))
+    monkeypatch.setattr(valuation, "csi_record", lambda *_: pytest.fail("unselected CSI request"))
+    sync.sync(None, "valuation", "etf", [A, B])
+    assert calls == [{"NDX"}]
+    assert store.details(C)["item"]["indexPE"] == 28
+    assert "indexPE" not in store.details("512890.SH")["item"]
+    with pytest.raises(Problem, match="股票指数"):
+        sync.sync(None, "valuation", "etf", [FIXED])
+    assert len(calls) == 1
+
+
 def test_concurrent_refresh_cancel_and_resume_without_network(store, monkeypatch):
     entered = threading.Event()
     task = Refresh(store, SimpleNamespace())
@@ -619,6 +719,8 @@ def test_screen_http_auth_safety_watch_and_real_draft(db):
         for data in [
             dict(mode="quotes", kind="stock", symbols=[SHARE]),
             dict(mode="profiles", kind="stock"),
+            dict(mode="profiles", kind="etf", symbols=[SHARE]),
+            dict(mode="valuation", kind="etf", symbols=[A, A]),
             dict(mode="history", kind="etf", symbols=[SHARE]),
             dict(mode="history", kind="stock", symbols=[SHARE, SHARE]),
             dict(mode="history", kind="stock", symbols=["../data"]),

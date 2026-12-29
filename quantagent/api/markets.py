@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter
 
-from .. import listings, rebalance, substitution
+from .. import listings, rebalance, strategy, substitution
 from ..db import Problem, save_setting, setting
 from ..types import Model, Symbol
 from .responses import output
@@ -52,8 +52,11 @@ def routes(services: Services) -> APIRouter:
             raise Problem("股票财报需在股票筛选页更新")
         if body.mode in ("profiles", "valuation") and body.kind != "etf":
             raise Problem("仅 ETF 提供基金资料和指数估值")
-        if body.symbols and (body.mode != "history" or len(set(body.symbols)) != len(body.symbols)):
-            raise Problem("指定标的仅用于补齐历史，且代码不能重复")
+        if body.symbols and (
+            body.mode not in ("history", "profiles", "valuation")
+            or len(set(body.symbols)) != len(body.symbols)
+        ):
+            raise Problem("仅历史、基金资料与指数估值可指定标的，且代码不能重复")
         return output(sync.start(body.mode, body.kind, body.symbols))
 
     @router.post("/screen/stop")
@@ -124,6 +127,12 @@ def routes(services: Services) -> APIRouter:
     @router.post("/markets/context")
     def refresh_market_context(_: Model):
         return output(book.update_context())
+
+    @router.get("/markets/plan")
+    def plan_markets(strategy_id: strategy.StrategyId = "main"):
+        with db.txn() as c:
+            plan = strategy.strategy(c, strategy_id)
+        return output(book.review_funds([r.symbol for r in plan.routes], universe))
 
     @router.get("/markets/{symbol}")
     def market_detail(symbol: rebalance.ListedCode):

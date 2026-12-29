@@ -352,21 +352,37 @@ class Universe:
                 else {}
             )
 
-    def update_directory(self, listings):
+    def update_directory(self, listings, kind=None):
+        """Replace only the validated boards. Other markets keep their quotes and history."""
         with self.db(write=True) as db:
             meta = self._meta(db)
-            counts = exchange.validate_directory(listings, meta.get("counts", {}))
+            prior = meta.get("counts", {})
+            counts = exchange.validate_directory(listings, prior, kind)
+            if kind:
+                counts = prior | counts
             incoming = {row["symbol"]: row for row in listings}
-            for symbol, base in db.execute("SELECT symbol,base FROM security").fetchall():
+            for symbol, asset, base in db.execute(
+                "SELECT symbol,kind,base FROM security"
+            ).fetchall():
+                if kind and asset != kind:
+                    if symbol in incoming:
+                        raise Problem("证券代码与其他市场重复，已保留原资料")
+                    continue
                 item = incoming.get(symbol)
-                if not item or json.loads(base)["listed"] != item["listed"]:
+                if (
+                    not item
+                    or item["kind"] != asset
+                    or json.loads(base)["listed"] != item["listed"]
+                ):
                     db.execute("DELETE FROM security WHERE symbol=?", (symbol,))
             db.executemany(
                 """INSERT INTO security(symbol,kind,base) VALUES (?,?,?)
                 ON CONFLICT(symbol) DO UPDATE SET kind=excluded.kind,base=excluded.base""",
                 [(r["symbol"], r["kind"], dump(r)) for r in listings],
             )
-            self._mark(db, "directory", {"counts": counts})
+            self._mark(db, f"directory:{kind}" if kind else "directory", {"counts": counts})
+            if not kind:
+                db.execute("DELETE FROM meta WHERE k IN ('directory:etf','directory:stock')")
         return counts
 
     @staticmethod
@@ -377,7 +393,7 @@ class Universe:
             [(k, dump(v)) for k, v in values.items()],
         )
 
-    def save_batch(self, key, updates):
+    def save_batch(self, key, updates, *, kind=None):
         field = {"quote": "at", "report": "period", "profile": "fetched"}[key]
         accepted = []
         identical = 0
@@ -442,7 +458,9 @@ class Universe:
                 db.executemany(f"UPDATE security SET {key}=? WHERE symbol=?", accepted)
                 if key == "report":
                     self._financials(db, accepted)
-                self._mark(db, key)
+                self._mark(db, f"{key}:{kind}" if kind else key)
+                if key == "quote" and not kind:
+                    db.execute("DELETE FROM meta WHERE k IN ('quote:etf','quote:stock')")
         return len(accepted) + identical
 
     @staticmethod
@@ -510,6 +528,9 @@ class Universe:
                 else []
             )
             meta = self._meta(db)
+            # Keep the all-market timestamp separate from a scoped refresh.
+            for key in ("directory", "quote"):
+                meta[f"{key}ForKind"] = meta.get(f"{key}:{kind}", meta.get(key))
             multiples = self._values(db) if kind == "etf" else {}
         return {
             "items": self._entries(rows, multiples),
@@ -625,12 +646,15 @@ class Universe:
             if values:
                 self._mark(db, "chart")
 
-    def advance(self, dates, units, tick):
+    def advance(self, dates, units, tick, *, kind=None):
         # Only decompress records that can actually receive a newer close or NAV.
         at = now()
         with self.db() as db:
-            items = db.execute("""SELECT symbol,base,quote,stats FROM security
-                WHERE stats IS NOT NULL AND quote IS NOT NULL""").fetchall()
+            items = db.execute(
+                """SELECT symbol,base,quote,stats FROM security
+                WHERE stats IS NOT NULL AND quote IS NOT NULL AND (? IS NULL OR kind=?)""",
+                (kind, kind),
+            ).fetchall()
         need = []
         for key, base, quote, raw in items:
             stats = json.loads(raw)

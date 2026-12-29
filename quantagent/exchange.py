@@ -431,7 +431,7 @@ def beijing(session, step):
             return result
 
 
-def mainland_listings(session, step=lambda: None, *, b_shares=True):
+def mainland_listings(session, step=lambda: None, *, b_shares=True, kind=None):
     def sheet(catalog, tab=1):
         step()
         return worksheet(
@@ -440,12 +440,16 @@ def mainland_listings(session, step=lambda: None, *, b_shares=True):
             )
         )
 
-    entries = sh_funds(
-        paged_sse(
-            session, SSE_FUNDS, dict(sqlId="FUND_LIST", fundType="00", pagecache="false"), step
+    entries = []
+    if kind != "stock":
+        entries = sh_funds(
+            paged_sse(
+                session, SSE_FUNDS, dict(sqlId="FUND_LIST", fundType="00", pagecache="false"), step
+            )
         )
-    )
-    entries.extend(sz_funds(sheet("fund_etf"), sheet("1105")))
+        entries.extend(sz_funds(sheet("fund_etf"), sheet("1105")))
+    if kind == "etf":
+        return entries
     for k in "128" if b_shares else "18":
         rows = paged_sse(
             session,
@@ -468,19 +472,25 @@ def mainland_listings(session, step=lambda: None, *, b_shares=True):
     return entries
 
 
-def directory(session, step=lambda: None):
-    entries = mainland_listings(session, step)
-    entries.extend(beijing(session, step))
+def directory(session, step=lambda: None, *, kind=None):
+    entries = mainland_listings(session, step, kind=kind)
+    if kind != "etf":
+        entries.extend(beijing(session, step))
     return entries
 
 
-def validate_directory(entries, prior):
+def validate_directory(entries, prior, kind=None):
     from collections import Counter
 
+    boards = {board: "etf" if board.endswith(" ETF") else "stock" for board in MINIMUM}
+    expected = {board for board, asset in boards.items() if not kind or kind == asset}
+    if not expected or any(boards.get(row["board"]) != row["kind"] for row in entries):
+        raise Problem("证券分类与交易所板块不一致")
     counts = Counter(row["board"] for row in entries)
-    if len({row["symbol"] for row in entries}) != len(entries) or counts.keys() != MINIMUM.keys():
+    if len({row["symbol"] for row in entries}) != len(entries) or counts.keys() != expected:
         raise Problem("目录出现重复代码或缺少板块")
-    for board, minimum in MINIMUM.items():
+    for board in expected:
+        minimum = MINIMUM[board]
         if counts[board] < max(minimum, prior.get(board, 0) * 0.9):
             raise Problem(f"{board} 名单异常缩短，已保留原资料")
     return dict(counts)

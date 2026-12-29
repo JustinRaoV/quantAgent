@@ -23,7 +23,7 @@ from . import exchange, funds
 from .db import TZ, Problem, dump, now, today
 from .market import FUND, SINA, TENCENT, PublicData, Unavailable, number
 from .rebalance import ListedCode
-from .types import Day, Model, Name, Unit
+from .types import LISTED_ETF, Day, Model, Name, Unit
 
 
 class Bar(Model):
@@ -404,7 +404,7 @@ class History:
         self.lock = Lock()
 
     def _file(self, symbol):
-        if not re.fullmatch(r"(?:5[0-9]{5}\.SH|15[0-9]{4}\.SZ)", symbol):
+        if not re.fullmatch(LISTED_ETF, symbol):
             raise Problem("仅支持沪深 ETF 代码")
         if self.path.is_symlink():
             raise Problem("本地行情目录异常")

@@ -40,7 +40,9 @@ class MarketBatch(Model):
 
 
 class ScreenUpdate(Model):
-    mode: Literal["all", "quotes", "profiles", "financials", "history", "valuation", "quarters"]
+    mode: Literal[
+        "all", "listings", "quotes", "profiles", "financials", "history", "valuation", "quarters"
+    ]
     kind: Literal["etf", "stock"] = "etf"
     # A substitution experiment can include six alternatives and eleven fixed slots.
     symbols: list[Symbol] = Field(default_factory=list, max_length=17)
