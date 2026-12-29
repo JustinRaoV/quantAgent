@@ -9,7 +9,17 @@ from fastapi.staticfiles import StaticFiles
 
 from ..db import Database, Problem
 from ..worker import Worker
-from . import accounts, allocation, equities, markets, plans, research, strategies, workspace
+from . import (
+    accounts,
+    allocation,
+    backups,
+    equities,
+    markets,
+    plans,
+    research,
+    strategies,
+    workspace,
+)
 from .access import protect
 from .resources import WEB as WEB
 from .responses import install_errors, output, problem
@@ -41,7 +51,17 @@ def create_app(
     app.state.services = services
     protect(app, token=token, port=port, signin=services.signin)
     install_errors(app)
-    for module in (workspace, markets, strategies, allocation, equities, plans, accounts, research):
+    for module in (
+        workspace,
+        backups,
+        markets,
+        strategies,
+        allocation,
+        equities,
+        plans,
+        accounts,
+        research,
+    ):
         app.include_router(module.routes(services))
 
     @app.get("/healthz")

@@ -3,16 +3,12 @@
 from __future__ import annotations
 
 import json
-import tempfile
-from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Query, Response
-from fastapi.responses import FileResponse
-from starlette.background import BackgroundTask
 
 from .. import jobs, ledger, rebalance, strategy
-from ..db import Problem, audit, rows, save_setting, single, today
+from ..db import Problem, audit, rows, save_setting, single
 from ..imports import FIELDS, QUOTE_FIELDS, csv_text, export, import_csv
 from ..types import Entry, Instrument, Price, Symbol
 from .queries import quotes
@@ -200,31 +196,6 @@ def routes(services: Services) -> APIRouter:
             media_type="text/csv",
             headers={"Content-Disposition": f'attachment; filename="{kind}.csv"'},
         )
-
-    @router.get("/backup")
-    def backup():
-        from ..db import now
-
-        temp = Path(tempfile.mkdtemp(prefix="quantagent-"))
-        path = temp / "backup.sqlite3"
-
-        def cleanup():
-            path.unlink(missing_ok=True)
-            temp.rmdir()
-
-        try:
-            db.backup(path)
-            with db.txn(write=True) as c:
-                save_setting(c, "last_backup", now())
-            return FileResponse(
-                path,
-                filename="quantagent-" + str(today()) + ".sqlite3",
-                media_type="application/octet-stream",
-                background=BackgroundTask(cleanup),
-            )
-        except Exception:
-            cleanup()
-            raise
 
     @router.get("/log")
     def events():

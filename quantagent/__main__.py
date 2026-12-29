@@ -3,50 +3,16 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import os
-import shutil
 import sqlite3
 import sys
-import tempfile
 from pathlib import Path
 
+from .backup import restore
 from .db import DB_FILE, Database, Problem, dump, home
 from .ledger import validate
 from .server import login_link, serve
 from .session import set_password
-
-
-def restore(source: Path, folder: Path):
-    streamed = source == Path("-")
-    if folder.exists() or (not streamed and not source.is_file()):
-        raise Problem("只支持从有效备份恢复到尚不存在的新目录")
-    folder.parent.mkdir(exist_ok=True, parents=True, mode=0o700)
-    with tempfile.TemporaryDirectory(prefix=".restore-", dir=folder.parent) as temp:
-        if streamed:
-            if sys.stdin.isatty():
-                raise Problem("请从文件重定向备份或使用备份文件路径。")
-            source = Path(temp) / "input.sqlite3"
-            with source.open("xb") as destination:
-                shutil.copyfileobj(sys.stdin.buffer, destination)
-        new = Path(temp) / DB_FILE
-        with contextlib.closing(
-            sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)
-        ) as backup:
-            if (
-                backup.execute("PRAGMA application_id").fetchone()[0] != 1363234354
-                or backup.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
-            ):
-                raise Problem("备份类型或内容不正确")
-            with contextlib.closing(sqlite3.connect(new)) as target:
-                backup.backup(target)
-        db = Database(Path(temp))
-        with db.txn() as c:
-            if c.execute("PRAGMA foreign_key_check").fetchone():
-                raise Problem("备份关联完整性检查失败")
-            validate(c)
-        folder.mkdir(mode=0o700)
-        os.replace(new, folder / DB_FILE)
 
 
 def main():

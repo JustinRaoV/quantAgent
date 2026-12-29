@@ -8,6 +8,7 @@ from typing import Literal
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, ConfigDict, SecretStr
 
+from ..backup import MAX_WEB_SIZE
 from ..session import SignIn
 from .responses import output, problem
 
@@ -63,14 +64,20 @@ def protect(app: FastAPI, *, token: str, port: int, signin: SignIn):
             ):
                 return problem("请使用一次性链接或个人口令解锁工作台", 401)
             if signin.preview and path.startswith(
-                ("/api/clients/", "/api/statement", "/api/import")
+                ("/api/clients/", "/api/statement", "/api/import", "/api/backup/")
             ):
                 return problem("请勿在开发预览中连接个人账户或导入真实账单", 403)
             if request.method not in ("GET", "HEAD"):
-                if request.headers.get("content-type", "").split(";")[0] != "application/json":
-                    return problem("请提交 JSON 请求", 415)
+                upload = path in {"/api/backup/inspect", "/api/backup/restore"}
+                mime = "application/octet-stream" if upload else "application/json"
+                if request.headers.get("content-type", "").split(";")[0] != mime:
+                    return problem("请提交 SQLite 备份" if upload else "请提交 JSON 请求", 415)
                 size = request.headers.get("content-length", "")
-                limit = 2048 if path.startswith("/api/session/") else 5_000_000
+                limit = (
+                    2048
+                    if path.startswith("/api/session/")
+                    else (MAX_WEB_SIZE if upload else 5_000_000)
+                )
                 if not size.isdecimal() or len(size) > 10 or int(size) > limit:
                     return problem("请求体过大或缺少长度", 413)
         response = await call_next(request)

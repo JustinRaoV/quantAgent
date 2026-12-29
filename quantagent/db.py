@@ -124,8 +124,8 @@ class Database:
             if preview:
                 c.rollback()
 
-    def backup(self, path: Path):
-        """Consistent database copy. Never overwrite an existing backup."""
+    def backup(self, path: Path) -> int:
+        """Return the last audited revision included in a consistent, exclusive snapshot."""
         path.parent.mkdir(exist_ok=True, parents=True, mode=0o700)
         try:
             fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -137,6 +137,7 @@ class Database:
                 source.backup(target)
                 if target.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                     raise Problem("备份完整性检查失败")
+                return target.execute("SELECT IFNULL(MAX(id),0) FROM log").fetchone()[0]
         except Exception:
             path.unlink(missing_ok=True)
             raise
