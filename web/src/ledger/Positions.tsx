@@ -53,17 +53,24 @@ export function Positions({ category, filter, term, setTerm, account, setAccount
     )
   return !p.positions.length ? (
     <Empty
-      title="还没有已登记持仓"
+      title={Number(p.cash) > 0 ? "当前账本仅有现金" : "还没有已登记持仓"}
       action={
         <div className="actions">
-          <Button onClick={() => navigate("月度调仓")}>去核对账户</Button>
-          <Button tone="solid" onClick={() => open({ name: "entry" })}>
+          <Button tone={Number(p.cash) > 0 ? "solid" : ""} onClick={() => navigate("月度调仓")}>
+            {data.strategies.length ? "查看月度调仓" : "制定月度计划"}
+          </Button>
+          <Button
+            tone={Number(p.cash) > 0 ? "" : "solid"}
+            onClick={() => open({ name: "entry", initialKind: "open" })}
+          >
             记录期初持仓
           </Button>
         </div>
       }
     >
-      在官方 App 核对实际资产，或从期初持仓开始记账。
+      {Number(p.cash) > 0
+        ? "现金已计入总资产。若尚未买入，不用再记一笔。回测和调仓试算不会改变持仓。"
+        : "在官方 App 核对实际资产，或从期初持仓开始记账。"}
     </Empty>
   ) : (
     <>

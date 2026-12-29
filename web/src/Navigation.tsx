@@ -102,7 +102,7 @@ export function Navigation({
   const identity = (
     <button
       className="wordmark"
-      onClick={() => (ordinary ? everyday("compare") : navigate("行情与估值"))}
+      onClick={() => (ordinary ? everyday("overview") : navigate("行情与估值"))}
       aria-label="QuantAgent 首页"
     >
       <img src={mark} width="33" height="33" alt="" />
@@ -187,18 +187,18 @@ export function Navigation({
         )}
         <nav aria-label="工作台">
           <button
-            aria-current={ordinary === "compare" ? "page" : undefined}
-            onClick={() => everyday("compare")}
-          >
-            <ChartNoAxesCombined />
-            组合对比
-          </button>
-          <button
             aria-current={ordinary === "overview" ? "page" : undefined}
             onClick={() => everyday("overview")}
           >
             <WalletCards />
             我的资产
+          </button>
+          <button
+            aria-current={ordinary === "compare" ? "page" : undefined}
+            onClick={() => everyday("compare")}
+          >
+            <ChartNoAxesCombined />
+            组合对比
           </button>
         </nav>
         {mode}

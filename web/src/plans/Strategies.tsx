@@ -22,15 +22,21 @@ import {
 } from "lucide-react"
 import { api } from "../core/http"
 import { color, fmt, number } from "../core/format"
-import { rules, type Config, type Data, type Target } from "../data"
+import { golden, rules, type Config, type Data, type Target } from "../data"
 import { Button, ErrorLine, External, Hint, IconButton, Modal, useAction, useDesk } from "../ui"
 
 const choices = [
   {
+    key: "domestic",
+    title: "四类资产 · 人民币国债",
+    icon: Landmark,
+    text: "纳指、黄金、人民币国债、红利低波各 25%。可填入四只场内 ETF 示例。",
+  },
+  {
     key: "exchange",
     title: "四类资产 · 场内黄金",
     icon: Coins,
-    text: "将黄金改用证券账户。保留美国国债目标，待核实第四个品种。",
+    text: "纳指、黄金、美债、红利低波各 25%。美债标的需自行核实。",
   },
   {
     key: "deposit",
@@ -55,12 +61,6 @@ const choices = [
     title: "只买不卖",
     icon: Wallet,
     text: "用账户中分配的可用现金补低配项，保留已有持仓。",
-  },
-  {
-    key: "domestic",
-    title: "四类资产 · 人民币国债",
-    icon: Landmark,
-    text: "更换债券目标以试算沪深单账户方案，货币和利率风险随之改变。",
   },
 ] as const
 
@@ -236,6 +236,73 @@ export function PlanOptions() {
         </button>
       )}
     </div>
+  )
+}
+
+export function EnablePlan({ disabled }: { disabled: boolean }) {
+  const { data, refresh, notify } = useDesk()
+  const { run, busy, error, setError } = useAction()
+  const [draft, edit] = useState<Config>()
+  function close() {
+    edit(undefined)
+    setError("")
+  }
+  return (
+    <>
+      <Button tone="solid" disabled={disabled} onClick={() => edit(data.strategy)}>
+        启用月度清单
+      </Button>
+      {draft && (
+        <Modal title="启用月度清单" subtitle={draft.name} onDismiss={close}>
+          <div className="stack">
+            <p>
+              每月 {draft.day_of_month} 日检查「{draft.name}
+              」。工作台关闭期间不会运行，下次启动时检查本月是否到期。
+            </p>
+            <div className="mini-table">
+              {draft.targets.map((t) => (
+                <div key={t.key}>
+                  <strong>{t.label}</strong>
+                  <span>{number(t.weight)}%</span>
+                </div>
+              ))}
+            </div>
+            {draft.routes.some((r) => r.symbol !== golden) && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={draft.update_quotes}
+                  onChange={(e) => edit({ ...draft, update_quotes: e.target.checked })}
+                />
+                每月到期时联网更新计划内 ETF 与参考汇率
+              </label>
+            )}
+            <Hint>只生成清单。仍需核对当月账户和持仓，不会下单、转账或登记成交。</Hint>
+            <ErrorLine error={error} />
+            <div className="modal-footer">
+              <Button tone="quiet" onClick={close} disabled={busy}>
+                取消
+              </Button>
+              <Button
+                tone="solid"
+                busy={busy}
+                disabled={disabled}
+                onClick={() =>
+                  void run(async () => {
+                    await api("strategy", { ...draft, enabled: true }, "PUT")
+                    close()
+                    await refresh()
+                    notify("月度清单已启用，请复核本月计划")
+                  })
+                }
+              >
+                确认启用
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
   )
 }
 

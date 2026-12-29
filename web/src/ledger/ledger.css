@@ -224,6 +224,23 @@
   height: 1px;
   clip-path: inset(50%);
 }
+.ledger-day {
+  display: block;
+  padding: 12px 7px 0;
+}
+@media (min-width: 871px) {
+  .mix-card:only-child ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 0 32px;
+  }
+  .mix-card:only-child li + li {
+    border-top: 0;
+  }
+  .mix-card:only-child .mix-stack {
+    margin: 12px 0 6px;
+  }
+}
 .calculation {
   padding: 14px 7px 0;
 }

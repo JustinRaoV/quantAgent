@@ -42,5 +42,5 @@ export function defaultMode(): SimpleView | null {
   const id = view()
   if (id === "overview" || id === "compare") return id
   if (id || localStorage.getItem("qa-desk-mode") !== "simple") return null
-  return localStorage.getItem("qa-simple-page") === "overview" ? "overview" : "compare"
+  return localStorage.getItem("qa-simple-page") === "compare" ? "compare" : "overview"
 }

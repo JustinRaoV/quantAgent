@@ -16,6 +16,7 @@ export type LedgerDialog =
   | { name: "quote"; symbol: string }
   | {
       name: "entry"
+      initialKind?: "open" | "deposit"
       order?: Order
       link?: { strategy_id: string; month: string; revision: string }
       account?: number

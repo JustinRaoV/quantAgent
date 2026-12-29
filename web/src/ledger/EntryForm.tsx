@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { form, number } from "../core/format"
 import { api } from "../core/http"
-import { golden, kinds, type Order } from "../data"
+import type { LedgerDialog } from "../app/panels"
+import { golden, kinds } from "../data"
 import { Amount, Button, Field, Hint, Modal, Submit, useAction, useDesk } from "../ui"
 import { AssetFields, assetPayload } from "./Assets"
 
@@ -10,16 +11,14 @@ export function EntryForm({
   link,
   account,
   symbol,
-}: {
-  order?: Order
-  link?: { strategy_id: string; month: string; revision: string }
-  account?: number
-  symbol?: string
-}) {
+  initialKind,
+}: Extract<LedgerDialog, { name: "entry" }>) {
   const { data, open, refresh, close, notify } = useDesk()
   const { busy, error, run } = useAction()
   const accounts = data.portfolio.accounts
-  const [kind, setKind] = useState((order?.side as string) || (!data.portfolio.count ? "open" : "buy"))
+  const [kind, setKind] = useState<string>(
+    order?.side ?? initialKind ?? (!data.portfolio.count ? "open" : "buy"),
+  )
   const [acc, setAcc] = useState(order?.account || account || accounts[0]?.id)
   const [dest, setDest] = useState<number | null>(null)
   const [ref] = useState(() => crypto.randomUUID())
@@ -106,6 +105,9 @@ export function EntryForm({
             </select>
           </Field>
         </div>
+        {kind === "deposit" && initialKind === "deposit" && (
+          <Hint>按入金记录期初现金，不含持仓市值。已有证券请另记为「期初持仓」。</Hint>
+        )}
         {kind === "open" && (
           <Hint>以该日期的估值建立已有持仓，单位成本未知可留空。请勿重复记录为买入或现金入金。</Hint>
         )}

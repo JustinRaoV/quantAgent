@@ -1,3 +1,4 @@
+import { QuoteUpdate } from "../QuoteUpdate"
 import {
   ChevronDown,
   ChevronRight,
@@ -12,7 +13,7 @@ import { useState } from "react"
 import { money, pct } from "../core/format"
 import { download } from "../core/http"
 import { researchable } from "../data"
-import { Button, ErrorLine, Header, Hint, Sync, useAction, useDesk } from "../ui"
+import { Button, ErrorLine, Header, Hint, useAction, useDesk } from "../ui"
 import { Accounts } from "./Accounts"
 import { Assets } from "./Assets"
 import { Entries } from "./Entries"
@@ -32,7 +33,7 @@ function StartLedger() {
         <p>核对官方账户或录入期初持仓。计划金额与回测结果均不计入账本。</p>
         <div className="actions">
           <Button onClick={() => open({ name: "newAccount" })}>添加账户</Button>
-          <Button tone="soft" onClick={() => open({ name: "entry" })}>
+          <Button tone="soft" onClick={() => open({ name: "entry", initialKind: "open" })}>
             记录期初持仓
           </Button>
         </div>
@@ -61,7 +62,17 @@ function StartLedger() {
               {data.checks[a.id] ? (
                 <Button onClick={() => open({ name: "statement", account: a.id })}>核对持仓</Button>
               ) : (
-                <Button onClick={() => open({ name: "entry", account: a.id })}>录入余额</Button>
+                <Button
+                  onClick={() =>
+                    open({
+                      name: "entry",
+                      account: a.id,
+                      initialKind: a.provider === "cib" ? "open" : "deposit",
+                    })
+                  }
+                >
+                  {a.provider === "cib" ? "录入持仓" : "录入余额"}
+                </Button>
               )}
             </div>
           </div>
@@ -90,11 +101,12 @@ export function Ledger() {
   }
   const p = data.portfolio
   const has = p.count > 0
+  const history = p.series.length > 1
   const stats = [
     ["账本总资产", money(has ? p.value : null)],
     ["累计盈亏", money(p.pnl)],
-    ["时间加权收益", pct(p.twr)],
-    ["最大回撤", pct(p.max_drawdown)],
+    history ? ["时间加权收益", pct(p.twr)] : ["净投入", money(p.net)],
+    history ? ["最大回撤", pct(p.max_drawdown)] : ["账面现金", money(p.cash)],
   ]
   if (!p.accounts.length)
     return (
@@ -172,20 +184,13 @@ export function Ledger() {
       )}
       {has && (
         <>
-          <div
-            className={
-              "allocation-summary" +
-              (p.value != null &&
-              Number(p.value) > 0 &&
-              p.cash != null &&
-              p.positions.every((x) => x.value != null)
-                ? " with-mix"
-                : "")
-            }
-          >
-            <HistoryChart series={p.series} />
+          <div className="allocation-summary">
+            {history && <HistoryChart series={p.series} />}
             <Allocation category={tab === "当前持仓" ? category : ""} filter={choose} />
           </div>
+          {!history && (
+            <small className="ledger-day">记账起点 {p.start} · 有两个日期的估值后显示收益走势与回撤。</small>
+          )}
           <details className="calculation">
             <summary>
               核对收益口径与数据质量
@@ -240,7 +245,7 @@ export function Ledger() {
                   持仓 ETF 行情
                 </Button>
               )}
-              <Sync />
+              <QuoteUpdate />
             </div>
           ) : (
             <Button tone="link" onClick={() => open({ name: "newAsset" })}>

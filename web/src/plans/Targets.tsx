@@ -1,59 +1,37 @@
 import { ChevronRight } from "lucide-react"
 import { color, fmt, number, pct, signed } from "../core/format"
-import { golden, type Bucket, type BucketKey, type D, type Plan } from "../data"
+import { golden, type D, type Plan } from "../data"
 import { Button, useDesk } from "../ui"
+import { lotGap, projection } from "./projection"
 
-type Highlight = { focus: BucketKey | null; setFocus: (key: BucketKey | null) => void }
+import { AllocationRing, type Highlight } from "../charts/AllocationRing"
 
-export function Ring({ items, focus, setFocus }: { items: Bucket[] } & Highlight) {
+export function Ring({ items, focus, setFocus }: { items: Plan["buckets"] } & Highlight) {
   const { open } = useDesk()
   const current = items.find((x) => x.key === focus)
   const equal = items.every((x) => Number(x.target_pct) === Number(items[0].target_pct))
   const label = current ? current.label : equal ? "每类目标" : "配置项"
   const percent = current?.target_pct ?? (equal ? items[0].target_pct : undefined)
-  const start = (i: number) => items.slice(0, i).reduce((sum, x) => sum + Number(x.target_pct), 0)
-  const gap = (item: Bucket) => (items.length === 1 ? 0 : Math.min(Number(item.target_pct) * 0.12, 1))
   return (
     <div className="ring-layout">
-      <div className="ring">
-        <svg
-          viewBox="0 0 160 160"
-          aria-label={"目标配置 " + items.map((i) => i.label + " " + number(i.target_pct) + "%").join("，")}
-          role="img"
-        >
-          {items.map((item, i) => (
-            <circle
-              key={item.key}
-              pathLength="100"
-              fill="none"
-              cx="80"
-              cy="80"
-              r="67"
-              stroke={color(i)}
-              strokeWidth={focus === item.key ? 23 : 19}
-              opacity={!focus || focus === item.key ? 1 : 0.27}
-              strokeDasharray={String(Number(item.target_pct) - gap(item)) + " 100"}
-              transform={"rotate(" + (-90 + (start(i) + gap(item) / 2) * 3.6) + " 80 80)"}
-              onClick={() => open({ name: "bucket", key: item.key })}
-              onMouseEnter={() => setFocus(item.key)}
-              onMouseLeave={() => setFocus(null)}
-            />
-          ))}
-        </svg>
-        <div className="ring-label">
-          <b>
-            {percent != null ? (
-              <>
-                {number(percent)}
-                <span>%</span>
-              </>
-            ) : (
-              items.length
-            )}
-          </b>
-          <small title={label}>{label}</small>
-        </div>
-      </div>
+      <AllocationRing
+        items={items.map((item, i) => ({ ...item, tint: color(i) }))}
+        focus={focus}
+        setFocus={setFocus}
+        choose={(key) => open({ name: "bucket", key })}
+      >
+        <b>
+          {percent != null ? (
+            <>
+              {number(percent)}
+              <span>%</span>
+            </>
+          ) : (
+            items.length
+          )}
+        </b>
+        <small title={label}>{label}</small>
+      </AllocationRing>
       <div className="legend">
         {items.map((item, i) => (
           <button
@@ -85,6 +63,7 @@ export function Delta({ gap }: { gap: D }) {
 
 export function TargetTable({ plan, focus, setFocus }: { plan: Plan } & Highlight) {
   const { open } = useDesk()
+  const after = projection(plan)
   return (
     <div className="table-wrap" role="region" aria-label="配置明细表" tabIndex={0}>
       <table className="targets">
@@ -94,7 +73,8 @@ export function TargetTable({ plan, focus, setFocus }: { plan: Plan } & Highligh
             <th>{plan.total == null ? "目标占比" : "目标 / 当前占比"}</th>
             <th>目标金额 (¥)</th>
             <th>当前市值 (¥)</th>
-            <th>调整差额 (¥)</th>
+            <th>目标差额 (¥)</th>
+            {after && <th>预计调后占比</th>}
             <th>操作</th>
           </tr>
         </thead>
@@ -137,16 +117,22 @@ export function TargetTable({ plan, focus, setFocus }: { plan: Plan } & Highligh
                     </div>
                   </div>
                 </td>
-                <td>{fmt(b.target)}</td>
+                <td data-label={"目标 " + number(b.target_pct) + "%"}>{fmt(b.target)}</td>
                 <td>{fmt(b.value)}</td>
                 <td>
                   <Delta gap={b.gap} />
-                  {b.residual != null && Number(b.residual) !== 0 && (
-                    <small>
-                      预计仍{Number(b.residual) > 0 ? "低" : "高"} {fmt(Math.abs(Number(b.residual)))}
-                    </small>
-                  )}
                 </td>
+                {after && (
+                  <td className="target-after">
+                    <strong>{pct(after.weights[idx])}</strong>
+                    {b.residual != null && Number(b.residual) !== 0 && (
+                      <small>
+                        {Number(b.residual) > 0 ? "低" : "高"} {fmt(Math.abs(Number(b.residual)))}
+                        {lotGap(b) && <span className="lot-rounding"> · 不足一手</span>}
+                      </small>
+                    )}
+                  </td>
+                )}
                 <td>
                   <Button
                     tone="link"

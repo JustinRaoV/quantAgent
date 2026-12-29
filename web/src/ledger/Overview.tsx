@@ -37,7 +37,7 @@ export function Allocation({ category, filter }: { category: string; filter: (s:
           <li key={key}>
             <i style={{ backgroundColor: key === "cash" ? "#9cadbe" : color(i) }} />
             {key === "cash" ? (
-              <span>{categories[key]}</span>
+              <span>现金</span>
             ) : (
               <button
                 type="button"

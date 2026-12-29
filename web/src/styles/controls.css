@@ -81,3 +81,21 @@
 .action-sheet .icon-button::after {
   content: attr(aria-label);
 }
+
+.quote-action {
+  display: flex;
+  gap: 4px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.quote-action > span:empty {
+  display: none;
+}
+.quote-receipt {
+  color: var(--brand-strong);
+  font-size: 12.5px;
+  padding: 6px 0;
+}
+.quote-receipt:hover {
+  text-decoration: underline;
+}

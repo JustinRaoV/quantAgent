@@ -14,7 +14,7 @@ export function LedgerPanel({ panel: p }: { panel: LedgerDialog }) {
     case "newAsset":
       return <AssetForm />
     case "entry":
-      return <EntryForm account={p.account} order={p.order} link={p.link} symbol={p.symbol} />
+      return <EntryForm {...p} />
     case "void":
       return <VoidEntry entry={p.entry} />
     case "quote":

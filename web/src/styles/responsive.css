@@ -303,7 +303,7 @@
     margin-bottom: 3px;
   }
   .targets td:nth-child(3)::before {
-    content: "目标 25%";
+    content: attr(data-label);
   }
   .targets td:nth-child(4)::before {
     content: "当前市值";
@@ -313,6 +313,19 @@
   }
   .targets td:nth-child(5) {
     text-align: right;
+  }
+  .targets td.target-after {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    white-space: normal;
+  }
+  .targets td.target-after::before {
+    content: "预计调后占比";
+    color: var(--muted);
+    font-size: 12px;
   }
   .asset-label {
     gap: 8px;

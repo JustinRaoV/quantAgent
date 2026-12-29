@@ -73,6 +73,7 @@ export function Reconcile({ id }: { id: number }) {
       }
     }),
   )
+  const [cashOnly, setCashOnly] = useState(false)
   const [pasted, setPasted] = useState("")
   const [show, setShow] = useState(false)
   const [preview, setPreview] = useState<Change[]>([])
@@ -80,6 +81,20 @@ export function Reconcile({ id }: { id: number }) {
   const [source, setSource] = useState("manual")
   const [warnings, setWarnings] = useState<string[]>([])
   const [reading, setReading] = useState(false)
+  const blank =
+    !bank &&
+    !last &&
+    values.length > 0 &&
+    source === "manual" &&
+    !data.portfolio.positions.some((p) => p.account === id) &&
+    values.every((v) => !v.quantity && !v.available && !v.cost && !v.price)
+  function markEmpty(checked: boolean) {
+    setCashOnly(checked)
+    setPreview([])
+    setToken("")
+    const amount = checked ? "0" : ""
+    setValues(values.map((v) => ({ ...v, quantity: amount, available: amount })))
+  }
   function update(symbol: string, field: keyof Balance, value: string) {
     setValues((current) =>
       current.map((v) =>
@@ -105,6 +120,7 @@ export function Reconcile({ id }: { id: number }) {
         setCash(result.cash ?? "")
         setAvailableCash(result.available_cash ?? "")
       }
+      setCashOnly(false)
       setValues(
         values.map((v) => ({
           symbol: v.symbol,
@@ -279,7 +295,8 @@ export function Reconcile({ id }: { id: number }) {
                   max={data.today}
                   onChange={(e) => {
                     setDay(e.target.value)
-                    setValues(values.map((v) => ({ ...v, price: "", ask: "", quote_id: null })))
+                    if (cashOnly) markEmpty(false)
+                    else setValues(values.map((v) => ({ ...v, price: "", ask: "", quote_id: null })))
                   }}
                 />
               </Field>
@@ -326,103 +343,121 @@ export function Reconcile({ id }: { id: number }) {
                 现金全部可用
               </Button>
             </div>
-            {values.map((v) => {
-              const route = routes.find((r) => r.symbol === v.symbol)!
-              const quote = data.quotes[v.symbol]
-              const unit = bank ? "克" : "份"
-              const held = data.portfolio.positions.find((p) => p.symbol === v.symbol && p.account === id)
-              const newQuantity = Number(v.quantity) > 0 && Number(v.quantity) !== Number(held?.quantity ?? 0)
-              const owner = owners.find((s) =>
-                s.routes.some((r) => r.symbol === route.symbol && r.account === id),
-              )
-              const label =
-                (owners.length > 1 && owner ? owner.name + " · " : "") +
-                (owner?.targets.find((t) => t.key === route.bucket)?.label ??
-                  data.assets.find((a) => a.symbol === v.symbol)?.name ??
-                  v.symbol)
-              const control = (field: keyof Balance, text: string, optional = false, hold = false) => {
-                const min = hold ? 0 : 0.00000001
-                return (
-                  <Field label={text}>
-                    <input
-                      type="number"
-                      aria-label={label + " " + text}
-                      inputMode="decimal"
-                      required={!optional}
-                      min={min}
-                      step={hold && /\.(SH|SZ|HK)$/.test(v.symbol) ? 1 : 0.00000001}
-                      max={field === "available" ? v.quantity || undefined : undefined}
-                      value={v[field] ?? ""}
-                      placeholder={optional ? "可选" : "请输入"}
-                      onChange={(e) => update(v.symbol, field, e.target.value)}
-                    />
-                  </Field>
+            {(blank || cashOnly) && (
+              <div className="cash-only">
+                <label className="check">
+                  <input type="checkbox" checked={cashOnly} onChange={(e) => markEmpty(e.target.checked)} />
+                  所列 {values.length} 只标的均为空仓
+                </label>
+                <p>
+                  {cashOnly
+                    ? "确认核对后，以下标的的持有和可卖份额都按 0 记录。"
+                    : "仅持有现金时可勾选，已有持仓请逐项填写。"}
+                </p>
+                {cashOnly && <small>{values.map((v) => v.symbol).join(" · ")}</small>}
+              </div>
+            )}
+            {!cashOnly &&
+              values.map((v) => {
+                const route = routes.find((r) => r.symbol === v.symbol)!
+                const quote = data.quotes[v.symbol]
+                const unit = bank ? "克" : "份"
+                const held = data.portfolio.positions.find((p) => p.symbol === v.symbol && p.account === id)
+                const newQuantity =
+                  Number(v.quantity) > 0 && Number(v.quantity) !== Number(held?.quantity ?? 0)
+                const owner = owners.find((s) =>
+                  s.routes.some((r) => r.symbol === route.symbol && r.account === id),
                 )
-              }
-              return (
-                <div key={v.symbol} className="holding-edit stack tight">
-                  <div className="row spread wrapline">
-                    <h3>
-                      {label} <span className="small">{v.symbol}</span>
-                    </h3>
-                    <Button
-                      tone="link"
-                      onClick={() => {
-                        setPreview([])
-                        update(v.symbol, "available", v.quantity)
-                      }}
-                      disabled={!v.quantity}
-                    >
-                      {bank ? "全部可赎回" : "全部可卖"}
-                    </Button>
-                  </div>
-                  <div className="form-grid four">
-                    {control("quantity", "持有 (" + unit + ")", false, true)}
-                    {control("available", bank ? "可赎回 (克)" : "可卖 (份)", false, true)}
-                    {control("price", bank ? "我卖出 (元/克)" : "市价", !bank && !newQuantity)}
-                    {bank ? control("ask", "我买入 (元/克)", true) : control("cost", "期初单位成本", true)}
-                  </div>
-                  {bank ? (
+                const label =
+                  (owners.length > 1 && owner ? owner.name + " · " : "") +
+                  (owner?.targets.find((t) => t.key === route.bucket)?.label ??
+                    data.assets.find((a) => a.symbol === v.symbol)?.name ??
+                    v.symbol)
+                const control = (field: keyof Balance, text: string, optional = false, hold = false) => {
+                  const min = hold ? 0 : 0.00000001
+                  return (
+                    <Field label={text}>
+                      <input
+                        type="number"
+                        aria-label={label + " " + text}
+                        inputMode="decimal"
+                        required={!optional}
+                        min={min}
+                        step={hold && /\.(SH|SZ|HK)$/.test(v.symbol) ? 1 : 0.00000001}
+                        max={field === "available" ? v.quantity || undefined : undefined}
+                        value={v[field] ?? ""}
+                        placeholder={optional ? "可选" : "请输入"}
+                        onChange={(e) => update(v.symbol, field, e.target.value)}
+                      />
+                    </Field>
+                  )
+                }
+                return (
+                  <div key={v.symbol} className="holding-edit stack tight">
                     <div className="row spread wrapline">
-                      <small>按赎回价估值。缺少买入价时不列黄金买入数量。</small>
-                      {control("cost", "期初成本 (元/克)", true)}
+                      <h3>
+                        {label} <span className="small">{v.symbol}</span>
+                      </h3>
+                      <Button
+                        tone="link"
+                        onClick={() => {
+                          setPreview([])
+                          update(v.symbol, "available", v.quantity)
+                        }}
+                        disabled={!v.quantity}
+                      >
+                        {bank ? "全部可赎回" : "全部可卖"}
+                      </Button>
                     </div>
-                  ) : (
-                    quote && (
-                      <div className="row wrapline spread">
-                        <small>
-                          最近报价 {number(quote.price)} · {quote.day} · {quote.source}
-                        </small>
-                        {quote.id &&
-                          quote.day === day &&
-                          (v.quote_id === quote.id ? (
-                            <small className="valid">沿用同日报价</small>
-                          ) : (
-                            <Button
-                              tone="link"
-                              onClick={() => {
-                                setPreview([])
-                                setValues((current) =>
-                                  current.map((x) =>
-                                    x.symbol === v.symbol
-                                      ? { ...x, price: quote.price, quote_id: quote.id }
-                                      : x,
-                                  ),
-                                )
-                              }}
-                            >
-                              使用同日报价
-                            </Button>
-                          ))}
+                    <div className="form-grid four">
+                      {control("quantity", "持有 (" + unit + ")", false, true)}
+                      {control("available", bank ? "可赎回 (克)" : "可卖 (份)", false, true)}
+                      {control("price", bank ? "我卖出 (元/克)" : "市价", !bank && !newQuantity)}
+                      {bank ? control("ask", "我买入 (元/克)", true) : control("cost", "期初单位成本", true)}
+                    </div>
+                    {bank ? (
+                      <div className="row spread wrapline">
+                        <small>按赎回价估值。缺少买入价时不列黄金买入数量。</small>
+                        {control("cost", "期初成本 (元/克)", true)}
                       </div>
-                    )
-                  )}
-                </div>
-              )
-            })}
-            <p className="small">
-              空仓请明确填 0。单位成本只在建立期初持仓或更正数量时使用。核对后如有新成交，请先记账再核对。
-            </p>
+                    ) : (
+                      quote && (
+                        <div className="row wrapline spread">
+                          <small>
+                            最近报价 {number(quote.price)} · {quote.day} · {quote.source}
+                          </small>
+                          {quote.id &&
+                            quote.day === day &&
+                            (v.quote_id === quote.id ? (
+                              <small className="valid">沿用同日报价</small>
+                            ) : (
+                              <Button
+                                tone="link"
+                                onClick={() => {
+                                  setPreview([])
+                                  setValues((current) =>
+                                    current.map((x) =>
+                                      x.symbol === v.symbol
+                                        ? { ...x, price: quote.price, quote_id: quote.id }
+                                        : x,
+                                    ),
+                                  )
+                                }}
+                              >
+                                使用同日报价
+                              </Button>
+                            ))}
+                        </div>
+                      )
+                    )}
+                  </div>
+                )
+              })}
+            {!cashOnly && (
+              <p className="small">
+                空仓请明确填 0。单位成本只在建立期初持仓或更正数量时使用。核对后如有新成交，请先记账再核对。
+              </p>
+            )}
           </fieldset>
           {preview.length > 0 && (
             <div className="stack tight" role="alert">

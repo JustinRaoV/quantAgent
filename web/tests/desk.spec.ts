@@ -223,7 +223,7 @@ test("entries, prices, CSV preview, backup and local privacy", async ({ desk: p 
 test("grounded research, follow-up, decision, reminder, recurring task and suspension", async ({
   desk: p,
 }) => {
-  await click(p, "发送问题")
+  await click(p, "解读计划")
   await expect(p.locator(".report")).toContainText("方向和金额由账本直接计算")
   await expect(p.locator(".report")).toContainText("无法确认实际配置")
   await click(p, "记决定")

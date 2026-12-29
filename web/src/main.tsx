@@ -4,9 +4,9 @@ import "./chartWindow.css"
 import "./shell.css"
 import "./desk.css"
 import "./workspace.css"
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { LoaderCircle, CheckCircle2 } from "lucide-react"
+import { CheckCircle2 } from "lucide-react"
 import { Navigation } from "./Navigation"
 import { pages, currentPage, defaultMode, viewIds, type Page, type SimpleView } from "./app/views"
 import type { ResearchDraft } from "./research/Question"
@@ -16,6 +16,7 @@ import { endStudy, studyQuery, useTopic } from "./studyRoute"
 import type { CadenceLaunch } from "./allocation/cadenceData"
 import type { StudyLaunch, StudyView } from "./optimize/model"
 import { Access } from "./app/Access"
+import { WorkspaceBoundary } from "./app/WorkspaceBoundary"
 import { acceptSession, api, err, lockSession, Locked } from "./core/http"
 import { active, type Data, type Query } from "./data"
 import { Context, Button, type Desk } from "./ui"
@@ -52,9 +53,9 @@ function ResearchDesk({ visible }: { visible: boolean }) {
   }, [writing])
   if (!visible) return null
   return (
-    <Suspense fallback={<LoaderCircle className="spin" aria-label="加载投资研究" />}>
+    <WorkspaceBoundary label="投资研究">
       <Research draft={draft} />
-    </Suspense>
+    </WorkspaceBoundary>
   )
 }
 type ReadingPosition = { top: number; section: string; initial?: string[] }
@@ -257,8 +258,8 @@ function App() {
     } else if (allocationShown && data?.status.allocation_ready) {
       everyday("compare")
     } else {
-      const last = localStorage.getItem("qa-simple-page")
-      everyday(last === "overview" || (!last && data?.portfolio.count) ? "overview" : "compare")
+      const personal = page === "账户持仓" || page === "月度调仓"
+      everyday(!personal && localStorage.getItem("qa-simple-page") === "compare" ? "compare" : "overview")
     }
   }
   function visit(value: Page) {
@@ -370,32 +371,32 @@ function App() {
           </div>
         )}
         {simple && (
-          <Suspense fallback={<LoaderCircle className="spin" aria-label="打开普通模式" />}>
+          <WorkspaceBoundary label="普通模式">
             <Everyday
               other={factors}
               overview={ordinary === "overview"}
               review={() => everyday("compare")}
               open={expert}
             />
-          </Suspense>
+          </WorkspaceBoundary>
         )}
         <div hidden={!marketShown}>
           {(marketShown || openedMarket) && (
-            <Suspense fallback={<LoaderCircle className="spin" aria-label="加载本机行情" />}>
+            <WorkspaceBoundary label="本机行情">
               <MarketHub visible={marketShown} request={request} />
-            </Suspense>
+            </WorkspaceBoundary>
           )}
         </div>
         {(allocationShown || sawAllocation) && (
           <div hidden={!allocationShown}>
-            <Suspense fallback={<LoaderCircle className="spin" aria-label="加载资产配置" />}>
+            <WorkspaceBoundary label="资产配置">
               <Allocation visible={allocationShown} launch={example} />
-            </Suspense>
+            </WorkspaceBoundary>
           </div>
         )}
         <div hidden={!labShown}>
           {(labShown || openedLab) && (
-            <Suspense fallback={<LoaderCircle className="spin" aria-label="加载策略工作台" />}>
+            <WorkspaceBoundary label="策略工作台">
               <Lab
                 launch={launch}
                 multi={page === "策略组合"}
@@ -407,25 +408,25 @@ function App() {
                 seed={panel?.name === "equitySeed" ? panel.symbols : undefined}
                 joining={panel?.name === "allocationJoin" ? panel.study : undefined}
               />
-            </Suspense>
+            </WorkspaceBoundary>
           )}
         </div>
         <ResearchDesk visible={!simple && page === "投资研究"} />
         {!simple && (
-          <Suspense fallback={<LoaderCircle className="spin" aria-label="加载工作区" />}>
+          <WorkspaceBoundary key={page} label={page}>
             {page === "月度调仓" && <Monthly key={data.strategy.id} />}
             {page === "账户持仓" && <Ledger />}
             {page === "投资记录" && <Journal />}
-          </Suspense>
+          </WorkspaceBoundary>
         )}
       </main>
       {panel &&
         panel.name !== "revisit" &&
         panel.name !== "equitySeed" &&
         panel.name !== "allocationJoin" && (
-          <Suspense fallback={<LoaderCircle className="spin" aria-label="加载资料" />}>
-            <Popup key={panel.name} panel={panel} />
-          </Suspense>
+          <WorkspaceBoundary dialog key={panel.name} label="资料">
+            <Popup panel={panel} />
+          </WorkspaceBoundary>
         )}
       {notice && (
         <div role="status" className="toast">

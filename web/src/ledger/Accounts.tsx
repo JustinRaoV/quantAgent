@@ -126,7 +126,7 @@ export function AccountForm({
                 </select>
               </Field>
             </div>
-            {provider ? (
+            {provider && (
               <>
                 {canAttach && (
                   <label className="check">
@@ -142,11 +142,12 @@ export function AccountForm({
                   {inPlan
                     ? "账户单独保存，取消计划时仍会保留。返回后可勾选参与计划的账户。"
                     : included
-                      ? "创建后在「配置计划」中绑定实际标的，首次核对时录入余额或持仓。"
-                      : "仅添加账户和登录入口，不影响现有计划。新建计划时可再选择这家券商。"}
+                      ? "创建后在「配置计划」中绑定标的，按实际余额核对。已登记的现金请勿重复入金。"
+                      : "只在本机记账，未连接实盘。添加后可在月度计划中选择这个账户。"}
                 </Hint>
               </>
-            ) : (
+            )}
+            {!inPlan && provider !== "cib" && (
               <div className="form-grid">
                 <Amount name="balance" label="期初现金" value="0" />
                 <Field label="期初日期">

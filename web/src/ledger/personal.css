@@ -112,6 +112,17 @@
   margin-top: 0;
   padding: var(--os-pad);
 }
+.personal-orders {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.personal-details .qa-book:only-child {
+  grid-column: 1 / -1;
+}
 .personal-details .qa-book {
   padding-bottom: 12px;
 }

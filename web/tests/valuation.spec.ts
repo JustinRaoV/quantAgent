@@ -13,6 +13,20 @@ const day = (day: string, value: number | null, estimated = false): Point => ({
   flow: 0,
 })
 
+test("a single commission does not stretch a flat portfolio to the full chart height", () => {
+  const rows = [
+    { ...day("2026-01-01", 1000), value: 100000, net: 100000 },
+    { ...day("2026-01-02", 1000), value: 99995, net: 100000, twr: -0.005, drawdown: -0.005 },
+  ]
+  const assets = valuationWindow(rows, "value", 0, true)
+  expect(assets.max - assets.min).toBeCloseTo(1000)
+  expect(assets.points[1].row.value).toBe(99995)
+  const drawdown = valuationWindow(rows, "drawdown", 0, false)
+  expect(drawdown.max).toBe(0)
+  expect(drawdown.min).toBe(-0.5)
+  expect(valuationWindow(rows, "twr", 0, false).min).toBeLessThan(-0.2)
+})
+
 test("scale anchors, missing days and deposits are not additional ledger observations", () => {
   const series = [
     day("2026-01-01", 1000),

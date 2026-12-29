@@ -33,7 +33,7 @@
   font-weight: 560;
 }
 .ledger-start,
-.allocation-summary.with-mix {
+.allocation-summary:has(> .timeline + .mix-card) {
   display: grid;
   gap: 20px;
   align-items: stretch;
@@ -295,7 +295,7 @@
 }
 @media (max-width: 870px) {
   .ledger-start,
-  .allocation-summary.with-mix {
+  .allocation-summary:has(> .timeline + .mix-card) {
     grid-template-columns: minmax(0, 1fr);
   }
   .start-accounts {

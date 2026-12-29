@@ -12,16 +12,7 @@ import {
   type ReactNode,
   type ButtonHTMLAttributes,
 } from "react"
-import {
-  AlertCircle,
-  ArrowUpRight,
-  CheckCircle2,
-  Ellipsis,
-  Info,
-  LoaderCircle,
-  RefreshCw,
-  X,
-} from "lucide-react"
+import { AlertCircle, ArrowUpRight, CheckCircle2, Ellipsis, Info, LoaderCircle, X } from "lucide-react"
 import { api, err } from "./core/http"
 import type { Data, Query } from "./data"
 import type { Panel } from "./app/panels"
@@ -191,27 +182,6 @@ export function Button({
       {busy && <LoaderCircle className="spin" />}
       {children}
     </button>
-  )
-}
-export function Sync() {
-  const { ask, data } = useDesk()
-  const { run, busy, error } = useAction()
-  const updating = data.runs.some(
-    (r) => r.request.mode === "sync" && ["queued", "running", "cancelling"].includes(r.state),
-  )
-  return (
-    <div>
-      <Button
-        tone="link"
-        title="查询月度标的、持仓、报价跟踪列表的公开报价以及参考汇率"
-        busy={busy || updating}
-        onClick={() => void run(() => ask({ mode: "sync", online: true }))}
-      >
-        <RefreshCw />
-        联网更新行情
-      </Button>
-      <ErrorLine error={error} />
-    </div>
   )
 }
 export function IconButton({

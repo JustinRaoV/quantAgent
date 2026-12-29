@@ -1,7 +1,7 @@
-import { useState } from "react"
-import { ChevronDown, Plus, Search, Trash2 } from "lucide-react"
+import { useRef, useState } from "react"
+import { Plus, Trash2 } from "lucide-react"
 import { api } from "../core/http"
-import { form, fmt, time } from "../core/format"
+import { form, fmt } from "../core/format"
 import {
   fullSymbol,
   golden,
@@ -13,150 +13,14 @@ import {
   type Provider,
   type Route,
 } from "../data"
-import {
-  Amount,
-  Button,
-  Context,
-  ErrorLine,
-  External,
-  Field,
-  Hint,
-  IconButton,
-  Modal,
-  Submit,
-  useAction,
-  useDesk,
-} from "../ui"
+import { Amount, Button, Context, Field, Hint, IconButton, Modal, Submit, useAction, useDesk } from "../ui"
 
 import { AccountForm } from "../ledger/Accounts"
 import { examples, matchesSample } from "./Strategies"
 
-type EditRow = Route & { uid: string; name: string }
-type Candidate = { symbol: string; name: string; kind: string }
-type Matches = { items: Candidate[]; total: number; source: string; fetched: string; url: string }
-type Profile = { title: string; url: string; day: string; symbol: string; content: Record<string, string> }
-function FindFund({ row, select }: { row: EditRow; select: (s: string, n: string) => void }) {
-  const { busy, run, error, setError } = useAction()
-  const [show, setShow] = useState(false)
-  const [query, setQuery] = useState(
-    row.symbol ||
-      ({ nasdaq: "纳斯达克", dividend: "红利低波", treasury: "美债", gold: "黄金", cgb: "国债" }[
-        row.bucket
-      ] ??
-        "ETF"),
-  )
-  const [matches, setMatches] = useState<Matches>()
-  const [profile, setProfile] = useState<Profile>()
-  function search() {
-    setShow(true)
-    setProfile(undefined)
-    setMatches(undefined)
-    void run(async () => setMatches(await api<Matches>("funds/search", { query })))
-  }
-  function inspect(item: Candidate) {
-    setProfile(undefined)
-    void run(async () => setProfile(await api<Profile>("funds/profile", { symbol: item.symbol })))
-  }
-  if (!show)
-    return (
-      <Button tone="link" className="find-fund" onClick={search}>
-        <Search />
-        联网查找沪深 ETF
-      </Button>
-    )
-  return (
-    <div className="panel-surface stack tight finder">
-      <div className="row">
-        <input
-          aria-label="查找基金名称或代码"
-          value={query}
-          maxLength={60}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setMatches(undefined)
-            setProfile(undefined)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault()
-              if (query.trim() && !busy) search()
-            }
-          }}
-        />
-        <Button disabled={!query.trim()} busy={busy} onClick={search}>
-          查找
-        </Button>
-        <Button
-          tone="quiet"
-          onClick={() => {
-            setShow(false)
-            setError("")
-          }}
-        >
-          收起
-        </Button>
-      </div>
-      <ErrorLine error={error} />
-      {matches && (
-        <>
-          <small>
-            {matches.source} · {time(matches.fetched)} 读取 · {matches.total} 项
-            {matches.total > 50 ? "，显示前 50 项" : ""} · 按代码排序
-          </small>
-          {matches.total === 0 ? (
-            <Hint>
-              目录里没有匹配的场内简称。请向券商核对产品、市场和交易资格，也可直接填写已确认的代码。
-              {row.bucket === "treasury" ? "境内国债与美国国债的风险敞口不同。" : ""}
-            </Hint>
-          ) : (
-            <>
-              <div className="fund-choices">
-                {matches.items.map((item) => (
-                  <button
-                    type="button"
-                    key={item.symbol}
-                    onClick={() => inspect(item)}
-                    aria-pressed={item.symbol === profile?.symbol}
-                    disabled={busy}
-                  >
-                    <span>{item.symbol}</span>
-                    <span>{item.name}</span>
-                    <span>查资料</span>
-                  </button>
-                ))}
-              </div>
-              {!profile && <small>点击候选会按代码查询公开基金资料。核对基准和账户权限后再选择。</small>}
-            </>
-          )}
-        </>
-      )}
-      {profile && (
-        <div className="stack tight" aria-live="polite">
-          <strong>
-            {profile.title} · {profile.symbol}
-          </strong>
-          <div>{profile.content["跟踪标的"] || profile.content["业绩比较基准"] || "请查阅基金合同"}</div>
-          <small>
-            管理费率 {profile.content["管理费率"] || "待核对"} · 托管费率{" "}
-            {profile.content["托管费率"] || "待核对"}
-          </small>
-          <div className="row spread">
-            <External href={profile.url}>基金概况 · {profile.day}</External>
-            <Button
-              tone="solid"
-              onClick={() => {
-                select(profile.symbol, profile.content["基金简称"] || profile.title.slice(0, 60))
-                setShow(false)
-              }}
-            >
-              填入代码
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
+import { InstrumentRow, type EditRow } from "./InstrumentRow"
+import { distribute } from "../lab/model"
+
 export function Strategy({ draft }: { draft?: Config }) {
   const desk = useDesk()
   const { data, close, refresh, notify, switchStrategy } = desk
@@ -200,8 +64,25 @@ export function Strategy({ draft }: { draft?: Config }) {
   )
   const update = (r: EditRow, values: Partial<EditRow>) =>
     setRows((prev) => prev.map((x) => (x.uid === r.uid ? { ...x, ...values } : x)))
+  const accountBox = useRef<HTMLDivElement>(null)
+  const missingAccount = rows.find(
+    (row) =>
+      !!row.symbol.trim() &&
+      !deposit(row.bucket) &&
+      (!row.account || (draft && !included.some((ch) => ch.account === row.account))),
+  )
+  const addBeforeSaving = !!missingAccount && !accounts.some((a) => a.provider !== "cib")
+  const chooseBeforeSaving = !!missingAccount && !accountOptions(false).length
   function submit(e: React.FormEvent<HTMLFormElement>) {
     const f = form(e)
+    if (addBeforeSaving) return setAddingAccount(true)
+    if (chooseBeforeSaving) {
+      accountBox.current?.scrollIntoView({ block: "center" })
+      accountBox.current
+        ?.querySelector<HTMLInputElement>('input[type="checkbox"]')
+        ?.focus({ preventScroll: true })
+      return
+    }
     void run(async () => {
       if (sum !== 10000) throw new Error("请把各项目标权重合计调整为 100%")
       if (new Set(targets.map((t) => t.label.trim())).size !== targets.length)
@@ -293,8 +174,7 @@ export function Strategy({ draft }: { draft?: Config }) {
     setRows([...rows, newRow(key)])
   }
   function equalize() {
-    const share = Math.floor(10000 / targets.length)
-    setTargets(targets.map((t, i) => ({ ...t, weight: (share + Number(i < 10000 % targets.length)) / 100 })))
+    setTargets(distribute(targets))
   }
   function changeGold(t: Target) {
     const next = t.kind === "deposit" ? "etf" : "deposit"
@@ -311,6 +191,17 @@ export function Strategy({ draft }: { draft?: Config }) {
         symbol: next === "etf" ? "" : golden,
       },
     ])
+  }
+  function matchFees(r: EditRow): (() => void) | undefined {
+    if (!r.account || !/\.(SH|SZ)$/.test(fullSymbol(r.symbol))) return
+    const other = rows.filter(
+      (x) => x.uid !== r.uid && x.account === r.account && /\.(SH|SZ)$/.test(fullSymbol(x.symbol)),
+    )
+    if (!other.length) return
+    return () => {
+      setRows(rows.map((x) => (other.includes(x) ? { ...x, fee_bps: r.fee_bps, min_fee: r.min_fee } : x)))
+      notify("已将费用填入同账户的另外 " + other.length + " 只 ETF，保存计划后生效")
+    }
   }
   const hasGold = targets.some((t) => t.kind === "deposit")
   const brokers = accounts.filter(
@@ -346,7 +237,7 @@ export function Strategy({ draft }: { draft?: Config }) {
       }
       wide
     >
-      <form className="stack strategy-form" onSubmit={submit}>
+      <form className="stack strategy-form" noValidate={chooseBeforeSaving} onSubmit={submit}>
         <div className="form-grid plan-metadata">
           <Field label="计划名称">
             <input name="name" defaultValue={original.name} required maxLength={60} />
@@ -399,20 +290,23 @@ export function Strategy({ draft }: { draft?: Config }) {
               : "任一项达到阈值时，全部项目都回到目标权重。"}
           </p>
         )}
-        <div className="stack tight allocation-accounts">
+        <div ref={accountBox} className="stack tight allocation-accounts">
           <div className="row spread">
             <h3>参与账户</h3>
-            <Button tone="link" onClick={() => setAddingAccount(true)}>
-              <Plus />
-              添加账户
-            </Button>
+            {!addBeforeSaving && (
+              <Button tone="link" onClick={() => setAddingAccount(true)}>
+                <Plus />
+                添加账户
+              </Button>
+            )}
           </div>
           {!included.length && (
-            <small className="warning-text">
-              {!accounts.some((a) => hasGold || a.provider !== "cib")
-                ? "可先添加账户，返回后勾选。"
-                : "请选择用于本计划的账户。"}
-              首次勾选时会自动填入下方尚未绑定的同类资产。
+            <small className={missingAccount ? "warning-text" : ""}>
+              {addBeforeSaving
+                ? "请点下方「添加账户并继续」，创建后再勾选参与账户。"
+                : chooseBeforeSaving
+                  ? "请勾选参与账户，未绑定的 ETF 会自动填入首个所选账户。"
+                  : "只保存比例时可留空。填写 ETF 代码后，请勾选对应账户。"}
             </small>
           )}
           <div className="account-select">
@@ -478,7 +372,11 @@ export function Strategy({ draft }: { draft?: Config }) {
                 )
               })}
           </div>
-          <small>按各账户的可用现金分配。同一账户内，一只标的仅可用于一条启用计划，现金合计最多 100%。</small>
+          {included.length > 0 && (
+            <small>
+              按账户可用现金分配。多份计划共用账户时，同一标的仅能绑定一份启用计划，现金合计不超过 100%。
+            </small>
+          )}
         </div>
         <div className="stack tight">
           <div className="row spread wrapline">
@@ -486,6 +384,23 @@ export function Strategy({ draft }: { draft?: Config }) {
               配置目标 <span className="count">{targets.length}</span>
             </h3>
             <div className="actions">
+              {!!draft && samples.length >= 2 && (
+                <Button
+                  className="prefill"
+                  tone="soft"
+                  onClick={() =>
+                    setRows(
+                      rows.map((r) =>
+                        samples.includes(r)
+                          ? { ...r, symbol: examples[r.bucket].code, name: examples[r.bucket].name }
+                          : r,
+                      ),
+                    )
+                  }
+                >
+                  填入 {samples.length} 个场内示例代码
+                </Button>
+              )}{" "}
               <strong className={sum === 10000 ? "valid" : "warning-text"}>
                 合计 {fmt(sum / 100, 2, 0)}%
               </strong>
@@ -505,23 +420,6 @@ export function Strategy({ draft }: { draft?: Config }) {
             <Hint kind="warn">
               美债 ETF 的沪深代码待核实。请核对跟踪指数和账户权限。留空时仅测算目标金额。
             </Hint>
-          )}
-          {!!draft && samples.length >= 2 && (
-            <Button
-              className="prefill"
-              tone="soft"
-              onClick={() =>
-                setRows(
-                  rows.map((r) =>
-                    samples.includes(r)
-                      ? { ...r, symbol: examples[r.bucket].code, name: examples[r.bucket].name }
-                      : r,
-                  ),
-                )
-              }
-            >
-              填入 {samples.length} 个场内示例代码
-            </Button>
           )}
         </div>
         <div className="config-rows">
@@ -571,7 +469,12 @@ export function Strategy({ draft }: { draft?: Config }) {
                     <span />
                   )}
                   {b.kind !== "deposit" && (
-                    <Button tone="link" onClick={() => setRows([...rows, newRow(b.key)])}>
+                    <Button
+                      tone="link"
+                      aria-label="再加一项"
+                      title="给同一目标再绑定一只 ETF 或一个账户"
+                      onClick={() => setRows([...rows, newRow(b.key)])}
+                    >
                       <Plus />
                       再加一项
                     </Button>
@@ -579,132 +482,19 @@ export function Strategy({ draft }: { draft?: Config }) {
                 </div>
               </div>
               <div className="asset-routes">
-                {" "}
                 {rows
-                  .filter((x) => x.bucket === b.key)
-                  .map((r) => {
-                    const gold = b.kind === "deposit"
-                    const listed = /\.(SH|SZ)$/.test(fullSymbol(r.symbol))
-                    const label = b.label + " "
-                    const excluded = r.account !== 0 && !included.some((ch) => ch.account === r.account)
-                    const foreign = !gold && !listed && /\.[A-Z]{2,}$/.test(r.symbol)
-                    const field = (
-                      k: "min_buy" | "fee_bps" | "min_fee" | "lot",
-                      text: string,
-                      step: string,
-                    ) => (
-                      <Field label={text}>
-                        <input
-                          type="number"
-                          min={k === "lot" ? step : 0}
-                          step={step}
-                          value={r[k] ?? ""}
-                          placeholder={k === "lot" ? "待确认" : "0"}
-                          onChange={(e) => update(r, { [k]: e.target.value })}
-                        />
-                      </Field>
-                    )
-                    return (
-                      <div key={r.uid} className="route">
-                        <div className="row">
-                          {gold ? (
-                            <span className="gold-name">兴业银行积存金</span>
-                          ) : (
-                            <input
-                              aria-label={label + "代码"}
-                              placeholder="ETF 代码"
-                              maxLength={24}
-                              value={r.symbol}
-                              onChange={(e) => update(r, { symbol: e.target.value.toUpperCase(), name: "" })}
-                              onBlur={() => {
-                                if (r.symbol) update(r, { symbol: fullSymbol(r.symbol) })
-                              }}
-                              list="etf-options"
-                            />
-                          )}
-                          <select
-                            aria-label={label + "账户"}
-                            value={r.account}
-                            onChange={(e) => update(r, { account: Number(e.target.value) })}
-                          >
-                            <option value={0}>选择账户</option>
-                            {excluded && <option value={r.account}>该账户已移出，保存时解除绑定</option>}
-                            {accountOptions(gold).map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {a.name} · {a.currency}
-                              </option>
-                            ))}
-                          </select>
-                          {gold && field("lot", "交易步长 (克)", "0.00000001")}
-                          {foreign && field("lot", "每手份数", "1")}
-                          {!gold && rows.filter((x) => x.bucket === b.key).length > 1 && (
-                            <IconButton
-                              title="移除此项"
-                              onClick={() => setRows(rows.filter((t) => t.uid !== r.uid))}
-                            >
-                              <Trash2 />
-                            </IconButton>
-                          )}
-                        </div>
-                        {!gold &&
-                          matchesSample(b) &&
-                          (!r.symbol || fullSymbol(r.symbol) === examples[b.key].code) && (
-                            <div className="row spread wrapline sample-row">
-                              <small>
-                                样本 ·{" "}
-                                <External href={examples[b.key].url}>
-                                  {examples[b.key].name} {examples[b.key].code}
-                                </External>
-                              </small>
-                              {!r.symbol && (
-                                <Button
-                                  tone="link"
-                                  onClick={() =>
-                                    update(r, { symbol: examples[b.key].code, name: examples[b.key].name })
-                                  }
-                                >
-                                  填入此项
-                                </Button>
-                              )}
-                            </div>
-                          )}
-                        {!gold && (
-                          <FindFund
-                            row={r}
-                            select={(symbol, name) => update(r, { symbol, name, lot: null })}
-                          />
-                        )}
-                        <details>
-                          <summary>
-                            {gold
-                              ? "费用和起购条件"
-                              : foreign
-                                ? "名称与费用"
-                                : listed
-                                  ? "每手 100 份 · 名称与费用"
-                                  : "名称、交易单位与费用"}
-                            <ChevronDown />
-                          </summary>
-                          <div className="form-grid">
-                            {!gold && !data.assets.some((a) => a.symbol === fullSymbol(r.symbol)) && (
-                              <Field label="标的名称（可选）">
-                                <input
-                                  maxLength={60}
-                                  value={r.name}
-                                  onChange={(e) => update(r, { name: e.target.value })}
-                                  placeholder={b.label}
-                                />
-                              </Field>
-                            )}
-                            {!gold && !listed && !foreign && field("lot", "每手份数", "1")}
-                            {field("fee_bps", "佣金（万分之）", "0.01")}
-                            {field("min_fee", "单笔最低费用", "0.01")}
-                            {field("min_buy", "最低买入金额", "0.01")}
-                          </div>
-                        </details>
-                      </div>
-                    )
-                  })}
+                  .filter((r) => r.bucket === b.key)
+                  .map((r, _, all) => (
+                    <InstrumentRow
+                      key={r.uid}
+                      row={r}
+                      target={b}
+                      options={accountOptions(b.kind === "deposit")}
+                      update={(patch) => update(r, patch)}
+                      remove={all.length > 1 ? () => setRows(rows.filter((t) => t.uid !== r.uid)) : undefined}
+                      applyFees={matchFees(r)}
+                    />
+                  ))}
               </div>
             </div>
           ))}
@@ -719,7 +509,7 @@ export function Strategy({ draft }: { draft?: Config }) {
             ))}
         </datalist>
         <section className="stack tight execution-settings">
-          <h3>生成清单</h3>
+          {!draft && <h3>生成清单</h3>}
           <p className="small">
             {mode === "band"
               ? scope === "asset"
@@ -760,8 +550,39 @@ export function Strategy({ draft }: { draft?: Config }) {
             可填六位代码，其他市场须加后缀。多账户按绑定顺序分配。缺步长时仅算金额差，费用留空按零估计。
           </Hint>
         </section>
-        <Submit error={error} busy={busy}>
-          {draft ? "保存为新计划" : "保存计划"}
+        <Submit
+          error={error}
+          busy={busy}
+          extra={
+            !error && (
+              <small className="plan-check">
+                {chooseBeforeSaving
+                  ? "代码和比例会保留"
+                  : "已绑定 " +
+                    targets.filter((t) =>
+                      rows.some(
+                        (r) =>
+                          r.bucket === t.key &&
+                          r.symbol.trim() &&
+                          included.some((c) => c.account === r.account),
+                      ),
+                    ).length +
+                    " / " +
+                    targets.length +
+                    " 项 · 合计 " +
+                    fmt(sum / 100, 2, 0) +
+                    "%"}
+              </small>
+            )
+          }
+        >
+          {addBeforeSaving
+            ? "添加账户并继续"
+            : chooseBeforeSaving
+              ? "选择参与账户"
+              : draft
+                ? "保存为新计划"
+                : "保存计划"}
         </Submit>
       </form>
     </Modal>

@@ -66,9 +66,6 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.home .allocation .read-only {
-  font-size: 12px;
-}
 .hold-sort,
 .mix-filter {
   display: inline-flex;
@@ -147,13 +144,43 @@
   }
   .home .hero-grid {
     gap: var(--gap);
+    grid-template-columns: minmax(0, 1.35fr) minmax(355px, 1fr);
   }
   .home .summary {
-    padding: clamp(18px, 1.8vw, 30px);
+    padding: 17px 21px;
+  }
+  .home .ring {
+    width: clamp(112px, 9vw, 144px);
+  }
+  .home .summary-left {
+    gap: 14px;
+  }
+  .home .ring-layout {
+    gap: 17px;
+    margin-right: 0;
+  }
+  .home .total {
+    font-size: clamp(29px, 2.3vw, 35px);
+    margin-block: 5px;
   }
   .home .agent-card {
-    gap: 15px;
-    padding: 20px 23px;
+    gap: 11px;
+    padding: 14px 20px 15px;
+  }
+  .home .legend {
+    gap: 5px;
+  }
+  .home .agent-message p {
+    line-height: 1.55;
+    margin-top: 3px;
+    max-width: none;
+  }
+  .home .strategy-bar {
+    margin-bottom: 10px;
+    padding-top: 10px;
+  }
+  .home .titlebar {
+    margin-bottom: 10px;
   }
   .home .plan-progress {
     gap: 10px;
@@ -168,9 +195,8 @@
     color: var(--good);
   }
   .home .legend button {
-    min-height: 27px;
+    min-height: 24px;
   }
-  .home .account-card,
   .home .agent-card,
   .home .summary {
     box-shadow: var(--shadow);
@@ -192,25 +218,38 @@
   .ledger .position-filter {
     gap: 8px;
   }
+  .ledger .metrics {
+    padding-block: clamp(12px, 1.6vh, 18px);
+  }
   .ledger .metrics b {
     letter-spacing: -0.023em;
     font-weight: 640;
   }
-  .ledger .allocation-summary.with-mix {
+  .ledger .ledger-panel,
+  .ledger .allocation-summary {
+    margin-top: 12px;
+  }
+  .ledger .allocation-summary .timeline {
+    padding: 14px 18px;
+  }
+  .ledger .timeline > :is(.valuation-key, .valuation-note) {
+    margin-top: 6px;
+  }
+  .ledger .timeline > .chart-body :is(.axis, .chart-area svg) {
+    height: clamp(124px, calc(31vh - 108px), 210px);
+  }
+  .ledger .calculation {
+    padding-top: 8px;
+  }
+  .ledger-panel > .card-header {
+    padding-block: 8px;
+  }
+  .ledger [aria-label="持仓明细"] td {
+    padding-block: 10px;
+  }
+  .ledger .allocation-summary:has(> .timeline + .mix-card) {
     grid-template-columns: minmax(0, 1fr) clamp(330px, 26vw, 420px);
     gap: var(--gap);
-  }
-}
-@media (min-width: 981px) and (max-height: 830px) {
-  .home .agent-card {
-    gap: 12px;
-    padding: 17px 20px;
-  }
-  .home .summary {
-    padding: 20px 22px;
-  }
-  .home .hero-grid {
-    min-height: 0;
   }
 }
 @media (max-width: 620px) {
@@ -390,4 +429,183 @@ button[data-browse] {
 button[data-browse]:focus-visible {
   outline-offset: -2px;
   border-radius: 7px;
+}
+
+.monthly-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  margin-top: var(--gap);
+  align-items: start;
+  grid-template-areas: "accounts" "targets" "orders";
+}
+.monthly-layout > section {
+  min-width: 0;
+  margin: 0;
+}
+.monthly-layout .connections {
+  grid-area: accounts;
+}
+.monthly-layout .allocation {
+  grid-area: targets;
+}
+.monthly-layout .orders {
+  grid-area: orders;
+}
+.monthly-layout[data-ready="true"] {
+  grid-template-areas: "orders" "targets" "accounts";
+}
+.monthly-layout[data-history="true"] {
+  grid-template-areas: "targets" "accounts";
+  grid-template-rows: auto auto;
+}
+.monthly-layout .funds {
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 6px;
+}
+.monthly-layout .funds:has(> :only-child) {
+  display: flex;
+}
+.monthly-layout .funds > div:only-child {
+  width: 100%;
+}
+.monthly-layout .card-header {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.monthly-layout .order-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1160px) {
+  .monthly-layout:not([data-history="true"]) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(420px, 1fr);
+    grid-template-areas: "targets accounts" "targets orders";
+    grid-template-rows: auto 1fr;
+  }
+  .monthly-layout[data-ready="true"]:not([data-history="true"]) {
+    grid-template-areas: "targets orders" "accounts orders";
+  }
+  .monthly-layout .card-header {
+    padding: 14px 16px;
+  }
+  .monthly-layout .table-caption {
+    padding: 11px 16px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .monthly-layout .card-header h2,
+  .monthly-layout .section-title h2 {
+    font-size: 16px;
+  }
+  .monthly-layout .card-header .button {
+    min-height: 30px;
+    font-size: 13px;
+  }
+  .monthly-layout .section-title {
+    margin: 0 0 7px;
+  }
+  .monthly-layout .account-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .monthly-layout :is(.channel, .market-fit) {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .monthly-layout .brand-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .monthly-layout .brand-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+  .monthly-layout .channel-info h3 {
+    font-size: 14px;
+  }
+  .monthly-layout .channel-actions {
+    gap: 5px;
+  }
+  .monthly-layout .channel-actions .button {
+    padding: 5px 9px;
+    min-height: 30px;
+    font-size: 12px;
+  }
+  .monthly-layout .targets {
+    font-size: 13px;
+  }
+  .monthly-layout .targets td,
+  .monthly-layout .targets th {
+    padding: 8px 7px;
+  }
+  .monthly-layout .targets th {
+    font-size: 12px;
+  }
+  .monthly-layout .targets tr > :first-child {
+    padding-left: 15px;
+  }
+  .monthly-layout .targets tr > :last-child {
+    padding-right: 13px;
+    width: auto;
+  }
+  .monthly-layout .targets tr > :last-child .button {
+    font-size: 12px;
+  }
+  .monthly-layout .targets tr > :last-child .button svg {
+    display: none;
+  }
+  .monthly-layout .targets .lot-rounding {
+    white-space: nowrap;
+  }
+  .monthly-layout .targets .asset-label {
+    gap: 6px;
+  }
+  .monthly-layout .asset-label strong {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .monthly-layout .asset-label small {
+    max-width: 150px;
+    white-space: normal;
+  }
+  .monthly-layout .target-after small {
+    max-width: 155px;
+    font-size: 11.5px;
+    white-space: normal;
+  }
+  .monthly-layout .orders .order-body {
+    padding: 0 16px 15px;
+    gap: 10px;
+  }
+  .monthly-layout .orders .order-summary dl {
+    gap: 8px;
+    padding: 12px;
+  }
+  .monthly-layout .orders .order-summary dd {
+    font-size: clamp(13px, 1.05vw, 17px);
+  }
+  .monthly-layout .orders .order-row {
+    font-size: 13px;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    padding-top: 9px;
+    gap: 4px 9px;
+  }
+  .monthly-layout .order-row .button {
+    grid-column: 2/-1;
+    justify-self: end;
+    min-height: 24px;
+  }
+  .monthly-layout .order-row .warning-text {
+    font-size: 12px;
+  }
+  .monthly-layout .orders .hint {
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 9px 13px;
+  }
+  .monthly-layout .order-body .small {
+    font-size: 12px;
+  }
 }

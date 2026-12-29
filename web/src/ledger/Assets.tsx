@@ -1,3 +1,4 @@
+import { QuoteUpdate } from "../QuoteUpdate"
 import { Radio, Undo2 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { form, number, time } from "../core/format"
@@ -14,7 +15,6 @@ import {
   Inputs,
   Modal,
   Submit,
-  Sync,
   useAction,
   useDesk,
 } from "../ui"
@@ -26,7 +26,7 @@ export function Assets() {
     <>
       <div className="table-caption">
         <span>联网更新包含月度标的、持仓和开启跟踪的标的。行情页星标只用于研究。</span>
-        <Sync />
+        <QuoteUpdate />
       </div>
       <ErrorLine error={error} />
       <div className="table-wrap">

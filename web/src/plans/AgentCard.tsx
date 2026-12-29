@@ -1,7 +1,8 @@
-import { ArrowRight, ArrowUp, LoaderCircle, Sparkles } from "lucide-react"
-import { useState } from "react"
+import { ArrowRight, Sparkles } from "lucide-react"
 import type { Plan } from "../data"
-import { ErrorLine, useAction, useDesk } from "../ui"
+import { Button, ErrorLine, useAction, useDesk } from "../ui"
+import { QuoteUpdate } from "../QuoteUpdate"
+import { largestGap } from "./projection"
 
 function assessment(plan: Plan, paused: boolean) {
   const orders = plan.orders.length
@@ -18,13 +19,22 @@ function assessment(plan: Plan, paused: boolean) {
     title,
     detail: delayed
       ? "其中 " + delayed + " 笔需等卖出资金实际可用，仅使用同一账户里的资金。"
-      : "已按最新核对的持仓测算。请留意交易费用和价格变化。",
+      : largestGap(plan) || "已按最新核对的持仓测算。请留意交易费用和价格变化。",
   }
 }
 
-export function AgentCard({ plan, closed, goToPlan }: { plan: Plan; closed: boolean; goToPlan: () => void }) {
+export function AgentCard({
+  plan,
+  closed,
+  goToPlan,
+  needsQuotes,
+}: {
+  plan: Plan
+  closed: boolean
+  goToPlan: () => void
+  needsQuotes: boolean
+}) {
   const { data, ask, open } = useDesk()
-  const [input, setInput] = useState("")
   const { run, busy, error } = useAction()
   const unbound = plan.buckets.filter((b) => !b.instruments.length).length
   const treasuryOnly =
@@ -58,8 +68,14 @@ export function AgentCard({ plan, closed, goToPlan }: { plan: Plan; closed: bool
     if (unverified)
       return {
         title: "还有 " + unverified + " 个账户待核对",
-        detail: "在官方渠道登录后，粘贴持仓或选择截图，核对后生成清单。",
+        detail: "对照机构记录核对现金与持仓。支持手填、粘贴或截图导入。",
         next: () => open({ name: "statement", account: pending[0].account }),
+      }
+    if (needsQuotes)
+      return {
+        title: plan.missing_quotes!.length + " 只标的需要近期报价",
+        detail: "更新后会重新试算。只查询本计划支持的行情和参考汇率，其他标的请手动补价。",
+        next: goToPlan,
       }
     if (plan.missing.length) return { title: "还需补充资料", detail: plan.missing[0], next: goToPlan }
     return { ...assessment(plan, paused), next: goToPlan }
@@ -73,6 +89,19 @@ export function AgentCard({ plan, closed, goToPlan }: { plan: Plan; closed: bool
           <Sparkles />
           调仓助理
         </span>
+        {needsQuotes ? (
+          <QuoteUpdate plan />
+        ) : (
+          <Button
+            tone="link"
+            busy={busy}
+            onClick={() =>
+              void run(() => ask({ mode: "ask", question: "分析本月的调仓计划，还有哪些限制需要核对？" }))
+            }
+          >
+            解读计划
+          </Button>
+        )}
         <span className="model-light">
           <i />
           {data.status.model ? "本地模型" : "本地规则"}
@@ -112,26 +141,6 @@ export function AgentCard({ plan, closed, goToPlan }: { plan: Plan; closed: bool
           <b>{closed ? "已复核" : plan.missing.length ? "待补齐" : limited ? "受限" : "可查看"}</b>
         </button>
       </div>
-      <form
-        className="agent-ask"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void run(() =>
-            ask({ mode: "ask", question: input.trim() || "分析本月的调仓计划，还有哪些限制需要核对？" }),
-          )
-        }}
-      >
-        <input
-          value={input}
-          maxLength={1400}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="问助理，本月怎么调仓？"
-          aria-label="向调仓助理提问"
-        />
-        <button aria-label="发送问题" disabled={busy}>
-          {busy ? <LoaderCircle className="spin" /> : <ArrowUp />}
-        </button>
-      </form>
       <ErrorLine error={error} />
     </aside>
   )

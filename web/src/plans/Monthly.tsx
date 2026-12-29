@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleHelp,
-  ClipboardCheck,
   Coins,
   History,
   Landmark,
@@ -14,11 +13,12 @@ import {
 } from "lucide-react"
 import { useState } from "react"
 import { dateLabel, fmt, money, number } from "../core/format"
-import { active, golden, listedTicker, type BucketKey, type Channel } from "../data"
+import { active, golden, listedTicker, providers, type BucketKey, type Channel } from "../data"
 import PlanPrices from "../markets/PlanPrices"
 import { AgentCard } from "./AgentCard"
-import { PlanOptions, StrategyBar } from "./Strategies"
-import { Button, Header, Hint, IconButton, Sync, useDesk } from "../ui"
+import { EnablePlan, PlanOptions, StrategyBar } from "./Strategies"
+import { Button, Header, Hint, IconButton, useDesk } from "../ui"
+import { canUpdateQuotes, QuoteUpdate, updatingPlan } from "../QuoteUpdate"
 import { checkLabels, HistoryList, statusLabels } from "./History"
 import { PlanDetail } from "./Review"
 import { Ring, TargetTable } from "./Targets"
@@ -37,15 +37,7 @@ function AccountCard({ channel }: { channel: Channel }) {
       <div className="channel-info">
         <h3>{gold ? a.name.replace(" · 兴业银行", "") : a.name}</h3>
         <div className="small">
-          <span>
-            {gold
-              ? "兴业银行"
-              : channel.provider === "guojin"
-                ? "国金证券"
-                : channel.provider === "other"
-                  ? a.currency
-                  : "同花顺"}
-          </span>
+          <span>{channel.provider === "other" ? a.currency : providers[channel.provider]}</span>
           {Number(channel.cash_pct) !== 100 && <span>现金 {number(channel.cash_pct)}%</span>}
           <span className={check.status === "confirmed" ? "valid" : ""}>
             {check.status === "confirmed" && <Check />}
@@ -117,6 +109,17 @@ export function Monthly() {
   const month = months.find((m) => (m.plan.strategy_id || "main") === cfg.id && m.plan.month === plan.month)
   const closed = Boolean(month?.closed)
   const known = plan.total != null
+  const canUpdate = canUpdateQuotes(data, true)
+  const unpriced = plan.missing_quotes ?? []
+  const auto = unpriced.filter((symbol) => data.assets.some((a) => a.symbol === symbol && a.online))
+  const manual = unpriced.find((symbol) => !auto.includes(symbol))
+  const needsQuotes =
+    !closed &&
+    canUpdate &&
+    auto.length > 0 &&
+    plan.buckets.every((b) => b.instruments.length > 0) &&
+    cfg.channels.every((c) => data.checks[c.account].status === "confirmed")
+  const refreshing = (!!update && active(update.state)) || data.runs.some((r) => updatingPlan(r, cfg.id))
   const [history, setHistory] = useState(false)
   const [focus, setFocus] = useState<BucketKey | null>(null)
   function goToPlan() {
@@ -202,7 +205,7 @@ export function Monthly() {
               </div>
               <Ring items={plan.buckets} focus={focus} setFocus={setFocus} />
             </section>
-            <AgentCard plan={plan} closed={closed} goToPlan={goToPlan} />
+            <AgentCard plan={plan} closed={closed} goToPlan={goToPlan} needsQuotes={needsQuotes} />
           </div>
           {cfg.update_quotes && cfg.enabled && update && !closed && (
             <div className="row spread wrapline quote-update" role="status">
@@ -217,126 +220,145 @@ export function Monthly() {
               </Button>
             </div>
           )}
-          <section className="connections" id="plan-accounts">
-            <div className="section-title">
-              <h2>
-                参与账户<span className="count">{cfg.channels.length}</span>
-              </h2>
-              <Button tone="link" onClick={() => open({ name: "newAccount", attach: true })}>
-                <Plus />
-                添加账户
-              </Button>
-            </div>
-            {!cfg.channels.length && <Button onClick={() => open({ name: "plan" })}>选择已有账户</Button>}
-            <div className="account-grid">
-              {cfg.channels.map((x) => (
-                <AccountCard channel={x} key={x.account} />
-              ))}
-              <OneAccount />
-            </div>
-          </section>
-          <section id="plan-targets" tabIndex={-1} className="card allocation">
-            <div className="card-header">
-              <h2>配置明细</h2>
-              <div className="actions">
-                {!history && cfg.routes.some((r) => listedTicker(r.symbol)) && (
-                  <Button tone="link" onClick={() => market(undefined, undefined, "计划")}>
-                    查看折溢价
-                  </Button>
-                )}
-                <Button tone="quiet" onClick={() => setHistory(!history)}>
-                  <History />
-                  {history ? "返回本月" : "历史计划"}
-                </Button>
-              </div>
-            </div>
-            {history ? (
-              <HistoryList />
-            ) : (
-              <>
-                <TargetTable plan={plan} focus={focus} setFocus={setFocus} />
-                {!closed && <PlanPrices plan={plan} />}
-                <div className="table-caption">
-                  <span>
-                    {known && "色条为目标占比，竖线为当前占比。"}差额 = 目标金额 − 当前市值。
-                    {known ? "正数表示低于目标，负数表示高于目标。" : "账户资料齐全后计算差额。"}
-                  </span>
-                  <span className="read-only">
-                    <ClipboardCheck />
-                    仅生成清单，未开启实盘交易
-                  </span>
-                </div>
-              </>
-            )}
-          </section>
-          {!known && !closed && !history && plan.buckets.every((b) => b.instruments.length > 0) && (
-            <section className="card orders" tabIndex={-1} id="current-orders">
-              <div className="card-header">
+          <div className="monthly-layout" data-ready={known || closed} data-history={history}>
+            <section className="connections" id="plan-accounts">
+              <div className="section-title">
                 <h2>
-                  生成前还需核对 <span className="count">{plan.missing.length}</span>
+                  参与账户<span className="count">{cfg.channels.length}</span>
                 </h2>
-                <Button tone="link" onClick={() => open({ name: "plan" })}>
-                  检查配置
-                  <ChevronRight />
+                <Button tone="link" onClick={() => open({ name: "newAccount", attach: true })}>
+                  <Plus />
+                  添加账户
                 </Button>
               </div>
-              <div className="order-body padded">
-                <Hint kind="warn">
-                  {plan.missing.map((m) => (
-                    <div key={m}>{m}</div>
-                  ))}
-                </Hint>
-                <div className="row spread wrapline">
-                  <small>
-                    联网更新包含当前计划标的、持仓、报价跟踪列表及外币汇率。
-                    {cfg.routes.some((r) => r.symbol === golden) ? "积存金仍需在京东金融核对。" : ""}
-                  </small>
-                  <Sync />
-                </div>
+              {!cfg.channels.length && <Button onClick={() => open({ name: "plan" })}>选择已有账户</Button>}
+              <div className="account-grid">
+                {cfg.channels.map((x) => (
+                  <AccountCard channel={x} key={x.account} />
+                ))}
+                <OneAccount />
               </div>
             </section>
-          )}
-          {(known || closed) && !history && (
-            <section className="card orders" tabIndex={-1} id="current-orders">
+            <section id="plan-targets" tabIndex={-1} className="card allocation">
               <div className="card-header">
-                <h2>
-                  {cfg.enabled || closed ? "本月清单" : "试算清单"}{" "}
-                  <span className="pill">
-                    {closed
-                      ? "已复核"
-                      : !cfg.enabled && plan.status === "ready"
-                        ? "已暂停"
-                        : statusLabels[plan.status]}
-                  </span>
-                </h2>
-                {closed && month ? (
-                  <Button onClick={() => open({ name: "month", item: month })}>查看存档</Button>
-                ) : !cfg.enabled ? (
-                  <Button onClick={() => open({ name: "library" })}>管理暂停的计划</Button>
-                ) : (
-                  <Button
-                    tone="solid"
-                    disabled={!!update && active(update.state)}
-                    onClick={() => open({ name: "reviewMonth" })}
-                  >
-                    <CheckCircle2 />
-                    复核本月计划
+                <h2>配置明细</h2>
+                <div className="actions">
+                  {!history && !closed && !needsQuotes && canUpdate && <QuoteUpdate plan />}
+                  {!history && cfg.routes.some((r) => listedTicker(r.symbol)) && (
+                    <Button tone="link" onClick={() => market(undefined, undefined, "计划")}>
+                      查看折溢价
+                    </Button>
+                  )}
+                  <Button tone="quiet" onClick={() => setHistory(!history)}>
+                    <History />
+                    {history ? "返回本月" : "历史计划"}
                   </Button>
-                )}
+                </div>
               </div>
-              {closed && month ? (
-                <>
-                  <p className="padded muted">
-                    下方保留 {month.plan.asof}{" "}
-                    复核时的清单。请只记录实际成交，成交后再核对账户。上方为当前测算。
-                  </p>
-                  <PlanDetail plan={month.plan} record={month} home />
-                </>
+              {history ? (
+                <HistoryList />
               ) : (
-                <PlanDetail plan={plan} home />
+                <>
+                  <TargetTable plan={plan} focus={focus} setFocus={setFocus} />
+                  {!closed && <PlanPrices plan={plan} />}
+                  <div className="table-caption">
+                    <span>
+                      {known && "色条为目标占比，竖线为当前占比。"}差额 = 目标金额 − 当前市值。
+                      {known
+                        ? "预计调后占比按计划内资产扣除费用后估算，未计后续价格变化。"
+                        : "账户资料齐全后计算差额。"}
+                    </span>
+                  </div>
+                </>
               )}
             </section>
-          )}
+            {!known && !closed && !history && plan.buckets.every((b) => b.instruments.length > 0) && (
+              <section className="card orders" tabIndex={-1} id="current-orders">
+                <div className="card-header">
+                  <h2>
+                    生成前还需核对 <span className="count">{plan.missing.length}</span>
+                  </h2>
+                  <Button tone="link" onClick={() => open({ name: "plan" })}>
+                    检查配置
+                    <ChevronRight />
+                  </Button>
+                </div>
+                <div className="order-body padded">
+                  <Hint kind="warn">
+                    {plan.missing.map((m) => (
+                      <div key={m}>{m}</div>
+                    ))}
+                  </Hint>
+                  <div className="row spread wrapline">
+                    <small>
+                      {canUpdate &&
+                        (needsQuotes ? "可在调仓助理更新本计划行情。" : "请先核对账户、持仓和现金。")}
+                      {cfg.routes.some((r) => r.symbol === golden) ? "积存金仍需在京东金融核对。" : ""}
+                    </small>
+                    {manual && (
+                      <Button tone="link" onClick={() => open({ name: "quote", symbol: manual })}>
+                        手动补价 · {manual}
+                      </Button>
+                    )}
+                    {needsQuotes && (
+                      <Button
+                        tone="link"
+                        onClick={() =>
+                          document
+                            .querySelector<HTMLButtonElement>(".home .agent-card .quote-action button")
+                            ?.focus()
+                        }
+                      >
+                        前往更新
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+            {(known || closed) && !history && (
+              <section className="card orders" tabIndex={-1} id="current-orders">
+                <div className="card-header">
+                  <h2>
+                    {cfg.enabled || closed ? "本月清单" : "试算清单"}{" "}
+                    <span className="pill">
+                      {closed
+                        ? "已复核"
+                        : !cfg.enabled && plan.status === "ready"
+                          ? "已暂停"
+                          : statusLabels[plan.status]}
+                    </span>
+                  </h2>
+                  {closed && month ? (
+                    <Button onClick={() => open({ name: "month", item: month })}>查看存档</Button>
+                  ) : !cfg.enabled ? (
+                    <div className="actions">
+                      <Button tone="link" onClick={() => open({ name: "library" })}>
+                        管理暂停的计划
+                      </Button>
+                      <EnablePlan key={cfg.id} disabled={refreshing} />
+                    </div>
+                  ) : (
+                    <Button tone="solid" disabled={refreshing} onClick={() => open({ name: "reviewMonth" })}>
+                      <CheckCircle2 />
+                      复核本月计划
+                    </Button>
+                  )}
+                </div>
+                {closed && month ? (
+                  <>
+                    <p className="padded muted">
+                      清单按 {month.plan.asof}{" "}
+                      复核时保存。配置明细为当前测算。请只记录实际成交，成交后再核对账户。
+                    </p>
+                    <PlanDetail plan={month.plan} record={month} home />
+                  </>
+                ) : (
+                  <PlanDetail plan={plan} home />
+                )}
+              </section>
+            )}
+          </div>
         </>
       )}
     </div>

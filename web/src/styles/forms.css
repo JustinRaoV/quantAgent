@@ -165,13 +165,6 @@ textarea {
   min-height: 40px;
   box-shadow: 0 1px 3px #152a3403;
 }
-.agent-ask input:not([type="checkbox"], [type="file"], [type="range"]) {
-  border: none;
-  background: none;
-  padding: 0;
-  min-height: 28px;
-  box-shadow: none;
-}
 input[type="number"] {
   appearance: textfield;
   -moz-appearance: textfield;
@@ -351,7 +344,27 @@ summary:hover {
     width: min(920px, calc(100% - 36px));
   }
   .stack.strategy-form {
-    gap: 14px;
+    gap: 11px;
+  }
+  dialog:has(.strategy-form) {
+    scroll-padding-block: 95px 86px;
+  }
+  dialog:has(.strategy-form) .modal-header {
+    padding-block: 15px;
+  }
+  dialog:has(.strategy-form) .modal-content {
+    padding-block: 14px 22px;
+  }
+  .strategy-form .allocation-accounts {
+    gap: 5px;
+  }
+  .strategy-form .config-row {
+    padding: 8px 12px;
+  }
+  .strategy-form .config-row input:not([type="checkbox"]),
+  .strategy-form .config-row select {
+    min-height: 33px;
+    padding-block: 5px;
   }
   .plan-metadata {
     grid-template-columns: 1.45fr 1fr 1fr 1fr;
@@ -395,7 +408,7 @@ summary:hover {
     padding-top: 10px;
   }
   .config-row .route {
-    gap: 5px 12px;
+    gap: 3px 12px;
   }
   .allocation-accounts .account-select {
     display: grid;
@@ -458,21 +471,68 @@ summary:hover {
 
 .route {
   display: grid;
-  gap: 7px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 5px 12px;
   margin-top: 8px;
   min-width: 0;
 }
-@media (min-width: 680px) {
-  .route:has(.find-fund) {
-    grid-template-columns: auto 1fr;
-    column-gap: 20px;
+.route > .row,
+.route > details[open],
+.route > .finder {
+  grid-column: 1/-1;
+}
+.route > a {
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.route > details:not([open]) {
+  grid-column: -2/-1;
+}
+.route:has(.find-fund) > .find-fund {
+  grid-column: 2;
+}
+.route:not(:has(> .sample-shortcut, > a)) > .find-fund {
+  grid-column: 1;
+}
+.route:has(.finder) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.route .sample-shortcut {
+  text-align: left;
+  width: fit-content;
+  min-height: 24px;
+  padding: 2px 0;
+  font-size: 12px;
+}
+.plan-check {
+  margin-right: auto;
+  color: var(--muted);
+}
+@media (max-width: 650px) {
+  .route {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 8px;
   }
-  .route > .row,
-  .route > details[open] {
+  .route > a,
+  .route > .sample-shortcut {
     grid-column: 1/-1;
   }
-  .route > details:not([open]) {
-    align-self: center;
+  .route.route > .find-fund {
+    grid-column: 1;
+  }
+  .strategy-form .actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .strategy-form .plan-check {
+    flex-basis: 100%;
+    text-align: right;
+  }
+  dialog:has(.strategy-form) {
+    scroll-padding-block: 100px;
   }
 }
 .route > .row {

@@ -309,19 +309,17 @@
   margin-left: auto;
 }
 .config-row .route-tools {
-  margin-top: 6px;
+  margin-top: 3px;
 }
-.route-tools .button,
-.sample-row .button {
+.route-tools .button {
   min-height: 25px;
   font-size: 12px;
   padding: 2px 0;
 }
-.route .sample-row {
-  grid-column: 1/-1;
-}
 .strategy-form .prefill {
-  align-self: flex-start;
+  font-size: 12px;
+  padding: 5px 10px;
+  min-height: 30px;
   width: fit-content;
   max-width: 100%;
 }

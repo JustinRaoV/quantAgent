@@ -5,15 +5,38 @@ import { golden, type Month, type Plan } from "../data"
 import PlanPrices from "../markets/PlanPrices"
 import { Button, Field, Hint, Modal, Submit, useAction, useDesk } from "../ui"
 import { Delta } from "./Targets"
+import { projection, largestGap } from "./projection"
 
 export function PlanDetail({ plan, record, home = false }: { plan: Plan; record?: Month; home?: boolean }) {
   const { open } = useDesk()
+  const after = projection(plan)
+  const gap = largestGap(plan)
   return (
     <div className={home ? "order-body padded" : "stack"}>
       {plan.missing.length > 0 ? (
         <Hint kind="warn">{plan.missing.join("。")}</Hint>
       ) : (
         <>
+          {after && plan.orders.length > 0 && (
+            <div className="order-summary">
+              <dl aria-label="执行后估算，人民币折算">
+                {(
+                  [
+                    ["预计卖出", after.sales],
+                    ["预计买入", after.buys],
+                    ["预计费用", after.fees],
+                    ["计划内余款", after.cash],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{money(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {gap && <p>{gap}</p>}
+            </div>
+          )}
           {!plan.orders.length && !plan.warnings.length && (
             <Hint kind="good">本次按策略规则和交易单位无需调整。</Hint>
           )}
@@ -24,6 +47,27 @@ export function PlanDetail({ plan, record, home = false }: { plan: Plan; record?
               ))}
             </Hint>
           )}
+          <div className="funds" aria-label="分账户余额" role="group">
+            {plan.funds.map((f) => (
+              <div key={f.account}>
+                <strong>{f.name}</strong>
+                <span>
+                  预计余款 <b>{money(f.remaining, f.currency)}</b>
+                </span>
+                <small>
+                  {f.cash_pct != null && Number(f.cash_pct) < 100
+                    ? "可用现金的 " + number(f.cash_pct) + "% · "
+                    : "可用 "}
+                  {money(f.start, f.currency)} · 预估费用 {money(f.fees, f.currency)}
+                </small>
+                {f.fx_quote && (
+                  <small>
+                    1 {f.currency} = {number(f.rate)} CNY · {f.fx_quote.day} · {f.fx_quote.source}
+                  </small>
+                )}
+              </div>
+            ))}
+          </div>
           {plan.orders.map((order, i) => {
             const buy = order.side === "buy",
               Icon = buy ? ArrowDownLeft : ArrowUpRight
@@ -83,25 +127,6 @@ export function PlanDetail({ plan, record, home = false }: { plan: Plan; record?
               </div>
             )
           })}
-          <div className="funds">
-            {plan.funds.map((f) => (
-              <div key={f.account}>
-                <strong>{f.name}</strong>
-                <small>
-                  {f.cash_pct != null && Number(f.cash_pct) < 100
-                    ? "可用现金的 " + number(f.cash_pct) + "% · "
-                    : "可用 "}
-                  {money(f.start, f.currency)} · 预估费用 {money(f.fees, f.currency)}
-                </small>
-                <div>本计划预计剩余 {money(f.remaining, f.currency)}</div>
-                {f.fx_quote && (
-                  <small>
-                    1 {f.currency} = {number(f.rate)} CNY · {f.fx_quote.day} · {f.fx_quote.source}
-                  </small>
-                )}
-              </div>
-            ))}
-          </div>
           {plan.reserve != null && (
             <p className="small">
               全账本预计剩余现金 {money(plan.projected_cash)} · 个人储备线 {money(plan.reserve)}

@@ -18,9 +18,11 @@ export function valuationWindow(series: Point[], metric: Metric, range: number, 
   if (metric !== "value" || !domain.length) domain.push(0)
   const low = Math.min(...domain)
   const high = Math.max(...domain)
-  const pad = low === high ? Math.max(0.01, Math.abs(low) * 0.01) : 0
-  const min = low - pad,
-    max = high + pad
+  // Keep a small fee from filling the chart. Returns use percentage points.
+  const floor = metric === "value" ? Math.max(0.02, Math.abs(high) * 0.01) : 0.5
+  const extra = Math.max(0, floor - (high - low))
+  const max = metric === "drawdown" ? high : high + extra / 2
+  const min = low - (metric === "drawdown" ? extra : extra / 2)
   const y = (v: number) => 10 + ((max - v) / (max - min)) * (height - 20)
 
   const points = rows.map((row, i) => {

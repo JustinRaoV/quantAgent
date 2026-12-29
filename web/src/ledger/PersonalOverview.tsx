@@ -15,6 +15,9 @@ export function PersonalOverview({ open, review }: Props) {
   const has = !!p.count || !!p.start
   const amount = (v: D) => (hidden ? "••••••" : v == null ? "待核对" : money(v))
   const month = months.find((m) => m.plan.strategy_id === strategy.id && m.plan.month === plan.month)
+  const history = p.series.length > 1
+  const buys = plan.orders.filter((o) => o.side === "buy").length
+  const sells = plan.orders.length - buys
   const planned = !!data.strategies.length
   const paused = planned && !strategy.enabled
   const current =
@@ -39,7 +42,7 @@ export function PersonalOverview({ open, review }: Props) {
       <div className="os-flex qa-simple-title">
         <div>
           <h1>我的资产</h1>
-          <p>本机账本 · 截至 {p.asof} · 只读查看</p>
+          <p>{has ? "本机账本 · 截至 " + p.asof : "本机账本"} · 只读查看</p>
         </div>
         {has && (
           <Button
@@ -73,7 +76,13 @@ export function PersonalOverview({ open, review }: Props) {
                 ))}
               </div>
               <p>
-                自 {p.start} 起 · 时间加权收益 {pct(p.twr)} · 最大回撤 {pct(p.max_drawdown)}
+                {history ? (
+                  <>
+                    自 {p.start} 起 · 时间加权收益 {pct(p.twr)} · 最大回撤 {pct(p.max_drawdown)}
+                  </>
+                ) : (
+                  "再有一天估值，就可以查看收益曲线和回撤。"
+                )}
               </p>
               {trouble && (
                 <p className="os-warn">
@@ -103,17 +112,13 @@ export function PersonalOverview({ open, review }: Props) {
             <>
               <WalletCards />
               <h2>还没有录入资产</h2>
-              <p>
-                录入账户和持仓后，这里会显示实际账面金额、盈亏与风险。组合模拟中的 10 万元不会计入你的资产。
-              </p>
+              <p>先在专业模式添加账户，录入现金和持仓，或从 CSV 导入。回到这里就能查看资产、收益和风险。</p>
               <div className="os-actions">
-                <Button tone="solid" onClick={review}>
-                  先看组合对比
-                </Button>
-                <Button onClick={() => open("账户持仓")}>
+                <Button tone="solid" onClick={() => open("账户持仓")}>
                   进入专业模式记账
                   <ArrowRight />
                 </Button>
+                <Button onClick={review}>先看组合对比</Button>
               </div>
             </>
           )}
@@ -129,6 +134,13 @@ export function PersonalOverview({ open, review }: Props) {
               {paused ? "自动生成已暂停" : "每月 " + strategy.day_of_month + " 日生成清单"}
             </div>
           )}
+          {has && planned && !month?.closed && plan.orders.length > 0 && (
+            <div className="personal-orders">
+              清单试算
+              {buys > 0 && <strong>买入 {buys} 笔</strong>}
+              {sells > 0 && <strong>卖出 {sells} 笔</strong>}
+            </div>
+          )}
           <p>
             {has && !planned
               ? "可在专业模式添加计划。仅记账也可以查看资产与盈亏。"
@@ -142,26 +154,26 @@ export function PersonalOverview({ open, review }: Props) {
                       : plan.warnings.length
                         ? "有 " + plan.warnings.length + " 项提示需要核对。"
                         : "请以账户实际成交为准。")
-                : "添加持仓并设好配置后，这里会显示本月的检查状态。"}
+                : planned
+                  ? plan.strategy_name + " · 请先核对账户余额和持仓。"
+                  : "设定目标比例后，按月核对持仓偏差、可用现金和交易费用。"}
           </p>
-          <p>{paused && !month?.closed ? "当前清单仅供试算。" : ""}工作台不会自动买卖或转账。</p>
-          {has && (
-            <Button tone="link" onClick={() => open("月度调仓")}>
-              {planned ? "在专业模式核对本月计划" : "去专业模式设置计划"}
-              <ArrowRight />
-            </Button>
-          )}
+          <p>工作台不会自动买卖或转账。</p>
+          <Button tone="link" onClick={() => open("月度调仓")}>
+            {planned ? "在专业模式核对本月计划" : "去专业模式设置计划"}
+            <ArrowRight />
+          </Button>
         </section>
       </div>
       {has && (
         <div className="personal-details">
-          <HistoryChart series={p.series} masked={hidden} ordinary />
+          {history && <HistoryChart series={p.series} masked={hidden} ordinary />}
           <section className="os-box qa-book">
             <div className="os-flex">
               <h2>
                 <Landmark /> 当前持仓
               </h2>
-              <span>{positions.length} 项 · 现金另列</span>
+              <span>{positions.length ? positions.length + " 项 · 现金另列" : "仅现金"}</span>
             </div>
             {weights.every((x) => x != null && Number(x) >= 0) && p.value != null && Number(p.value) > 0 && (
               <div className="qa-allocation">

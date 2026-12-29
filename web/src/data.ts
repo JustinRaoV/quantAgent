@@ -230,6 +230,7 @@ export interface Plan {
   revision: string
   status: "waiting" | "ready" | "balanced" | "limited"
   missing: string[]
+  missing_quotes?: string[]
   warnings: string[]
   buckets: Bucket[]
   orders: Order[]
@@ -296,6 +297,7 @@ export interface Query {
   question?: string
   symbols?: string[]
   online?: boolean
+  plan_only?: boolean
   use_model?: boolean
   parent?: string | null
   trigger?: string

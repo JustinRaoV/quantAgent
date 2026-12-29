@@ -179,6 +179,8 @@ test.describe("Offline experiment", () => {
     await expect(p.locator("#eq-dash")).toBeVisible()
     await expect(p.locator(".eq-editor").getByLabel("评分处理")).toHaveValue("industry_size")
     await mode(p, "ordinary")
+    await expect(p.getByRole("heading", { name: "我的资产" })).toBeVisible()
+    await click(p, "组合对比")
     await expect(p.getByText("合成练习 · 非真实行情")).toBeVisible()
     await mode(p, "expert")
     await expect(p.locator("#eq-dash")).toBeVisible()
