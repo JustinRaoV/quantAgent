@@ -29,7 +29,7 @@ docker compose exec -T app quantagent link
 适合按需启动或已有本机源码版账本的人。安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 后，复制以下整行到终端。uv 负责准备兼容的 Python、依赖和打包好的界面。
 
 ```sh
-uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.3.1/quantagent-4.3.1-py3-none-any.whl quantagent
+uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.3.2/quantagent-4.3.2-py3-none-any.whl quantagent
 ```
 
 浏览器自动打开。保持终端运行，按 Control+C 停止，再次执行同一行即可启动。需要手动取得链接时在行末加 ` --print-url`。也可以在本机把上面命令中的网址替换为下载的 wheel 文件路径。忘记口令时，末尾加 ` password` 重新设置。个人账本与源码版使用同一默认位置。

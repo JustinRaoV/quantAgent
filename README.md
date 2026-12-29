@@ -31,7 +31,7 @@ docker compose exec -T app quantagent link
 [安装 uv](https://docs.astral.sh/uv/getting-started/installation/) 后，一条命令打开浏览器。运行期间保留终端，用 Control+C 停止。
 
 ```sh
-uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.3.1/quantagent-4.3.1-py3-none-any.whl quantagent
+uvx --python 3.12 --from https://github.com/JustinRaoV/quantAgent/releases/download/v4.3.2/quantagent-4.3.2-py3-none-any.whl quantagent
 ```
 
 uv 和源码版默认共用同一份本机 SQLite 账本，Docker 版使用独立持久卷。备份可在「设置与备份 → 备份与迁移」预览，确认后恢复到空账本。切换安装方式时按[迁移说明](docs/install.md#迁移恢复和校验)操作。相同安装方式升级请关闭旧服务。更早的 MySQL 版不能直接读取，请保留原数据及配置。

@@ -88,10 +88,11 @@
       }
       a {
         color: var(--accent);
-        text-decoration: none;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
       }
       a:hover {
-        text-decoration: underline;
+        text-decoration-thickness: 2px;
       }
       [hidden] {
         display: none !important;
@@ -217,6 +218,33 @@
         gap: 6px;
         padding: 4px 5px;
       }
+      @media (min-width: 680px) and (max-height: 840px) {
+        main {
+          padding-block: 18px;
+        }
+        h1 {
+          margin: 12px 0 4px;
+          font-size: 26px;
+        }
+        .sheet {
+          margin-block: 13px 8px;
+          padding: 18px 24px;
+        }
+        .choice {
+          padding: 9px 14px;
+        }
+        .step {
+          margin-top: 14px;
+        }
+        pre {
+          margin: 8px 0;
+          padding: 10px 14px;
+        }
+        details {
+          margin-top: 12px;
+          padding-top: 10px;
+        }
+      }
       @media (max-width: 510px) {
         .choice {
           padding: 10px 12px;
@@ -240,7 +268,7 @@
         <span aria-hidden="true"><!-- logo --></span> QuantAgent <small>v{{version}} · 本机网页版</small>
       </header>
       <h1>在这台电脑上启动工作台</h1>
-      <p>选择一种方式即可。已有账本请沿用原来的方式，升级前先在设置中下载备份。</p>
+      <p>首次启动需要联网。已有账本请沿用原来的方式，升级前先在设置中下载备份。</p>
       <section class="sheet" aria-label="启动步骤">
         <div class="row" role="group" aria-label="运行方式">
           <button class="choice" id="uv" aria-pressed="true">
@@ -280,7 +308,7 @@
           <span>2</span>
           <div>
             <div class="row">
-              <h2 id="instruction">打开终端，粘贴并回车</h2>
+              <h2 id="instruction">在终端运行命令</h2>
               <select id="platform" aria-label="操作系统">
                 <option value="mac">macOS</option>
                 <option value="win">Windows</option>
@@ -342,7 +370,8 @@
         const win = platform.value === "win"
         for (const name of ["docker", "uv"]) el(name).setAttribute("aria-pressed", String(mode === name))
         document.querySelectorAll("[data-for]").forEach((item) => (item.hidden = item.dataset.for !== mode))
-        el("instruction").textContent = win ? "打开 PowerShell，粘贴并回车" : "打开终端，粘贴并回车"
+        const shell = win ? "PowerShell" : "终端"
+        el("instruction").textContent = `在「${shell}」运行命令`
         el("status").textContent = ""
         const wheel = "dist/{{wheel}}"
         // The folder may contain shell metacharacters. Only use an absolute local
@@ -360,9 +389,15 @@
               folder = win ? path.slice(1) : path
           } catch {}
         }
-        el("location").textContent = folder
-          ? "命令已带上当前文件夹路径。首次启动需联网，请等待下载完成。"
-          : "先完整解压，在包含 compose.yaml 的目录打开终端。"
+        const how = {
+          mac: "按 ⌘ + 空格键，搜索并打开「终端」。",
+          win: "按 Windows 键，搜索并打开 PowerShell。",
+          linux: "从应用菜单打开终端。",
+        }
+        const hint = folder
+          ? how[platform.value]
+          : `请先完整解压，在包含 compose.yaml 的文件夹中打开「${shell}」。`
+        el("location").textContent = hint + "复制下方命令，粘贴后按回车。"
         const start = "docker compose up -d --build --wait"
         const ticket = "docker compose exec -T app quantagent link"
         const prefix = folder
@@ -380,12 +415,16 @@
       for (const mode of ["uv", "docker"]) el(mode).onclick = () => render(mode)
       platform.onchange = () => render(el("uv").getAttribute("aria-pressed") === "true" ? "uv" : "docker")
       el("copy").onclick = async () => {
+        const command = el("command").textContent
+        const system = platform.value
+        const current = () => command === el("command").textContent && system === platform.value
         try {
-          await navigator.clipboard.writeText(el("command").textContent)
-          el("status").textContent = "已复制，请在终端运行"
+          await navigator.clipboard.writeText(command)
+          if (current()) el("status").textContent = "已复制，粘贴后按回车"
         } catch {
+          if (!current()) return
           window.getSelection().selectAllChildren(el("command"))
-          el("status").textContent = "命令已选中，请手动复制"
+          el("status").textContent = "命令已选中，请手动复制（" + (system === "mac" ? "⌘" : "Ctrl") + "+C）"
         }
       }
       render("uv")

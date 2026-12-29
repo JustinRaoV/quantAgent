@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
+import AxeBuilder from "@axe-core/playwright"
 import { expect, type Page } from "@playwright/test"
 import { test, button, click, closed, field } from "./fixture"
 
@@ -22,18 +23,34 @@ test("the unpacked start page needs no network and quotes the local wheel and co
     await p.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }))
     await p.goto(pathToFileURL(file).href)
     const os = p.getByLabel("操作系统")
-    await os.selectOption("mac")
+    await p.setViewportSize({ width: 1280, height: 620 })
+    for (const [mode, scheme] of [
+      ["uv", "light"],
+      ["docker", "dark"],
+    ] as const) {
+      await p.emulateMedia({ colorScheme: scheme })
+      await p.locator("#" + mode).click()
+      await os.selectOption("mac")
+      await expect(p.locator("#copy")).toBeInViewport({ ratio: 1 })
+      await expect(p.locator("#location")).toContainText("空格")
+      const result = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()
+      expect(result.violations.map((v) => v.id)).toEqual([])
+    }
+    await p.locator("#uv").click()
     const command = p.locator("#command")
     await expect(command).toHaveText(
       "uvx --python 3.12 --from '" + dir + "/dist/quantagent-test.whl' quantagent",
     )
     await p.locator("#copy").click()
     await expect(p.getByRole("status")).toContainText("手动复制")
+    await expect(p.getByRole("status")).toContainText("⌘+C")
     await p.locator("#docker").click()
     await expect(command).toHaveText(
       "cd '" + dir + "' && docker compose up -d --build --wait && docker compose exec -T app quantagent link",
     )
     await os.selectOption("win")
+    await expect(p.getByRole("status")).toHaveText("")
+    await expect(p.locator("#location")).toContainText("PowerShell")
     await expect(command).toContainText("if ($LASTEXITCODE -eq 0)")
     await expect(command).not.toContainText(dir)
     await p.setViewportSize({ width: 340, height: 700 })
