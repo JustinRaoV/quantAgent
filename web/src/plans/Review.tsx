@@ -17,6 +17,13 @@ export function PlanDetail({ plan, record, home = false }: { plan: Plan; record?
           {!plan.orders.length && !plan.warnings.length && (
             <Hint kind="good">本次按策略规则和交易单位无需调整。</Hint>
           )}
+          {plan.warnings.length > 0 && (
+            <Hint kind="warn">
+              {plan.warnings.map((x) => (
+                <div key={x}>{x}</div>
+              ))}
+            </Hint>
+          )}
           {plan.orders.map((order, i) => {
             const buy = order.side === "buy",
               Icon = buy ? ArrowDownLeft : ArrowUpRight
@@ -76,13 +83,6 @@ export function PlanDetail({ plan, record, home = false }: { plan: Plan; record?
               </div>
             )
           })}
-          {plan.warnings.length > 0 && (
-            <Hint kind="warn">
-              {plan.warnings.map((x) => (
-                <div key={x}>{x}</div>
-              ))}
-            </Hint>
-          )}
           <div className="funds">
             {plan.funds.map((f) => (
               <div key={f.account}>

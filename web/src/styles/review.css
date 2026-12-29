@@ -15,6 +15,9 @@
 .plan-progress button[data-ready="true"] {
   border-top-color: var(--good);
 }
+.plan-progress button[data-limited="true"] {
+  border-top-color: var(--amber);
+}
 .plan-progress button:hover {
   color: var(--brand);
   border-top-color: var(--brand);
