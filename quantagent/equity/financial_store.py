@@ -9,6 +9,7 @@ import re
 import shutil
 import tempfile
 from collections import Counter
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -382,6 +383,8 @@ def build(root, work, through, step, prior=None, *, reader=filings.rows, all_per
 def install(root, work, key, tape, step, expected):
     from .service import current
 
+    if current(root) != expected:
+        raise Problem("财报库已在其他进程更新")
     target = root / key
     if target.is_symlink():
         raise Problem("财报目标路径异常")
@@ -403,18 +406,39 @@ def install(root, work, key, tape, step, expected):
     return summary
 
 
-def refresh(folder, tape, step, *, all_periods=False):
-    from .service import current
-
-    root = folder / ROOT
-    if root.is_symlink() or (root / ".lock").is_symlink():
+@contextmanager
+def exclusive(root: Path):
+    lock = root / ".lock"
+    if root.is_symlink() or root.is_junction() or lock.is_symlink() or lock.is_junction():
         raise Problem("财报库路径异常")
     root.mkdir(exist_ok=True, mode=0o700)
-    with (root / ".lock").open("ab") as handle:
+    if lock.exists() and (not lock.is_file() or lock.stat().st_nlink != 1):
+        raise Problem("财报锁文件异常")
+    with lock.open("ab") as handle:
         try:
             lock_exclusive(handle)
         except BlockingIOError:
             raise Problem("另一个财报同步正在运行") from None
+        yield
+
+
+def unchanged(root, work, previous, key):
+    """Refresh time alone must not fork an otherwise identical, verified dataset."""
+    old = root / previous / FILES[2]
+    new = work / FILES[2]
+    if digest(old) != previous or digest(new) != key:
+        return False
+    before, after = json.loads(old.read_bytes()), json.loads(new.read_bytes())
+    for meta in (before, after):
+        meta["summary"].pop("collected")
+    return before == after
+
+
+def refresh(folder, tape, step, *, all_periods=False):
+    from .service import current
+
+    root = folder / ROOT
+    with exclusive(root):
         previous = current(root)
         prior = None
         if previous:
@@ -428,7 +452,13 @@ def refresh(folder, tape, step, *, all_periods=False):
             key, resume = build(
                 root, work, tape.meta["dates"][-1], step, prior, all_periods=all_periods
             )
-            result = install(root, work, key, tape, step, previous)
+            if prior is not None and unchanged(root, work, previous, key):
+                if current(root) != previous:
+                    raise Problem("财报库已在其他进程更新")
+                step("内容未变，沿用已验证的财报版本", 99)
+                result = prior[2]
+            else:
+                result = install(root, work, key, tape, step, previous)
         for p in resume.iterdir():
             if not p.is_symlink() and re.fullmatch(r"\d{4}-\d{2}-\d{2}\.part", p.name):
                 p.unlink(missing_ok=True)
