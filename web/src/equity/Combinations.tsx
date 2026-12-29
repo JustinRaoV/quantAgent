@@ -1,4 +1,5 @@
 import { StudyFiles } from "../lab/StudyFile"
+import { allocateWeight } from "../weights"
 import { WeightBar } from "../lab/WeightBar"
 import { unique } from "../lab/model"
 import { JoinOptions, useSaveShortcut } from "../lab/Library"
@@ -400,7 +401,6 @@ export function Baskets({
               />
               <div className="eq-method">
                 <span>按初始比例分配 · 独立现金与费用</span>
-                <span>手选标的有事后偏差</span>
                 <div className="eq-method-actions">
                   {s.sleeves.length === 2 && (
                     <Button tone="link" disabled={busy || stale} onClick={() => popup("splits")}>
@@ -439,7 +439,7 @@ export function Baskets({
                 day={selected}
                 select={point}
                 section={section}
-                show={pick}
+                show={go}
                 open={drill}
                 disabled={stale || busy}
               />
@@ -536,9 +536,7 @@ export function Baskets({
                     weight: v.weight,
                     tint: "var(--" + colors[i] + ")",
                   }))}
-                  allocate={(w) =>
-                    patch({ sleeves: s.sleeves.map((v, i) => ({ ...v, weight: i ? 100 - w : w })) })
-                  }
+                  allocate={(w) => patch({ sleeves: allocateWeight(s.sleeves, 0, w) })}
                 />
                 {s.sleeves.map((v, k) => (
                   <div className="eq-sleeve" key={v.study.name}>
@@ -564,9 +562,7 @@ export function Baskets({
                       min={0.01}
                       max={100}
                       unit="%"
-                      change={(weight) =>
-                        patch({ sleeves: s.sleeves.map((t, j) => (j === k ? { ...t, weight } : t)) })
-                      }
+                      change={(weight) => patch({ sleeves: allocateWeight(s.sleeves, k, weight) })}
                     />
                     <IconButton
                       title={"移除子策略 " + v.study.name}
@@ -596,10 +592,8 @@ export function Baskets({
               <section>
                 <h3>组合规则</h3>
                 <p className="eq-note">
-                  点击子策略名更换规则。起止日和基准统一，各自保留原费用、选股和调仓周期。仅期初分配资金，之后仓位随盈亏变化，策略间不划款。
-                </p>
-                <p className="eq-note">
-                  可在策略工作台保存更多股票与 ETF 方案。组合从本机复制规则，不会更改原方案。
+                  {s.sleeves.length === 2 ? "两项比例联动。" : ""}
+                  点名称更换规则。仅期初分配资金，之后各自计费、调仓和留存现金。更改组合不影响原方案。
                 </p>
               </section>
             </fieldset>

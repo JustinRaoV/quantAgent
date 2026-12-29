@@ -14,6 +14,7 @@ import {
 import { useState } from "react"
 import { money } from "../core/format"
 import { Button, useDesk } from "../ui"
+import type { HistoryProgress } from "./history"
 import { describe, singleChoice } from "./draft"
 import {
   descriptions,
@@ -175,6 +176,8 @@ export function ComboPicker({ saved, create }: { saved: Saved[]; create: (parts:
 }
 
 export function Starter({
+  progress,
+  downloads,
   study,
   sources,
   run,
@@ -186,6 +189,8 @@ export function Starter({
   sources: Source[]
   run: () => void
   missing: string[]
+  progress: string
+  downloads: HistoryProgress
   busy: boolean
   disabled: boolean
 }) {
@@ -204,12 +209,18 @@ export function Starter({
           <div key={s}>
             <span>{label(s, sources)}</span>
             <small>{s}</small>
-            {missing.includes(s) ? <small>待获取</small> : <Check />}
+            {missing.includes(s) ? (
+              <small data-state={downloads[s]}>{downloads[s] ?? "待获取"}</small>
+            ) : (
+              <Check aria-label="已缓存" />
+            )}
           </div>
         ))}
       </div>
       <Button tone="solid" busy={busy} disabled={disabled} onClick={run}>
-        {missing.length ? (
+        {busy ? (
+          progress || "计算中"
+        ) : missing.length ? (
           <>
             <Database />
             获取公开行情并回测
@@ -218,10 +229,12 @@ export function Starter({
           "运行回测"
         )}
       </Button>
-      <small>
-        {missing.length
-          ? "联网查询基金目录、公开日线和分红。只发送证券代码。"
-          : "使用本机已缓存行情，无需连接账户。"}
+      <small role="status">
+        {busy
+          ? "已获取的行情会保存在本机，部分失败后可只补缺失项。"
+          : missing.length
+            ? "联网查询基金目录、公开日线和分红。只发送证券代码。"
+            : "使用本机已缓存行情，无需连接账户。"}
       </small>
     </section>
   )

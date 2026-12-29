@@ -474,6 +474,13 @@
 .starter-pool > div > :last-child {
   justify-self: end;
 }
+.starter-pool [data-state="获取中"] {
+  color: var(--brand);
+}
+.starter-pool [data-state="未成功"] {
+  color: var(--amber);
+}
+.starter-pool [data-state="已获取"],
 .starter-pool svg {
   color: var(--brand);
 }

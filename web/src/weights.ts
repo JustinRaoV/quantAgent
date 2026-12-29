@@ -20,3 +20,18 @@ export function fit<T extends { weight: number | string }>(items: T[], budget: n
 export function appendWeight<T extends { weight: number | string }>(items: T[], next: T): T[] {
   return fit([...items, { ...next, weight: 100 / Math.max(1, items.length) }], 100)
 }
+
+// Two strategies split one budget. Keep intermediate edits (empty, zero or
+// out of range) local to the edited field so the other value isn't lost.
+export function allocateWeight<T extends { weight: number | string }>(
+  items: T[],
+  index: number,
+  value: number | string,
+): T[] {
+  const rest = (10000 - Math.round(Number(value) * 100)) / 100
+  const paired = items.length === 2 && rest > 0 && rest < 100
+  return items.map((item, i) => {
+    if (i === index) return { ...item, weight: value }
+    return paired ? { ...item, weight: rest } : item
+  })
+}

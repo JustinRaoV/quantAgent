@@ -17,12 +17,13 @@
 @media (min-width: 951px) {
   :root:has(.content > :not([hidden]) > .simulation-frame:not([hidden])) {
     --bg: var(--surface);
+    --row-h: 56px;
+    scroll-padding-top: calc(var(--toolbar-height) + var(--row-h) + 10px);
   }
   .content:has(> :not([hidden]) > .simulation-frame:not([hidden])) {
     padding-block: 0 8px;
   }
   .content :is(.rule-workspace, .mixed-workspace) {
-    --row-h: 56px;
     --gutter: 14px;
   }
   .content :is(.rule-workspace, .mixed-workspace) > .titlebar {

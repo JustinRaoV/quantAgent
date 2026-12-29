@@ -29,6 +29,7 @@ import {
 
 import { Monthly, Correlations, Opening } from "./Attribution"
 import { Unfilled } from "./Unfilled"
+import { MonthlyAllocation } from "./MonthlyAllocation"
 
 function Parts({ snapshot: { result: r, study } }: { snapshot: Snapshot }) {
   return (
@@ -439,7 +440,18 @@ function Panels({
     <section className="card lab-panels">
       <div className="lab-tabs">
         {tabs.map((t) => (
-          <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
+          <button
+            key={t}
+            type="button"
+            aria-pressed={tab === t}
+            onClick={(event) => {
+              setTab(t)
+              const panel = event.currentTarget.closest("section")
+              if (panel && panel.getBoundingClientRect().top > window.innerHeight / 2) {
+                requestAnimationFrame(() => panel.scrollIntoView({ block: "start" }))
+              }
+            }}
+          >
             {t}
           </button>
         ))}
@@ -477,6 +489,8 @@ export function Results({
   compare,
   controls,
   combine,
+  merge,
+  replace,
 }: {
   snapshot: Snapshot
   stale: boolean
@@ -486,6 +500,8 @@ export function Results({
   compare: () => void
   controls: () => void
   combine: () => void
+  merge: (study: Snapshot["study"]) => void
+  replace: boolean
 }) {
   const { open, data, ask } = useDesk()
   const { busy: reviewing, error, run } = useAction()
@@ -523,6 +539,19 @@ export function Results({
               <Layers />
               加入组合
             </Button>
+          )}
+          {eligible(s) && (
+            <Button
+              tone="soft"
+              disabled={stale || busy}
+              onClick={() => open({ name: "plan", draft: toMonthly(snapshot, data) })}
+            >
+              生成调仓草稿
+              <ArrowRight />
+            </Button>
+          )}
+          {s.parts.length > 1 && (
+            <MonthlyAllocation snapshot={snapshot} disabled={stale || busy} replace={replace} run={merge} />
           )}
           <IconButton title="下载完整回测结果 JSON" onClick={() => exportStudy(snapshot)}>
             <FileDown />
@@ -586,7 +615,9 @@ export function Results({
       <div className="lab-next">
         <span className="small">
           <ShieldCheck />
-          历史模拟，不写入账本
+          {s.parts.some((p) => p.mode === "ma" || p.mode === "momentum")
+            ? "择时和轮动的持仓随信号变化，不能直接生成固定权重清单。"
+            : "历史模拟，不写入账本"}
         </span>
         <div className="actions">
           <Button
@@ -596,17 +627,6 @@ export function Results({
             <BookPlus />
             写入记录
           </Button>
-
-          {eligible(s) && (
-            <Button
-              tone="soft"
-              disabled={stale || busy}
-              onClick={() => open({ name: "plan", draft: toMonthly(snapshot, data) })}
-            >
-              生成调仓草稿
-              <ArrowRight />
-            </Button>
-          )}
         </div>
       </div>
     </div>

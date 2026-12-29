@@ -1,4 +1,5 @@
 import { WeightBar } from "./WeightBar"
+import { allocateWeight, fit } from "../weights"
 import { useState } from "react"
 import {
   Check,
@@ -380,6 +381,7 @@ function Components({
 }) {
   const [edit, setEdit] = useState<{ i: number; part: Part } | null>(null)
   const change = (p: Part, i: number) => update(parts.map((a, j) => (j === i ? p : a)))
+  const allocate = (index: number, value: number | string) => update(allocateWeight(parts, index, value))
   return (
     <div>
       <div className="row spread pool-head">
@@ -389,10 +391,7 @@ function Components({
           等权分配
         </Button>
       </div>
-      <WeightBar
-        items={parts.map((p, i) => ({ ...p, tint: color(i) }))}
-        allocate={(w) => update(parts.map((p, i) => ({ ...p, weight: i ? 100 - w : w })))}
-      />
+      <WeightBar items={parts.map((p, i) => ({ ...p, tint: color(i) }))} allocate={(w) => allocate(0, w)} />
       <div className="pool">
         {parts.map((p, i) => (
           <div className="pool-row" key={i}>
@@ -415,14 +414,22 @@ function Components({
               </span>
               <ChevronRight />
             </button>
-            <Weight name={p.name} value={p.weight} change={(v) => change({ ...p, weight: v }, i)} />
-            <IconButton
-              title={"移除子策略 " + p.name}
-              disabled={parts.length <= 2}
-              onClick={() => update(parts.filter((_, j) => j !== i))}
-            >
-              <X />
-            </IconButton>
+            <Weight name={p.name} value={p.weight} change={(v) => allocate(i, v)} />
+            {parts.length > 2 && (
+              <IconButton
+                title={"移除子策略 " + p.name}
+                onClick={() =>
+                  update(
+                    fit(
+                      parts.filter((_, j) => j !== i),
+                      100,
+                    ),
+                  )
+                }
+              >
+                <X />
+              </IconButton>
+            )}
           </div>
         ))}
       </div>
@@ -433,7 +440,10 @@ function Components({
         </Button>
         <Total n={sum(parts)} />
       </div>
-      <small>点名称可编辑子策略。按初始比例分配一次，之后分别交易、独立留存现金。</small>
+      <small>
+        {parts.length === 2 ? "两项比例联动，" : ""}
+        点名称可编辑规则。初始资金只分配一次，之后各自交易和留存现金。
+      </small>
       {edit && (
         <Modal
           title="编辑子策略"

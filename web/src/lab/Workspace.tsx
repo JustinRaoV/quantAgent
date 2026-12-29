@@ -17,7 +17,7 @@ import { api, err, HistoryRange } from "../core/http"
 import { type Config, type ETFExperiment } from "../data"
 import { useInspector } from "../Inspector"
 import { Button, ErrorLine, Field, Header, Hint, Modal, useDesk, useNarrow } from "../ui"
-import { describeFailures, updateHistory } from "./history"
+import { describeFailures, updateHistory, type HistoryProgress } from "./history"
 import { Choices, ComboPicker, Starter } from "./Choices"
 import { checkComparison, Compare, comparisonLabel, passive } from "./Compare"
 import {
@@ -118,6 +118,7 @@ export function Workspace({
   const [confirm, setConfirm] = useState<{ title: string; action: () => void } | null>(null)
   const [failure, setFailure] = useState("")
   const [progress, setProgress] = useState("")
+  const [downloads, setDownloads] = useState<HistoryProgress>({})
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     setModal(null)
@@ -182,7 +183,10 @@ export function Workspace({
     }
   }
   async function sync(symbols: string[]) {
-    const { updated, failed } = await updateHistory(symbols, setProgress)
+    const { updated, failed } = await updateHistory(symbols, (text, status) => {
+      setProgress(text)
+      setDownloads(status)
+    })
     const series = new Map(inv.series.map((t) => [t.symbol, t]))
     for (const source of updated) series.set(source.symbol, source)
     onInventory({
@@ -285,6 +289,15 @@ export function Workspace({
       if (!missingFor(combined, inv).length && !validate(combined, today))
         void run(combined, false, setPortfolio)
     })
+  }
+  function merge(monthly: Study) {
+    if (!snapshot || stale || busy || !multi) return
+    const fingerprints = Object.fromEntries(snapshot.result.sources.map((t) => [t.symbol, t.fingerprint]))
+    setSingle(draft(monthly))
+    picked.current.single = true
+    showEditor("")
+    navigate("策略工作台")
+    void run(monthly, false, setSingle, fingerprints)
   }
   function newCombo(parts: Part[]) {
     load(
@@ -506,6 +519,8 @@ export function Workspace({
               controls={() => open("controls")}
               remove={() => patch({ other: undefined })}
               combine={() => open("combine")}
+              replace={changed(single.study, single.base) || (!single.id && !single.sample)}
+              merge={merge}
             />
           ) : busy && !missing.length ? (
             <section className="card starter">
@@ -514,6 +529,8 @@ export function Workspace({
             </section>
           ) : (
             <Starter
+              downloads={busy || current.error ? downloads : {}}
+              progress={progress}
               study={s}
               sources={inv.series}
               missing={missing}

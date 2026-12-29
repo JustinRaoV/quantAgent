@@ -186,8 +186,9 @@
   padding: 1px 6px;
   border-radius: 5px;
 }
-.eq-sub .eq-badge {
-  font-size: 11px;
+.eq-hindsight {
+  font-weight: 550;
+  color: var(--amber);
 }
 .eq-tools {
   gap: 7px;
@@ -1077,6 +1078,21 @@
   max-width: 445px;
   font-size: 13.5px;
 }
+.eq-incoming {
+  max-width: min(100%, 560px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.eq-incoming span {
+  border-radius: 6px;
+  padding: 4px 9px;
+  background: var(--soft);
+}
 .eq-setup h2 {
   font-size: 19px;
   color: var(--ink);
@@ -1594,9 +1610,6 @@
   .eq-table th,
   .eq-table td {
     padding: 9px 8px;
-  }
-  .eq-action b {
-    font-size: 13px;
   }
   .eq-audit-body {
     padding-bottom: 12px;

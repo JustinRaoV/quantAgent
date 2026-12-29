@@ -235,6 +235,7 @@ test.describe("first run", () => {
     await click(p, "获取公开行情并回测")
     await expect(p.locator(".lab-primary")).toContainText("数据源暂不可用")
     expect(requested.size).toBe(5)
+    await expect(p.locator('.starter-pool [data-state="未成功"]')).toHaveCount(5)
     await expect(p.locator(".curve")).toHaveCount(0)
   })
 })

@@ -2,6 +2,7 @@ import { fmt, money, pct } from "../core/format"
 import { saveBlob } from "../core/http"
 import { type Config, type Data, type Decimal, type RuleMode } from "../data"
 import { encode, saveCsv } from "../csv"
+import { fit } from "../weights"
 
 export type Mode = "hold" | RuleMode | "ma" | "momentum"
 export type Frequency = "weekly" | "monthly" | "quarterly"
@@ -369,6 +370,32 @@ export function fromMonthly(config: Config, today: string) {
   }
   return { ...initial(today), name: p.name, capital: config.capital, parts: [p] }
 }
+// Merge only unconditional initial weights. Independent sleeves, trading
+// costs and cash cannot be carried into a single monthly account.
+export function monthlyAllocation(study: Study) {
+  if (
+    study.parts.length < 2 ||
+    study.parts.some((p) => p.mode === "ma" || p.mode === "momentum" || validatePart(p)) ||
+    sum(study.parts) !== 100
+  )
+    return null
+  const pool = new Map<string, { symbol: string; weight: number; count: number }>()
+  for (const part of study.parts) {
+    for (const row of part.targets) {
+      const value = pool.get(row.symbol) ?? { symbol: row.symbol, weight: 0, count: 0 }
+      value.weight += Math.round(Number(part.weight) * 100) * Math.round(Number(row.weight) * 100)
+      value.count++
+      pool.set(row.symbol, value)
+    }
+  }
+  const rows = fit([...pool.values()], 100)
+  if (rows.length > 12 || rows.some((row) => !row.weight)) return null
+  const name = study.name.slice(0, 49) + " · 合并月调"
+  const targets = rows.map(({ symbol, weight }) => ({ symbol, weight }))
+  const monthly: Study = { ...study, name, parts: [{ ...template("rebalance"), name, targets }] }
+  return { rows, monthly }
+}
+
 export function eligible(study: Study) {
   const p = study.parts[0]
   return (

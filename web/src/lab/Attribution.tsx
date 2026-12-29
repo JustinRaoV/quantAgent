@@ -9,6 +9,8 @@ export function Opening({ result: r }: { result: Result }) {
   const first = rows[0]
   if (!first) return null
   const cost = rows.reduce((n, p) => n + Number(p.cost), 0)
+  const lot = Number(first.price) * 100
+  const difference = Number(first.target) - Number(first.gross)
   return (
     <details className="opening">
       <summary>
@@ -16,6 +18,7 @@ export function Opening({ result: r }: { result: Result }) {
         <span>
           {label(first.symbol, r.sources)} · 目标 {fmt(first.target_pct, 2, 0)}%
           <span aria-hidden="true"> → </span>成交 <strong>{pct(first.filled_pct)}</strong>
+          {difference > 0 && difference < lot && rows.length > 1 && <small> · 余差不足一手</small>}
         </span>
         <span>
           剩余现金 <strong>{money(r.opening.cash)}</strong>

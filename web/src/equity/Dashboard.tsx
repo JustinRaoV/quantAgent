@@ -171,6 +171,7 @@ export function Dashboard({
     reference = r.benchmark,
     dd = view === "回撤",
     weights = view === "仓位"
+  const hasFixed = "sleeves" in s ? s.sleeves.some((part) => part.study.fixed.length > 0) : s.fixed.length > 0
   const base = s.benchmark ? name(assets, s.benchmark) : ""
   const gap = reference ? a.return_pct - reference.return_pct : null
   const key = dd ? "max_drawdown" : "return_pct"
@@ -210,6 +211,7 @@ export function Dashboard({
             {r.start} – {r.end}
             <i /> <span className="eq-days">{fmt(r.sessions, 0)} 日</span>
             <i /> {"sleeves" in s ? s.sleeves.length + " 条独立策略" : frequencies[s.frequency]}
+            {hasFixed && <span className="eq-hindsight">手选标的有事后偏差</span>}
           </div>
         </div>
         <div className="eq-tools">

@@ -6,23 +6,36 @@ export interface SyncIssue {
   reason: string
 }
 
+export type HistoryProgress = Partial<Record<string, "获取中" | "已获取" | "未成功">>
+
 // Download public data only after a click. Keep successful symbols even if one source is offline.
-export async function updateHistory(codes: string[], progress: (text: string) => void) {
+export async function updateHistory(
+  codes: string[],
+  progress: (text: string, state: HistoryProgress) => void,
+) {
   const symbols = Array.from(new Set(codes))
+  const state: HistoryProgress = {}
   const updated: Source[] = []
   const failed: SyncIssue[] = []
+  const report = () =>
+    progress("已处理 " + (updated.length + failed.length) + " / " + symbols.length, { ...state })
+  async function fetchOne(symbol: string) {
+    try {
+      updated.push(await api<Source>("lab/history", { symbol }))
+      state[symbol] = "已获取"
+    } catch (error) {
+      if (error instanceof Locked) throw error
+      failed.push({ symbol, reason: err(error) })
+      state[symbol] = "未成功"
+    }
+    report()
+  }
   for (let i = 0; i < symbols.length; i += 2) {
     const pair = symbols.slice(i, i + 2)
-    progress("获取行情 " + (i + 1) + " / " + symbols.length)
-    const responses = await Promise.allSettled(pair.map((symbol) => api<Source>("lab/history", { symbol })))
-    responses.forEach((res, j) => {
-      if (res.status === "fulfilled") {
-        updated.push(res.value)
-      } else {
-        if (res.reason instanceof Locked) throw res.reason
-        failed.push({ symbol: pair[j], reason: err(res.reason) })
-      }
-    })
+    for (const symbol of pair) state[symbol] = "获取中"
+    report()
+    const results = await Promise.allSettled(pair.map(fetchOne))
+    for (const result of results) if (result.status === "rejected") throw result.reason
   }
   return { updated, failed }
 }

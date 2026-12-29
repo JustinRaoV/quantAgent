@@ -437,7 +437,20 @@ export default function Equities({
             <section className="card eq-setup">
               <Database />
               <h2>准备历史股票池</h2>
-              <p>首次需要核对沪深上市与退市名单、交易日历、未复权价格、停牌与分红记录。完成后可离线回测。</p>
+              {input && seed?.length ? (
+                <div className="eq-incoming" role="group" aria-label="待导入标的">
+                  <b>待导入 {seed.length} 只</b>
+                  {seed.map((symbol) => (
+                    <span key={symbol}>{symbol}</span>
+                  ))}
+                </div>
+              ) : null}
+              <p>
+                混合回测需要逐日核对上市和退市、停牌、分红与成交条件。首次同步沪深历史库，后续可离线复用。
+              </p>
+              {input && seed?.length ? (
+                <p>今天筛出的标的带有事后选择偏差。回测只检验这组持仓的历史表现。</p>
+              ) : null}
               <small>仅同步公开行情 · 下载约 1 GB · 临时空间约 5 GB</small>
               {catalog.error && catalog.error !== "尚无历史回测数据，请先同步" && (
                 <ErrorLine error={catalog.error} />
@@ -446,10 +459,22 @@ export default function Equities({
               <Button tone="solid" disabled={busy || job.running} onClick={sync}>
                 {job.running ? "同步中" : "同步历史库"}
               </Button>
-              {(input || basketReview) && (
-                <Button tone="link" onClick={close}>
-                  取消本次导入
+              {input && seed?.length ? (
+                <Button
+                  tone="link"
+                  onClick={() => {
+                    close()
+                    navigate("行情与估值")
+                  }}
+                >
+                  返回行情调整标的
                 </Button>
+              ) : (
+                (input || basketReview) && (
+                  <Button tone="link" onClick={close}>
+                    取消本次导入
+                  </Button>
+                )
               )}
             </section>
           )}
@@ -539,7 +564,6 @@ export default function Equities({
                             {fmt(edition.stocks, 0)} 只历史股票 · 含 {edition.delisted} 只退市
                           </button>
                           <span>前收决策 · 后续开盘尝试成交</span>
-                          {!!snapshot.study.fixed.length && <span>手选标的有事后偏差</span>}
                           <div className="eq-method-actions">
                             {snapshot.result.sessions >= 4 && (
                               <Button tone="link" disabled={busy || stale} onClick={() => popup("verify")}>
@@ -587,7 +611,7 @@ export default function Equities({
                             index={index}
                             tab={tab}
                             change={change}
-                            pick={pick}
+                            pick={go}
                             select={select}
                           />
                         )}
